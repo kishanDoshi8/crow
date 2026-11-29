@@ -1,0 +1,34 @@
+{
+	"$schema": "https://json.schemastore.org/claude-code-settings.json",
+	"hooks": {
+		"PreToolUse": [
+			{
+				"matcher": "Edit|Write|MultiEdit",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/protect-generated.mjs\"",
+						"timeout": 10
+					}
+				]
+			}
+		],
+		"PostToolUse": [
+			{
+				"matcher": "Edit|Write|MultiEdit",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/eslint-fix.mjs\"",
+						"timeout": 60
+					},
+					{
+						"type": "command",
+						"command": "IMPECCABLE_HOOK_QUIET=1 node \"$CLAUDE_PROJECT_DIR/.github/skills/impeccable/scripts/hook.mjs\"",
+						"timeout": 5
+					}
+				]
+			}
+		]
+	}
+}
