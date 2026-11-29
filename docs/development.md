@@ -72,6 +72,39 @@ that make changes (migrations, deploys, branches) are turned off.
   this project. It isn't read-only, so it could make changes that
   `.mcp.json` blocks.
 
+## Claude Code and the browser
+
+`.mcp.json` also runs the Playwright MCP server, so Claude can open the app
+in a real browser. It can click through a page, read the console, take
+screenshots, and check that a change looks right on a phone and on desktop.
+
+- It starts headless, at phone size (390×844), because Crow is designed
+  for phones first. Claude switches to desktop with `browser_resize`.
+- Run `npm run dev` first. Signed-in pages need an account on your local
+  Supabase stack.
+- It uses Playwright's own build of Chrome (Chrome for Testing), not your
+  installed Chrome. Download it once before first use:
+
+  ```bash
+  npx @playwright/mcp@0.0.85 install-browser chrome-for-testing
+  ```
+
+  If you update the version in `.mcp.json`, run this again with the new
+  version.
+- Screenshots and page snapshots go to `.playwright-mcp/`, which git
+  ignores.
+- **Claude Code on the web (cloud environments):** the container already
+  has Chromium, but this version of Playwright can't find it. Add these
+  environment variables to the cloud environment's settings:
+
+  ```text
+  PLAYWRIGHT_MCP_EXECUTABLE_PATH=/opt/pw-browsers/chromium
+  PLAYWRIGHT_MCP_SANDBOX=false
+  ```
+
+  The container can't run Chromium's sandbox, so it has to be turned off
+  there. Don't set these on your own machine.
+
 ## Where to read next
 
 - [database-schema.md](database-schema.md): how `schemas/` and `migrations/` relate

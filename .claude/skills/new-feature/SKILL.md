@@ -162,8 +162,19 @@ npm run unused   # knip: nothing new should be unused
   importing the defining module, never by adding an `index.ts` re-export.
 - If the feature adds user-facing copy, run the `voice-reviewer` agent on
   the diff. If it added or changed RPCs or SQL, run `rls-reviewer`.
-- If the app can run, look at the page at phone width (390px), then at
-  1024px and above, to confirm the phone view is unchanged.
+- If the app can run (`npm run dev`, at http://localhost:5173) and the
+  Playwright MCP server is connected (`mcp__playwright__*`), check the page:
+  1. It opens at phone size (390×844). Use `browser_navigate` to open the
+     page, then `browser_snapshot` to check its structure and copy, and
+     `browser_take_screenshot` to see the layout.
+  2. Exercise the loading, empty and error states, and the main action.
+     Check `browser_console_messages` for errors.
+  3. `browser_resize` to 1280×800 for the desktop layout (sidebar, wider
+     lists), then back to 390×844, and confirm the phone view hasn't
+     changed.
+
+  Signed-in pages need an account on the local Supabase stack. If you can't
+  sign in or start the app, say which checks you skipped.
 - If you created a feature folder, update the folder list in section 2 of
   `docs/engineering-standards.md`.
 

@@ -17,3 +17,6 @@ apps/web/.vite/
 # OS
 .DS_Store
 Thumbs.db
+
+# Playwright MCP snapshots and screenshots
+.playwright-mcp/
