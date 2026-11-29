@@ -61,6 +61,11 @@ that make changes (migrations, deploys, branches) are turned off.
   Supabase sign-in. Pick the organization that owns the Crow project.
 - Schema changes still go through migrations (`/db-change`), never through
   the MCP server.
+- Every SQL query Claude runs through it (`execute_sql`) asks for your
+  approval first (`permissions.ask` in `.claude/settings.json`), including
+  queries from the `rls-reviewer` agent and `/db-change`. Read the query
+  before you approve it: catalog lookups are fine, but a `select` from an
+  app table reads real players' data.
 - Answers come from real players' data. Don't paste them into issues, pull
   requests or anything else outside the team.
 - If the claude.ai Supabase connector is also turned on, turn it off for
