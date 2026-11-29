@@ -30,6 +30,23 @@ if this file disagrees with them.
   supabase/migrations/*.sql | tail -3`) and read it, so you start from the
   current definition, not an old one.
 - Check how the app uses it: `grep -rn "<name>" apps/web/src`.
+- **If the Supabase MCP server is connected** (`mcp__supabase__*` tools;
+  it's read-only and points at production), check the live state:
+  - `list_migrations`: confirm production has applied every migration in
+    the repo. If it's behind, say so: your migration will run after the
+    pending ones.
+  - `execute_sql` with **catalog queries only**, to see the live
+    definition you're changing: `pg_get_functiondef('public.f(uuid)'::regprocedure)`,
+    `pg_policies`, `information_schema.columns`, or grants via
+    `has_table_privilege` and `has_function_privilege`. If it differs from
+    `supabase/schemas/`, stop and report the drift before changing
+    anything.
+  - Never select from application tables: they hold real players' data.
+    For a backfill that needs to know the data's shape, use
+    `count(*)`-style aggregates only.
+
+  If the tools aren't available, carry on from the files and note it in
+  the report.
 - Say what you'll change in one short list before you edit anything.
 
 ## 2. Edit `supabase/schemas/`
@@ -164,6 +181,15 @@ npm run typecheck && npm run lint
 Update any app code the new types break, and use the new RPC through the
 feature's hooks in `apps/web/src/features/<feature>/hooks`.
 
+Then run the `rls-reviewer` agent on the diff. If the Supabase MCP server is
+connected, it also checks the change against production's grants and
+Supabase's security advisors.
+
+The MCP server is read-only. **Never** use it to apply the migration or
+change production. Migrations are applied to production by hand, before
+a release is tagged (see `.github/workflows/release.yml`), so the migration
+must also work with the frontend that's currently live.
+
 If Docker isn't available (as in a cloud session), say clearly which of
 these commands you couldn't run. CI runs the same checks on the pull
 request, so the change isn't verified until they pass there.
@@ -175,4 +201,6 @@ Finish with a short summary listing:
 - the schema files and the migration you added or changed;
 - the functions that were granted to `authenticated`, if any;
 - the tests you added and their result;
-- the drift and typecheck results, or which checks you couldn't run.
+- the drift and typecheck results, or which checks you couldn't run;
+- what you checked on production, if the MCP server was connected, and the
+  `rls-reviewer` result.
