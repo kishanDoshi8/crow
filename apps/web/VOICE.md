@@ -106,7 +106,8 @@ When a UI term changes, update this table.
 `all in`, `jackpot`, `cash`, `money`, `bidding`.
 
 Allowed only in the Terms of Service, where they describe what is prohibited
-("Crow must not be used for real-money betting").
+("Crow must not be used for real-money betting"), and in short disclaimers that
+say Crow isn't gambling ("No real money. Ever. Just bragging rights.").
 
 ---
 
