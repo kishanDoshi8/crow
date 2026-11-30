@@ -105,7 +105,7 @@ You're in Canada, with players in the UK and India and possibly the EU. Rules di
   - EU: GDPR, if EU players join
   - India: the [Digital Personal Data Protection Act](https://www.meity.gov.in) for IPL players
   - What's already done: Terms, a privacy policy, account deletion, and Sentry named as a processor (`docs/error-reporting.md`).
-- [ ] **Minimum age** in the Terms: a minimum age for accounts, since sport draws younger fans. Confirm the age that applies in each market.
+- [ ] **Minimum age:** the Terms already require 13+ (`LEGAL_MIN_AGE` in `features/legal/lib/legal.ts`). Confirm 13 is right for each market; some set a higher age for consent to data processing.
 - [ ] **Sports data terms:** attribution and commercial use, for football-data.org and CricketData.org.
 - [ ] **Branding:** no club crests or league logos, team names as plain text, never "official" (already in `event-packs.md`).
 - [ ] **Business registration:** not needed for a free hobby project in most places. Revisit before any revenue.
