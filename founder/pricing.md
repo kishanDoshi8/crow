@@ -1,4 +1,17 @@
-# Pricing: Crow
+# Pricing: parked
+
+**Decision (30 Nov 2026): Crow stays free. No subscription, no paid tier.** With only beta testers it's too early to price. Revisit only after phase 0 (3-5 outside rooms playing for 4+ weeks), and then start from the notes below, not from a monthly host plan.
+
+What the research left on file for that day:
+- A $4.99/month host tier: 0 of 20 simulated hosts would pay; the acceptable range topped out at ~$5/month.
+- Hosts asked, unprompted, for a one-off pass per tournament or season, not a subscription.
+- Competitors give automation away free; only US pool hosts charge, per pool (~$10-25 for 10 people).
+- Never put a price on what keeps a room alive (auto questions, auto results).
+
+---
+
+<details><summary>Original analysis (kept for reference)</summary>
+
 
 Inputs: `panel/results.md` (20 simulated hosts), `pricing-curve.md` (19 usable price answers), `competitors.md` (search-snippet research; verify prices on live sites).
 
@@ -19,3 +32,5 @@ Inputs: `panel/results.md` (20 simulated hosts), `pricing-curve.md` (19 usable p
 5. **No monthly host subscription for now.**
 
 How to test: a "Get the Room Pass" button with a pre-order (or a "notify me + price" page) shown to outside hosts only after week 3 of play. Count clicks and pre-orders. Simulated answers pick what to test; they aren't proof.
+
+</details>

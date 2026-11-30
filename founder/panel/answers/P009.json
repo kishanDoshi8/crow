@@ -2,12 +2,12 @@
   "id": "P009",
   "buys": false,
   "purchases_first_month": 0,
-  "reason_code": "need",
-  "reason": "I already run our FPL league for free and chasing people is the annoying part, which a paid host tier doesn't fix. The free version of Crow already covers what my group would use, so paying $4.99 a month for auto-added questions isn't worth it to me.",
-  "objection": "Why pay if the free version already works? I'd be the only one paying, for my friends' benefit, and I can just add the Premier League questions myself from the fixtures list.",
-  "would_change_my_mind": "If my friends across both countries actually started playing and stuck with it for a few weeks, and I wanted IPL or World Cup questions without setting them up by hand, I might pay for a single tournament or the yearly plan.",
-  "price_too_cheap": 1,
-  "price_cheap": 2,
-  "price_expensive": 4,
-  "price_too_expensive": 7
+  "reason_code": "habit",
+  "reason": "I already run our FPL mini-league and chase everyone to set teams, and my friends are split across two countries. I really don't want another app and another group chat to nag people into. FPL already does the job and everyone's in it.",
+  "objection": "I already have too many sports apps and group chats. Getting people to use one thing is hard enough, and a second game would split attention and make me the one chasing for both.",
+  "would_change_my_mind": "If a few friends I trust already used it and it ran inside our existing group chat with no extra nagging from me, or it worked alongside FPL (say, for the Champions League, which FPL doesn't cover), I'd try one room.",
+  "price_too_cheap": 0,
+  "price_cheap": 0,
+  "price_expensive": 0,
+  "price_too_expensive": 0
 }

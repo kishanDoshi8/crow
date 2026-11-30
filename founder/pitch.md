@@ -1,4 +1,5 @@
-Crow (playcrow.app): a prediction game for your friend group. Before each match everyone calls it (who wins, both teams to score...) with play points, no money involved. Crow keeps weekly standings, crowns a top crow each week and makes share cards.
-Free for everyone: private rooms for up to 50 friends, write your own questions, add Premier League and Champions League questions from a fixtures list, and Crow fills in the results.
-Crow Plus, for the room host only: $4.99 a month or $24.99 a year. Questions added automatically for every match you follow, more competitions (IPL, World Cup, La Liga and more), extra hand-picked questions for big matches ("Will Haaland score?"), and custom season awards. Players never pay.
-Works in the browser and installs on your phone. No app store download.
+Crow (playcrow.app): a free prediction game for your friend group. A league that runs itself.
+Follow the Premier League, Champions League or IPL and every match lands in your room with questions ready ("Who wins?", "Both teams to score?"). Picks close at kickoff, results come in by themselves, and Crow crowns a top crow every week, so anyone can win a week.
+Your friends tap the link in your group chat and make their first call straight away, no sign-up needed to play; they save their picks with Google after. Every Monday there's a standings card ready to drop in the chat.
+Play points only. No money, no odds, no ads. Crow is completely free, for you and your friends.
+(For this panel: "buying" means setting up a Crow room for your group this month and getting them to play. Nothing is paid; answer the price questions with 0.)

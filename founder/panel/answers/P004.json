@@ -3,11 +3,11 @@
   "buys": false,
   "purchases_first_month": 0,
   "reason_code": "habit",
-  "reason": "I already run the FPL mini-league and the office sweepstake, and I'm the one chasing people to set teams. Another app for my group to join is just more chasing for me, and $5 a month isn't going to fix that.",
-  "objection": "My mates won't sign up for another app. If half the room doesn't play, I've paid for a dead room and I'm the one who looks daft.",
-  "would_change_my_mind": "Proof that a room fills itself with no chasing, like one-tap join from a WhatsApp link, plus a free trial month of Plus during a big tournament like the World Cup.",
-  "price_too_cheap": 1,
-  "price_cheap": 2,
-  "price_expensive": 6,
-  "price_too_expensive": 10
+  "reason": "I already run the FPL mini-league and the office sweepstake, and I spend half my time chasing people to set teams. Adding a second thing to chase them on isn't something I want, even if it's free.",
+  "objection": "My mates won't sign up for another app. I'd be the one nagging them again, and if three of ten play it dies in a fortnight and I look daft.",
+  "would_change_my_mind": "Seeing it work in a group like mine first, or the office sweepstake running on it with zero friction (tap a link in the chat, no account, done) so I could try it for one tournament without risking the group.",
+  "price_too_cheap": 0,
+  "price_cheap": 0,
+  "price_expensive": 3,
+  "price_too_expensive": 8
 }

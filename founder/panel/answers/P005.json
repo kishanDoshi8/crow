@@ -1,13 +1,13 @@
 {
   "id": "P005",
-  "buys": false,
-  "purchases_first_month": 0,
-  "reason_code": "habit",
-  "reason": "My WhatsApp group, a poll and a spreadsheet already do the job, and the FPL mini-league covers the Premier League side. I'm not paying $5 a month to swap a system everyone already knows.",
-  "objection": "My group lives in WhatsApp. Getting 20 people to sign up for yet another thing is the real work, and I'd be the one paying while they all play for free. The free tier already does what I need.",
-  "would_change_my_mind": "If it handled the World Cup and IPL sweepstake in the free tier, or ran right inside WhatsApp so nobody had to sign up.",
-  "price_too_cheap": 1,
-  "price_cheap": 2,
-  "price_expensive": 5,
-  "price_too_expensive": 9
+  "buys": true,
+  "purchases_first_month": 1,
+  "reason_code": "convenience",
+  "reason": "Updating the table by hand every week is the part I hate, and this does results and a Monday card for free. Free and no sign-up for friends means it costs me one evening to try, so I'd run one league for the Premier League with my group.",
+  "objection": "My friends already live in WhatsApp and the FPL mini-league, and getting people to open a new link every matchday is the real fight. If half of them drift off by week three, I'm back to my spreadsheet.",
+  "would_change_my_mind": "If it can't cover the competitions my group actually cares about, or the weekly winner thing feels gimmicky to them, I'd drop it.",
+  "price_too_cheap": 0,
+  "price_cheap": 0,
+  "price_expensive": 3,
+  "price_too_expensive": 8
 }

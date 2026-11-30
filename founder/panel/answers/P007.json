@@ -2,12 +2,12 @@
   "id": "P007",
   "buys": false,
   "purchases_first_month": 0,
-  "reason_code": "need",
-  "reason": "The free version already does what my group needs, and a WhatsApp poll does the rest. I pay for tools when they save me real admin time, and I can't see that here yet.",
-  "objection": "The free tier covers 50 friends and custom questions. The paid extras (auto-questions, more leagues) are nice to have, and I'd be paying every month so my friends can play for free.",
-  "would_change_my_mind": "If the auto-added questions and results for every match I follow saved me from writing them by hand each week, and the group was already hooked on the free version, I'd pay for the yearly plan.",
-  "price_too_cheap": 6,
-  "price_cheap": 12,
-  "price_expensive": 29,
-  "price_too_expensive": 50
+  "reason_code": "habit",
+  "reason": "My group already has a WhatsApp poll and a bracket we run every season, and it works. Getting eight people to tap a new link and care about another app is more effort than the poll it replaces.",
+  "objection": "A WhatsApp poll is free and does the job. Why would I put my own name on a new app that my friends will ignore after two weeks, when I'm the one who has to chase them?",
+  "would_change_my_mind": "Seeing a friend group I know already running it and still active a month in, or a real example of the Monday standings card that is clearly better than the spreadsheet I send now.",
+  "price_too_cheap": 0,
+  "price_cheap": 0,
+  "price_expensive": 0,
+  "price_too_expensive": 0
 }
