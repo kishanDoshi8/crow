@@ -97,7 +97,7 @@ Same 20 host cards (seed 7). v1 asked "would you pay $4.99/month?" (0/20). v2 as
   - Seeing a group like theirs still playing after a few weeks, or a friend already running it (social proof, which only real rooms can give).
   - Picks and standings living inside WhatsApp.
   - A tournament mode for the big events.
-- **Wording flag:** two hosts read "Both teams to score?" as betting language. Worth a look against VOICE.md.
+- **Wording flag:** one host read "Both teams to score?" as betting language, and three more still said "sounds like a betting app". Worth a look against VOICE.md.
 
 **What it means:** the offer works on hosts who already feel the weekly chore. It doesn't convert people who are happy with FPL or only play at tournaments, and no feature fixes that; proof from real rooms does. Aim phase 0 at **WhatsApp scorekeepers and office organisers who run Premier League or Champions League picks by hand.** Build C (pick before sign-in) and A (auto-add) first: every yes depended on them.
 
