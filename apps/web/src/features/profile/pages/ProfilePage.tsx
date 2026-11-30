@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAccountDeletion } from "@/features/account";
-import { useAuth, useSignOut } from "@/features/auth";
+import { SaveAccountCard, useAuth, useSignOut } from "@/features/auth";
 import {
 	MilestoneRow,
 	TrophyCabinet,
@@ -66,6 +66,7 @@ export default function ProfilePage() {
 			</header>
 
 			<main className='mx-auto flex w-full max-w-md flex-col gap-6 px-4 pb-16'>
+				{playerId ? null : <SaveAccountCard />}
 				{error ? (
 					<div className='flex flex-col items-center gap-3 py-10 text-center'>
 						<p className='text-sm text-muted-foreground'>
@@ -213,6 +214,9 @@ function ProfileHero({ profile }: Readonly<{ profile: PlayerProfile }>) {
 
 function InviteButton({ playerId, username }: Readonly<{ playerId: string; username: string }>) {
 	const [open, setOpen] = useState(false);
+	// Guests can't invite people until they save their account.
+	const { isGuest } = useAuth();
+	if (isGuest) return null;
 	return (
 		<>
 			<Button variant='outline' size='sm' className='mt-1' onClick={() => setOpen(true)}>

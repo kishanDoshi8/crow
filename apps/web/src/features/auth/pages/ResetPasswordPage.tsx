@@ -49,7 +49,7 @@ export function ResetPasswordPage() {
 			<Brand />
 
 			<div className='flex flex-col gap-4 border-2 p-8 w-full max-w-sm'>
-				<h2 className='text-2xl font-bold'>Set new password</h2>
+				<h2 className='text-2xl font-bold'>Set a password</h2>
 
 				<form
 					onSubmit={(e) => void handleSubmit(e)}

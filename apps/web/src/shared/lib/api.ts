@@ -659,12 +659,74 @@ export type ExploreRoom = {
 }
 
 // Public rooms, busiest first, optionally matching a search.
+// Owner only: whether guests (no account) can join.
+export async function setRoomAllowGuests(roomId: string, allow: boolean) {
+  const { data, error } = await supabase.rpc('set_room_allow_guests', {
+    p_room_id: roomId,
+    p_allow: allow,
+  })
+  return assertOk(data, error)
+}
+
 export async function getExploreRooms(search: string, offset = 0): Promise<ExploreRoom[]> {
   const { data, error } = await supabase.rpc('get_explore_rooms', {
     p_search: search || undefined,
     p_offset: offset,
   })
   return (assertOk(data, error) ?? []) as unknown as ExploreRoom[]
+}
+
+// A public room as signed-out visitors see it (get_public_room): read only,
+// with no player ids or picks by player.
+export type PublicRoomQuestion = {
+  id: string
+  title: string
+  description: string | null
+  status: 'draft' | 'locked' | 'revealed' | 'no_result' | 'cancelled'
+  deadline: string
+  resolved_at: string | null
+  series_prediction_number: number | null
+  winning_option_id: string | null
+  no_result_reason: string | null
+  options: Array<{ id: string; label: string; display_order: number }>
+  picks: number
+  points_in_play: number
+}
+
+export type PublicRoomStanding = {
+  username: string
+  rank: number | null
+  is_ranked: boolean
+  bets_needed: number
+  required_bets: number
+  net_profit: number
+  balance: number
+  winning_bets: number
+  total_revealed_bets: number
+}
+
+export type PublicRoom = {
+  room: {
+    code: string
+    name: string
+    description: string | null
+    join_policy: JoinPolicy
+    member_count: number
+    member_limit: number
+    // Someone can start playing here as a guest, without an account.
+    guests_welcome: boolean
+  }
+  series: { title: string; status: 'active' | 'completed' } | null
+  questions: PublicRoomQuestion[]
+  standings: PublicRoomStanding[]
+}
+
+// Raises P0002 for private, closed and unknown rooms alike.
+export async function getPublicRoom(roomCode: string): Promise<PublicRoom> {
+  const { data, error } = await supabase.rpc('get_public_room', {
+    p_room_code: roomCode,
+  })
+  return assertOk(data, error) as unknown as PublicRoom
 }
 
 export async function getPlayerRooms(player_id: string): Promise<Room[]> {

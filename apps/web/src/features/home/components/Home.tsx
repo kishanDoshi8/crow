@@ -9,6 +9,7 @@ import { Button } from "@/shared/ui/button";
 import { Spinner } from "@/shared/ui/spinner";
 import { ChevronRightIcon, TriangleAlert } from "lucide-react";
 import { usePlayer } from "@/features/home/hooks/player";
+import { SaveAccountCard, SaveAccountSheet, useAuth } from "@/features/auth";
 import { AccountSheet, accountInitials } from "./AccountSheet";
 import { RoomCardsList } from "@/features/rooms/components/RoomCardsList";
 import { RoomInvitesList } from "@/features/rooms/components/RoomInvitesList";
@@ -108,6 +109,7 @@ export default function Home({
 					<TabsTrigger value='create'>Create</TabsTrigger>
 				</TabsList>
 				<TabsContent value='rooms' className='flex flex-col gap-3'>
+					<SaveAccountCard />
 					<RoomInvitesList />
 					{playerRooms?.length ? (
 						<div className='flex items-center gap-2'>
@@ -268,7 +270,32 @@ function JoinRoom({
 const SLOT =
 	"h-13 w-auto flex-1 rounded-lg border text-xl font-semibold first:rounded-l-lg last:rounded-r-lg";
 
+// Guests can't start rooms: saving the account comes first.
 function CreateRoom() {
+	const { isGuest } = useAuth();
+	return isGuest ? <CreateRoomAsGuest /> : <CreateRoomForm />;
+}
+
+function CreateRoomAsGuest() {
+	const [open, setOpen] = React.useState(false);
+	return (
+		<section className='flex flex-col gap-3 rounded-2xl border bg-card px-4 py-5'>
+			<div>
+				<h2 className='font-semibold'>Start your own room</h2>
+				<p className='text-sm text-muted-foreground'>
+					Save your account to start a room and host it. Everything you've played as a
+					guest comes with you.
+				</p>
+			</div>
+			<Button size='lg' onClick={() => setOpen(true)}>
+				Save your account
+			</Button>
+			<SaveAccountSheet open={open} onOpenChange={setOpen} />
+		</section>
+	);
+}
+
+function CreateRoomForm() {
 	const { switchRoom } = useAppNavigation();
 	const { mutate: createRoom, isPending: isLoading } = useCreateRoom();
 	const [roomName, setRoomName] = React.useState("");

@@ -11,7 +11,11 @@ create table if not exists public.players (
   last_visited_room_id uuid references public.rooms(id) on delete set null,
   created_at timestamptz not null default now(),
   user_id uuid unique references auth.users(id) on delete cascade,
-  unique (username)
+  unique (username),
+  -- Playing without an account (a Supabase anonymous sign-in). Set when the
+  -- guest picks a name, cleared once they save their account (get_player).
+  -- Guests can only ever be players in a room, never hosts, refs or owners.
+  is_guest boolean not null default false
 );
 
 -- From the retired global wallet. NOT VALID: enforced on new writes only.

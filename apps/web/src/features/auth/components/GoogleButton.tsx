@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Spinner } from "@/shared/ui/spinner";
 import { useAuth } from "@/features/auth/context/AuthContext";
+import { reportError } from "@/shared/lib/errorReporting";
 
 function GoogleMark() {
 	return (
@@ -17,24 +18,28 @@ function GoogleMark() {
 type Props = {
 	label?: string;
 	onError: (message: string) => void;
+	// "link" attaches Google to the signed-in account (a guest saving theirs).
+	mode?: "signIn" | "link";
 };
 
-export function GoogleButton({ label = "Continue with Google", onError }: Readonly<Props>) {
-	const { signInWithGoogle } = useAuth();
+export function GoogleButton({
+	label = "Continue with Google",
+	onError,
+	mode = "signIn",
+}: Readonly<Props>) {
+	const { signInWithGoogle, linkGoogle } = useAuth();
 	const [isRedirecting, setIsRedirecting] = useState(false);
 
 	const handleClick = async () => {
 		setIsRedirecting(true);
 		try {
 			// The browser leaves for Google here; the page doesn't come back on success.
-			await signInWithGoogle();
+			await (mode === "link" ? linkGoogle() : signInWithGoogle());
 		} catch (error) {
 			setIsRedirecting(false);
-			onError(
-				error instanceof Error
-					? error.message
-					: "Couldn't start Google sign-in. Try again.",
-			);
+			// The server's own message is for developers; players get ours.
+			reportError(error, { where: "google-sign-in" });
+			onError("Couldn't start Google sign-in. Try again.");
 		}
 	};
 

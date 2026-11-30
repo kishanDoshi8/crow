@@ -126,7 +126,9 @@ end;
 $$;
 
 -- Explore: active public rooms, busiest first, optionally matching a search.
--- Only what a room's public card shows; nothing about its members.
+-- Only what a room's public card shows; nothing about its members. Visitors
+-- who aren't signed in (anon) may call it too: they get the same cards with
+-- no my_status.
 create or replace function public.get_explore_rooms(
   p_search text default null,
   p_limit integer default 30,
@@ -140,9 +142,11 @@ set search_path = public, private
 as $$
 declare
   v_player_id uuid := private.get_player_id_from_auth();
-  v_search text := nullif(btrim(coalesce(p_search, '')), '');
+  -- Capped, since visitors who aren't signed in can call this too.
+  v_search text := left(nullif(btrim(coalesce(p_search, '')), ''), 60);
 begin
-  if v_player_id is null then
+  -- Signed in but no player yet: finish registration first.
+  if v_player_id is null and auth.uid() is not null then
     raise exception 'Player profile not found. Please complete registration.' using errcode = 'P0004';
   end if;
 
@@ -194,7 +198,7 @@ begin
         -- Busiest first: most recent activity, then the most members.
         order by c.last_activity_at desc nulls last, c.member_count desc, c.name
         limit least(greatest(coalesce(p_limit, 30), 1), 50)
-        offset greatest(coalesce(p_offset, 0), 0)
+        offset least(greatest(coalesce(p_offset, 0), 0), 1000)
       ) x
     ),
     '[]'::json

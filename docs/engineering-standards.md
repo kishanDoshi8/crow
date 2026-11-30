@@ -14,6 +14,7 @@ This document defines guardrails for `apps/web` so architecture quality stays hi
 
 - `src/app/**`: app shell, routing, providers, layout composition.
 - `src/features/auth|home|rooms|predictions|duels|leaderboard|preferences|onboarding/**`: feature code owned by that domain.
+- `src/features/explore/**`: the signed-out, read-only look around public rooms (`/explore`, `/explore/:roomCode`).
 - `src/shared/ui/**`: UI primitives only.
 - `src/shared/lib/**`: cross-feature utilities and infrastructure clients.
 - `src/shared/hooks/**`: generic reusable hooks.

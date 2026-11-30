@@ -10,7 +10,9 @@ export type AppEvent =
 	| "landing_start_room"
 	| "landing_join"
 	| "landing_video_sound"
-	| "account_created";
+	| "account_created"
+	| "guest_created"
+	| "guest_saved";
 
 // log_app_event isn't in the generated types until they're regenerated.
 const rpc = (supabase as unknown as {

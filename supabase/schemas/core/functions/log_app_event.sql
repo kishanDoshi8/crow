@@ -19,7 +19,7 @@ declare
 begin
   if p_visitor_id is null or p_name not in (
     'landing_view', 'landing_start_room', 'landing_join', 'landing_demo_pick',
-    'landing_video_sound', 'account_created'
+    'landing_video_sound', 'account_created', 'guest_created', 'guest_saved'
   ) then
     return;
   end if;

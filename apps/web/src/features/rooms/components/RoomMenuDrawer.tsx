@@ -37,7 +37,7 @@ import { toast } from "sonner";
 import type { Room } from "@/features/rooms/types/types";
 import { SettingsRow } from "@/features/series/components/SeriesOrganizerActionsMenu";
 import { useIsPlatformAdmin } from "@/features/admin";
-import { useAuth, useSignOut } from "@/features/auth";
+import { SaveAccountSheet, useAuth, useSignOut } from "@/features/auth";
 import { LegalLinks } from "@/features/legal";
 import { useAppNavigation } from "@/shared/lib/navigation";
 import { copyToClipboard } from "@/shared/lib/clipboard";
@@ -56,7 +56,8 @@ type Props = {
 export function RoomMenuDrawer({ room, open, onOpenChange }: Readonly<Props>) {
 	const navigate = useNavigate();
 	const { open: openPage } = useAppNavigation();
-	const { user, hasGoogleIdentity, linkGoogle } = useAuth();
+	const { user, hasGoogleIdentity, linkGoogle, isGuest } = useAuth();
+	const [isSaveOpen, setIsSaveOpen] = useState(false);
 	const signOut = useSignOut();
 	const [isInviteSheetOpen, setIsInviteSheetOpen] = useState(false);
 	const [isLeaveOpen, setIsLeaveOpen] = useState(false);
@@ -260,7 +261,16 @@ export function RoomMenuDrawer({ room, open, onOpenChange }: Readonly<Props>) {
 			icon: UserRoundIcon,
 			onClick: close(() => openPage("/profile")),
 		},
-		...(hasGoogleIdentity
+		...(isGuest
+			? [
+					{
+						label: "Save your account",
+						detail: "You're playing as a guest",
+						icon: LinkIcon,
+						onClick: close(() => setIsSaveOpen(true)),
+					},
+				]
+			: hasGoogleIdentity
 			? []
 			: [
 					{
@@ -350,6 +360,7 @@ export function RoomMenuDrawer({ room, open, onOpenChange }: Readonly<Props>) {
 					</div>
 				</DrawerContent>
 			</Drawer>
+			<SaveAccountSheet open={isSaveOpen} onOpenChange={setIsSaveOpen} />
 			<InviteSheet
 				room={room}
 				open={isInviteSheetOpen}

@@ -306,6 +306,7 @@ export type Database = {
           created_at: string
           current_streak: number
           id: string
+          is_guest: boolean
           last_claim_at: string | null
           last_visited_room_id: string | null
           longest_streak: number
@@ -320,6 +321,7 @@ export type Database = {
           created_at?: string
           current_streak?: number
           id?: string
+          is_guest?: boolean
           last_claim_at?: string | null
           last_visited_room_id?: string | null
           longest_streak?: number
@@ -334,6 +336,7 @@ export type Database = {
           created_at?: string
           current_streak?: number
           id?: string
+          is_guest?: boolean
           last_claim_at?: string | null
           last_visited_room_id?: string | null
           longest_streak?: number
@@ -1273,6 +1276,7 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
+          allow_guests: boolean
           join_policy: string
           listed: boolean
           member_limit: number
@@ -1285,6 +1289,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          allow_guests?: boolean
           join_policy?: string
           listed?: boolean
           member_limit?: number
@@ -1297,6 +1302,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          allow_guests?: boolean
           join_policy?: string
           listed?: boolean
           member_limit?: number
@@ -2149,6 +2155,7 @@ export type Database = {
       }
       get_prediction_talk: { Args: { p_prediction_id: string }; Returns: Json }
       get_preferences: { Args: { p_room_id?: string }; Returns: Json }
+      get_public_room: { Args: { p_room_code: string }; Returns: Json }
       get_room_activities: {
         Args: {
           p_cursor_created_at?: string
@@ -2342,6 +2349,10 @@ export type Database = {
       }
       set_prediction_reaction: {
         Args: { p_prediction_id: string; p_reaction?: string }
+        Returns: Json
+      }
+      set_room_allow_guests: {
+        Args: { p_allow: boolean; p_room_id: string }
         Returns: Json
       }
       set_room_competition: {

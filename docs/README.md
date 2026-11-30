@@ -23,6 +23,7 @@ with the [project README](../README.md) for the overview.
 ## Product
 
 - [Analytics](analytics.md): measuring how rooms are doing, with no third-party trackers
+- [Guest play](guest-play.md): playing without an account, and saving it later
 - [Which shareables bring people in](sharing-stats.md)
 - [Roadmap](roadmap.md)
 - [Moving from Verdict to Crow](crow-launch.md): the launch checklist for the new address

@@ -92,9 +92,18 @@ export function JoinRoomPage() {
 					);
 				},
 				onError: (error) => {
-					toast.error("Couldn't join the room. Try again.", {
-						description: error.message,
-					});
+					// Guests: a room that doesn't take them, or has no guest places left.
+					const code = (error as { code?: string }).code;
+					if (code === "P0015" || code === "P0017") {
+						toast.error(
+							code === "P0015"
+								? "This room is for players with an account."
+								: "This room's guest places are full.",
+							{ description: "Save your account to join. You'll find it on Home." },
+						);
+						return;
+					}
+					toast.error("Couldn't join the room. Try again.");
 				},
 			},
 		);

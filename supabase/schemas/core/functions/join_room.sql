@@ -1,7 +1,8 @@
 -- Adds a player to a room: a former member who left comes back with their
 -- stats, a new one is inserted; either way they get a wallet in each active
 -- series and a "joined" post. Used by join_room and by accepting a join
--- request. The caller has checked the room's policy and its member limit.
+-- request. The caller has checked the room's policy and its member limit;
+-- whether a guest may join is checked here, for every way in.
 create or replace function private.add_room_member(
   p_room_id uuid,
   p_player_id uuid,
@@ -15,6 +16,8 @@ declare
   v_member public.room_members%rowtype;
   v_username text;
 begin
+  perform private.check_guest_can_join(p_room_id, p_player_id);
+
   if exists (
     select 1 from public.room_former_members f
     where f.room_id = p_room_id and f.player_id = p_player_id and f.status = 'left'
@@ -133,6 +136,9 @@ begin
     if private.room_is_full(v_room.id) then
       raise exception 'This room is full' using errcode = 'P0014';
     end if;
+
+    -- Guests ask or join only where guests are welcome.
+    perform private.check_guest_can_join(v_room.id, v_player_id);
 
     if v_room.join_policy = 'request' then
       select * into v_request

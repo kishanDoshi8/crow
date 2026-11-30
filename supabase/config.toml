@@ -17,6 +17,15 @@ enabled = false
 
 [auth]
 enabled = true
+# Guests: people play without an account through anonymous sign-ins, then
+# save it by linking Google or an email (manual linking). Production: turn on
+# both in the dashboard (Authentication > Sign In / Providers).
+enable_anonymous_sign_ins = true
+enable_manual_linking = true
+
+# Anonymous sign-ins per hour from one IP address.
+[auth.rate_limit]
+anonymous_users = 30
 
 # Google sign-in for local development (see docs/google-sign-in.md).
 # Production is configured in the Supabase dashboard, not here.

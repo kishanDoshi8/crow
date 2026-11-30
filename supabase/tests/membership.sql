@@ -216,6 +216,10 @@ select public.request_account_deletion(null);
 reset role;
 
 select set_config('test.alice', pg_temp.player('alice')::text, true);
+-- Bob left and came back: he joined after Carol. (Inside one test
+-- transaction every join has the same timestamp, so say so explicitly.)
+update public.room_members set joined_at = joined_at + interval '1 minute'
+where player_id = pg_temp.player('bob');
 select private.delete_account(pg_temp.setting('alice'));
 
 select ok(

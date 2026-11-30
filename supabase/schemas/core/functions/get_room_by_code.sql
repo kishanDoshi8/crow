@@ -38,6 +38,8 @@ begin
     'listed',            v_room.listed,
     'join_policy',       v_room.join_policy,
     'member_limit',      v_room.member_limit,
+    -- Whether guests (no account) can join; the join screen tells a guest.
+    'allow_guests',      v_room.allow_guests,
     'is_full',           private.room_is_full(v_room.id),
     -- The caller's own pending request, for the join screen.
     'has_pending_request', exists (
