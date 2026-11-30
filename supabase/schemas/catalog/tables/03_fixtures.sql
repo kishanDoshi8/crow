@@ -28,10 +28,18 @@ create table if not exists catalog.fixtures (
   -- suggest each question's outcome.
   result jsonb,
   result_source text check (result_source in ('provider', 'manual')),
-  -- Set when a platform admin confirms the result: the fixture questions'
-  -- outcomes are final and rooms' linked questions get revealed by Crow.
+  -- Football from the feed: when it first gave the current final score, and
+  -- when it last gave the same score again. A new score resets both; a
+  -- typed one clears them. Auto-confirm needs the two 30 minutes apart.
+  result_final_at timestamptz,
+  result_final_read_at timestamptz,
+  -- Set when the result is confirmed: the fixture questions' outcomes are
+  -- final and rooms' linked questions get revealed by Crow. Confirmed by a
+  -- platform admin (result_confirmed_by), or by Crow itself
+  -- (result_auto_confirmed, result_confirmed_by null).
   result_confirmed_at timestamptz,
   result_confirmed_by uuid references public.players(id) on delete set null,
+  result_auto_confirmed boolean not null default false,
   synced_at timestamptz,
   -- When the feed last told us how this match stands after kickoff, so the
   -- result checks (one provider call per match for cricket) aren't repeated

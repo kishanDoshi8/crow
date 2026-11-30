@@ -10,6 +10,7 @@ import {
 	adminGetResults,
 	adminRequestFixtureSync,
 	adminSetCompetitionActive,
+	adminSetCompetitionAutoConfirm,
 	adminSetCompetitionTag,
 	adminSetCompetitionArchived,
 	adminGetUpNextDemand,
@@ -82,6 +83,19 @@ export const useSetCompetitionActive = () => {
 		onSettled: () => {
 			queryClient.invalidateQueries({ queryKey: adminKeys.competitions() });
 			queryClient.invalidateQueries({ queryKey: adminKeys.fixtures() });
+		},
+	});
+};
+
+// Football: whether Crow confirms results whose score holds.
+export const useSetCompetitionAutoConfirm = () => {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: ({ competitionId, autoConfirm }: { competitionId: string; autoConfirm: boolean }) =>
+			adminSetCompetitionAutoConfirm(competitionId, autoConfirm),
+		onSettled: () => {
+			queryClient.invalidateQueries({ queryKey: adminKeys.competitions() });
+			queryClient.invalidateQueries({ queryKey: adminKeys.results() });
 		},
 	});
 };

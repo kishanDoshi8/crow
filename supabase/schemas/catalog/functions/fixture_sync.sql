@@ -101,7 +101,8 @@ as $$
 $$;
 
 -- Whether to ask the provider how a played match stands: rooms have
--- questions on it, it isn't confirmed or finished with a score, it should
+-- questions on it, it isn't confirmed or finished with a score (football
+-- Crow confirms itself: a score that has held for 30 minutes), it should
 -- be over by now (a T20 runs about 3.5 hours, an ODI 8, a Test up to five
 -- days), and it wasn't checked too recently. Cricket costs one call per
 -- match, so its checks are spaced out.
@@ -115,6 +116,7 @@ as $$
   select exists (
     select 1
     from catalog.fixtures f
+    join catalog.competitions c on c.id = f.competition_id
     cross join lateral (
       select
         case f.match_format
@@ -138,12 +140,20 @@ as $$
     ) w
     where f.id = p_fixture_id
       and f.result_confirmed_at is null
-      -- Settled: football once it has a final score; cricket once the
+      -- Settled: football once it has a final score (one Crow confirms
+      -- itself needs a second read of it 30 minutes on); cricket once the
       -- match's own page (match_info) has been read after it ended, since
       -- the series list carries the winner but not the toss or innings.
       and not (
         case
           when f.match_format is null then f.status = 'finished' and f.result is not null
+            and (
+              f.result_source is distinct from 'provider'
+              or c.sport <> 'soccer'
+              or not c.auto_confirm_results
+              -- No first read recorded yet: not held.
+              or coalesce(f.result_final_read_at >= f.result_final_at + interval '30 minutes', false)
+            )
           else f.status in ('finished', 'abandoned', 'cancelled', 'postponed')
             and coalesce((f.result->>'detailed')::boolean, false)
         end
@@ -220,6 +230,7 @@ declare
   v_fixture_ids uuid[] := '{}';
   v_moved       int := 0;
   v_count       int;
+  v_final       boolean;
 begin
   select * into v_competition
   from catalog.competitions
@@ -260,6 +271,10 @@ begin
   for v_item in select f from jsonb_array_elements(p_fixtures) f
   loop
     v_new_kickoff := (v_item->>'kickoff_at')::timestamptz;
+    -- A football final score from the feed: a read auto-confirm counts.
+    v_final := nullif(v_item->>'match_format', '') is null
+      and v_item->>'status' = 'finished'
+      and jsonb_typeof(v_item->'result') = 'object';
 
     select id into v_home_id from catalog.teams
     where provider = p_provider and provider_ref = v_item->'home'->>'provider_ref';
@@ -277,7 +292,7 @@ begin
         competition_id, provider_ref, season, matchday, round_label, stage_kind,
         match_format, label, venue,
         home_team_id, away_team_id, kickoff_at, status, result, result_source, synced_at,
-        result_checked_at
+        result_checked_at, result_final_at, result_final_read_at
       )
       values (
         v_competition.id,
@@ -297,7 +312,9 @@ begin
         case when jsonb_typeof(v_item->'result') = 'object' then 'provider' end,
         now(),
         -- A cricket series list isn't a result check (see below).
-        case when v_new_kickoff < now() and (p_partial or nullif(v_item->>'match_format', '') is null) then now() end
+        case when v_new_kickoff < now() and (p_partial or nullif(v_item->>'match_format', '') is null) then now() end,
+        case when v_final then now() end,
+        case when v_final then now() end
       )
       returning id into v_fixture_id;
     else
@@ -336,6 +353,19 @@ begin
           result_checked_at = case
             when v_new_kickoff < now() and (p_partial or nullif(v_item->>'match_format', '') is null) then now()
             else result_checked_at
+          end,
+          -- Football: the first read of this final score stays while the
+          -- feed keeps giving the same one; a new score starts over. Not
+          -- final, or typed by an admin: nothing to count.
+          result_final_at = case
+            when result_source = 'manual' or not v_final then null
+            when status = 'finished' and result_source = 'provider' and result = v_item->'result'
+              then coalesce(result_final_at, now())
+            else now()
+          end,
+          result_final_read_at = case
+            when result_source = 'manual' or not v_final then null
+            else now()
           end,
           updated_at = now()
       where id = v_fixture_id;

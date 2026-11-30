@@ -46,7 +46,7 @@ const getAuthErrorMessage = (error: unknown) => {
     message.includes("email rate limit exceeded");
 
   if (isRateLimited) {
-    return "Too many signup attempts right now. Please wait a bit and try again, or sign in if you already created an account.";
+    return "Too many sign-up attempts. Wait a few minutes and try again, or sign in if you already have an account.";
   }
   return error instanceof Error ? error.message : "Couldn't sign you in. Try again.";
 };

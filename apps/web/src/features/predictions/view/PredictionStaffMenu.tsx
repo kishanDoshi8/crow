@@ -107,7 +107,7 @@ export function PredictionStaffMenu({ prediction, roomId, roomCode, can }: Reado
 								<ScheduledActionDialog mode='publish' {...scheduledProps} onDone={close}>
 									<Button variant='ghost' className={ITEM}>
 										<RocketIcon className='size-5 text-muted-foreground' />
-										Go live now
+										Open now
 									</Button>
 								</ScheduledActionDialog>
 								<ScheduledActionDialog

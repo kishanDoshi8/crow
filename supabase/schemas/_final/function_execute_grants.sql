@@ -128,6 +128,7 @@ grant execute on function public.admin_set_fixture_result(uuid, text, jsonb) to 
 grant execute on function public.admin_confirm_fixture(uuid, jsonb) to authenticated;
 grant execute on function public.admin_get_competitions() to authenticated;
 grant execute on function public.admin_set_competition_active(uuid, boolean) to authenticated;
+grant execute on function public.admin_set_competition_auto_confirm(uuid, boolean) to authenticated;
 grant execute on function public.admin_set_competition_tag(uuid, text) to authenticated;
 grant execute on function public.admin_set_competition_archived(uuid, boolean) to authenticated;
 grant execute on function public.admin_request_fixture_sync(text) to authenticated;

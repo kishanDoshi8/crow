@@ -19,11 +19,11 @@ import {
 
 const COPY = {
 	publish: {
-		title: "Put it live now?",
+		title: "Open it now?",
 		body: "Everyone in the room can see it and pick straight away, and they're notified.",
-		confirm: "Go live now",
-		success: "It's live.",
-		failure: "Couldn't put it live. Try again.",
+		confirm: "Open now",
+		success: "Question opened.",
+		failure: "Couldn't open it. Try again.",
 	},
 	delete: {
 		title: "Delete this question?",

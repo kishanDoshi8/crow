@@ -150,7 +150,7 @@ export function SeriesOrganizerActionsMenu({
 						{isClosed ? (
 							<div className='rounded-xl border border-border bg-muted/40 p-3'>
 								<p className='text-sm text-muted-foreground'>
-									This series is closed. Results are final and
+									This series is finished. Results are final and
 									it can no longer be edited.
 								</p>
 							</div>
@@ -165,7 +165,7 @@ export function SeriesOrganizerActionsMenu({
 									<PencilIcon className='size-5 text-muted-foreground' />
 								}
 								label='Edit details'
-								description='Title, description, questions, points and ranking'
+								description='Title, description, questions, points and picks to rank'
 								disabled={disableEditableRows}
 								onClick={onEdit}
 							/>

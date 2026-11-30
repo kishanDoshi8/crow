@@ -27,7 +27,7 @@ const WEEK = [
 	{
 		day: "Sat",
 		title: "Picks lock",
-		body: "Everyone makes their call before the deadline you set. Who picked what stays hidden until then, so nobody copies.",
+		body: "Everyone makes their pick before the deadline you set. Who picked what stays hidden until then, so nobody copies.",
 	},
 	{
 		day: "Sun",
@@ -39,9 +39,9 @@ const WEEK = [
 const FAIR_PLAY = [
 	"Same starting points for everyone, every series.",
 	"Picks stay hidden until they lock.",
-	"Match results are checked by the Crow team before they're revealed.",
+	"Match results come from a sports data feed, and a wrong one gets fixed.",
 	"Every result and point change shows in Activity.",
-	"No real money. Ever. Just bragging rights.",
+	"Free. Points only. Just bragging rights.",
 ] as const;
 
 const STANDINGS = [
@@ -146,7 +146,7 @@ export default function LandingPage() {
 					<div className='mx-auto grid w-full max-w-6xl gap-12 px-4 py-16 md:px-8 lg:grid-cols-2 lg:items-center lg:gap-16 lg:py-24'>
 						<div>
 							<h2 className='text-3xl font-bold tracking-tight md:text-4xl'>
-								No money. Just bragging rights.
+								Play for bragging rights.
 							</h2>
 							<p className='mt-4 max-w-lg text-base leading-relaxed text-muted-foreground'>
 								The surer you are, the more points you put on a pick. Most

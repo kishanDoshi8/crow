@@ -15,7 +15,7 @@ import { Button } from "@/shared/ui/button";
 
 const SLIDES = [
 	{
-		emoji: "🎯",
+		emoji: "👋",
 		title: "Join the room",
 		description:
 			"Enter the 6-character code your friend sent you, or open their invite link. You're in instantly.",
@@ -27,8 +27,8 @@ const SLIDES = [
 			"Each series, every player gets the same points. Make a pick during the week and you get a top-up on Monday. Nobody carries a head start from last time.",
 	},
 	{
-		emoji: "📣",
-		title: "Make your call",
+		emoji: "🎯",
+		title: "Make your pick",
 		description:
 			"When a question is open, pick an option and put points on it. The surer you are, the more you put on, and the more you can win.",
 	},
