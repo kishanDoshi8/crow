@@ -468,7 +468,13 @@ function ResultCard({ fixture }: Readonly<{ fixture: AdminResultFixture }>) {
 						}
 						{fixture.confirmed_by
 							? ` by ${fixture.confirmed_by}`
-							: ""}
+							: fixture.auto_confirmed
+								? " by Crow from the feed"
+								: ""}
+					</p>
+				) : fixture.auto_confirm_pending ? (
+					<p className='mr-auto text-xs text-muted-foreground'>
+						Crow confirms this once the score holds for 30 minutes
 					</p>
 				) : null}
 				{editing && calledOff ? (

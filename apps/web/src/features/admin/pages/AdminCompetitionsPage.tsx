@@ -9,6 +9,7 @@ import {
 	useRequestFixtureSync,
 	useSetCompetitionActive,
 	useSetCompetitionArchived,
+	useSetCompetitionAutoConfirm,
 } from "@/features/admin/hooks";
 import { chipClass, sportLabel } from "@/features/fixtures";
 import type { AdminCompetition } from "@/shared/lib/api";
@@ -192,6 +193,7 @@ function ProviderGroup({
 function CompetitionRow({ competition }: Readonly<{ competition: AdminCompetition }>) {
 	const { mutate: setActive } = useSetCompetitionActive();
 	const { mutate: setArchived, isPending: isArchiving } = useSetCompetitionArchived();
+	const { mutate: setAutoConfirm, isPending: isSwitchingAutoConfirm } = useSetCompetitionAutoConfirm();
 	const [isTagOpen, setIsTagOpen] = useState(false);
 	const archive = (archived: boolean) =>
 		setArchived(
@@ -200,6 +202,20 @@ function CompetitionRow({ competition }: Readonly<{ competition: AdminCompetitio
 				onSuccess: () =>
 					toast.success(archived ? `${competition.name} archived` : `${competition.name} restored`, {
 						description: archived ? "It's off, and filed under Finished." : "It's still off. Turn it on when you want it.",
+						position: "top-center",
+					}),
+				onError: () => toast.error("Couldn't change the competition. Try again.", { position: "top-center" }),
+			},
+		);
+	const switchAutoConfirm = (autoConfirm: boolean) =>
+		setAutoConfirm(
+			{ competitionId: competition.id, autoConfirm },
+			{
+				onSuccess: () =>
+					toast.success(`Auto-confirm turned ${autoConfirm ? "on" : "off"} for ${competition.name}`, {
+						description: autoConfirm
+							? "Crow confirms results once the score holds for 30 minutes."
+							: "Results now wait for an admin to confirm.",
 						position: "top-center",
 					}),
 				onError: () => toast.error("Couldn't change the competition. Try again.", { position: "top-center" }),
@@ -261,6 +277,23 @@ function CompetitionRow({ competition }: Readonly<{ competition: AdminCompetitio
 						{competition.archived_at ? "Restore" : "Archive"}
 					</Button>
 				</span>
+				{/* Football only: cricket results are always confirmed by an admin. */}
+				{competition.sport === "soccer" ? (
+					<span className='mt-1 flex items-center gap-2'>
+						<span className='text-xs text-muted-foreground'>
+							{competition.auto_confirm ? "Crow confirms results" : "Results wait for an admin"}
+						</span>
+						<Button
+							variant='ghost'
+							size='xs'
+							disabled={isSwitchingAutoConfirm}
+							onClick={() => switchAutoConfirm(!competition.auto_confirm)}
+							aria-label={`Turn ${competition.auto_confirm ? "off" : "on"} auto-confirm for ${competition.name}`}
+						>
+							{competition.auto_confirm ? "Turn off" : "Turn on"}
+						</Button>
+					</span>
+				) : null}
 				{competition.archived_at ? (
 					<span className='mt-1 block text-xs text-muted-foreground'>
 						Archived {describeDeadline(new Date(competition.archived_at)).relative}

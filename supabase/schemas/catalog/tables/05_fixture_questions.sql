@@ -16,7 +16,8 @@ create table if not exists catalog.fixture_questions (
   -- Set when an admin rewords it: the sync no longer rewrites its wording.
   customized_at timestamptz,
   -- The confirmed answer: an option key, or 'no_result' (everyone gets
-  -- their points back). Null until an admin confirms the match.
+  -- their points back). Null until the match is confirmed (by an admin,
+  -- or by Crow for football).
   outcome text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),

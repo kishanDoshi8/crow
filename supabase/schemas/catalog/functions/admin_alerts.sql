@@ -1,5 +1,8 @@
 -- Pushes to Crow admins (platform admins) about event packs needing them:
--- match results waiting to be confirmed in /admin, and competitions that
+-- match results only a person can confirm in /admin (cricket, a called-off
+-- match, a question with no clear answer, a football score that didn't
+-- hold or auto-confirm switched off; not the football results Crow is
+-- about to confirm itself), and competitions that
 -- stopped syncing (including CricketData's daily call limit running out,
 -- which the sync reports as an error). Sent by the 15-minute results job
 -- (private.run_fixture_results), each thing once: a match when it's first
@@ -18,6 +21,7 @@ as $$
   with ready as (
     -- Played matches rooms have questions on that an admin can confirm:
     -- there's a score, or the match didn't happen (as /admin's isReady).
+    -- Not one Crow is about to confirm itself.
     select f.id, f.kickoff_at, f.admin_alerted_at, f.admin_reminded_at,
       coalesce(h.name, 'Home') || ' vs ' || coalesce(a.name, 'Away') as title
     from catalog.fixtures f
@@ -31,6 +35,7 @@ as $$
         join public.predictions p on p.fixture_question_id = q.id
         where q.fixture_id = f.id and p.status <> 'cancelled'
       )
+      and not private.fixture_awaiting_auto_confirm(f.id)
   ),
   fresh as (
     select * from ready where admin_alerted_at is null order by kickoff_at

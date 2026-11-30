@@ -40,5 +40,11 @@ create table if not exists catalog.competitions (
   -- Filed away by a platform admin (and switched off): /admin lists it under
   -- Finished with the ones that have ended.
   archived_at timestamptz,
+  -- Football only: Crow confirms a match's result itself once the feed's
+  -- final score has held for 30 minutes and every question has a clear
+  -- answer (private.auto_confirm_fixtures). A platform admin switches it
+  -- off if the feed misbehaves; results then wait in /admin. Cricket is
+  -- always confirmed by hand.
+  auto_confirm_results boolean not null default true,
   unique (provider, provider_ref)
 );

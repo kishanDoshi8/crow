@@ -1,7 +1,8 @@
 -- Match results (event packs phase 2). The sync saves each finished match's
 -- score; the resolvers turn it into a suggested answer for every fixture
--- question; a platform admin confirms (or edits) those answers in /admin;
--- Crow then reveals every linked room question that's locked. A room that
+-- question; football results whose score holds are confirmed by Crow, the
+-- rest by a platform admin in /admin (who can also fix any of them); Crow
+-- then reveals every linked room question that's locked. A room that
 -- revealed by hand is left alone.
 
 -- ------------------------------------------------------------
@@ -316,8 +317,10 @@ end;
 $$;
 
 -- Cron, every 15 minutes: while a match that rooms have questions on is
--- likely over but has no final score yet, asks for a fixture sync; and
--- reveals confirmed questions that have locked since.
+-- likely over but has no final score yet (or, for football Crow confirms
+-- itself, no second read of it), asks for a fixture sync; confirms the
+-- football results that have held; and reveals confirmed questions that
+-- have locked since.
 create or replace function private.run_fixture_results()
 returns void
 language plpgsql
@@ -339,9 +342,11 @@ begin
     perform private.request_fixture_sync();
   end if;
 
+  perform private.auto_confirm_fixtures();
+
   perform private.reveal_confirmed_fixture_questions();
 
-  -- Tell Crow admins about results waiting on them and syncs that failed.
+  -- Tell Crow admins about results that need them and syncs that failed.
   perform private.send_admin_alerts();
 end;
 $$;
@@ -375,6 +380,10 @@ as $$
     'result_source', f.result_source,
     'confirmed_at', f.result_confirmed_at,
     'confirmed_by', (select username from public.players where id = f.result_confirmed_by),
+    -- Confirmed by Crow from the feed, not by an admin.
+    'auto_confirmed', f.result_auto_confirmed,
+    -- Not confirmed yet, but Crow will once the score has held.
+    'auto_confirm_pending', private.fixture_awaiting_auto_confirm(f.id),
     'questions', (
       select coalesce(json_agg(json_build_object(
         'id', q.id,
@@ -557,15 +566,18 @@ begin
 end;
 $$;
 
--- Platform admins confirm a match: p_outcomes gives every question rooms
--- have from it its answer, {"<fixture question id>": "<option key>" or
--- "no_result"}. Crow then reveals every linked room question that's
--- locked. Confirming again with different answers fixes the result in
--- every room Crow revealed (a room that revealed or fixed it by hand is
--- left alone; so is one whose series has finished).
-create or replace function public.admin_confirm_fixture(
-  p_fixture_id uuid,
-  p_outcomes   jsonb
+-- Confirms a match: p_outcomes gives every question rooms have from it its
+-- answer, {"<fixture question id>": "<option key>" or "no_result"}. Crow
+-- then reveals every linked room question that's locked. Confirming again
+-- with different answers fixes the result in every room Crow revealed (a
+-- room that revealed or fixed it by hand is left alone; so is one whose
+-- series has finished). p_confirmed_by is the platform admin; null when
+-- Crow confirms it itself (private.auto_confirm_fixtures). Called only by
+-- admin_confirm_fixture and auto_confirm_fixtures, which check who's asking.
+create or replace function private.confirm_fixture(
+  p_fixture_id   uuid,
+  p_outcomes     jsonb,
+  p_confirmed_by uuid
 )
 returns json
 language plpgsql
@@ -573,7 +585,6 @@ security definer
 set search_path = public, private
 as $$
 declare
-  v_admin_id  uuid := private.get_player_id_from_auth();
   v_question  record;
   v_value     text;
   v_changed   uuid[] := '{}';
@@ -582,10 +593,6 @@ declare
   v_not_fixed int := 0;
   v_revealed  int;
 begin
-  if not private.is_platform_admin() then
-    raise exception 'Only platform admins can do this' using errcode = 'P0012';
-  end if;
-
   perform 1 from catalog.fixtures where id = p_fixture_id for update;
   if not found then
     raise exception 'Fixture not found' using errcode = 'P0002';
@@ -637,7 +644,8 @@ begin
 
   update catalog.fixtures
   set result_confirmed_at = now(),
-      result_confirmed_by = v_admin_id,
+      result_confirmed_by = p_confirmed_by,
+      result_auto_confirmed = p_confirmed_by is null,
       updated_at = now()
   where id = p_fixture_id;
 
@@ -687,6 +695,186 @@ begin
 end;
 $$;
 
+-- Platform admins confirm a match, or fix one already confirmed (by an
+-- admin or by Crow): see private.confirm_fixture.
+create or replace function public.admin_confirm_fixture(
+  p_fixture_id uuid,
+  p_outcomes   jsonb
+)
+returns json
+language plpgsql
+security definer
+set search_path = public, private
+as $$
+begin
+  if not private.is_platform_admin() then
+    raise exception 'Only platform admins can do this' using errcode = 'P0012';
+  end if;
+
+  return private.confirm_fixture(p_fixture_id, p_outcomes, private.get_player_id_from_auth());
+end;
+$$;
+
+-- ------------------------------------------------------------
+-- Auto-confirm (football)
+-- ------------------------------------------------------------
+
+-- The answers Crow would confirm for a football match by itself, as
+-- private.confirm_fixture takes them: one for every question rooms have
+-- from it. Only when its competition has auto_confirm_results on, the feed
+-- says it finished and gave the score (not an admin), and every one of
+-- those questions' resolvers gives a clear answer. Null otherwise
+-- (cricket, a typed or missing score, a called-off match, an extra or an
+-- unclear question): an admin confirms it. Whether the score has held is
+-- checked by the callers.
+create or replace function private.fixture_auto_outcomes(p_fixture_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public, private
+as $$
+declare
+  v_question record;
+  v_outcomes jsonb := '{}';
+begin
+  if not exists (
+    select 1
+    from catalog.fixtures f
+    join catalog.competitions c on c.id = f.competition_id
+    where f.id = p_fixture_id
+      and c.sport = 'soccer'
+      and c.auto_confirm_results
+      and f.match_format is null
+      and f.status = 'finished'
+      and f.result_source = 'provider'
+      and f.result is not null
+  ) then
+    return null;
+  end if;
+
+  for v_question in
+    select q.id, q.options, private.fixture_question_outcome(q.id) as outcome
+    from catalog.fixture_questions q
+    where q.fixture_id = p_fixture_id
+      and exists (
+        select 1 from public.predictions p
+        where p.fixture_question_id = q.id and p.status <> 'cancelled'
+      )
+  loop
+    if v_question.outcome is null or not exists (
+      select 1 from jsonb_array_elements(v_question.options) o where o->>'key' = v_question.outcome
+    ) then
+      return null;
+    end if;
+    v_outcomes := v_outcomes || jsonb_build_object(v_question.id::text, v_question.outcome);
+  end loop;
+
+  return nullif(v_outcomes, '{}'::jsonb);
+end;
+$$;
+
+-- Whether Crow is about to confirm a match itself: it isn't confirmed,
+-- Crow would (private.fixture_auto_outcomes), and the feed first gave its
+-- final score under 90 minutes ago, so a second read 30 minutes on is
+-- still expected. Past that, the score keeps changing or the feed stopped:
+-- it's an admin's, and admin alerts include it.
+create or replace function private.fixture_awaiting_auto_confirm(p_fixture_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, private
+as $$
+  select coalesce((
+    select f.result_confirmed_at is null
+      and f.result_final_at > now() - interval '90 minutes'
+      and private.fixture_auto_outcomes(f.id) is not null
+    from catalog.fixtures f
+    where f.id = p_fixture_id
+  ), false);
+$$;
+
+-- Confirms, as Crow, every football match whose final score the feed has
+-- given twice, 30 minutes or more apart, and that private.
+-- fixture_auto_outcomes answers in full. Same path as an admin's confirm
+-- (private.confirm_fixture): one push per room, "Revealed by Crow", rooms
+-- that revealed by hand and finished series left alone. An admin can still
+-- fix it in /admin. Runs in the 15-minute results job. Returns how many
+-- matches it confirmed.
+create or replace function private.auto_confirm_fixtures()
+returns integer
+language plpgsql
+security definer
+set search_path = public, private
+as $$
+declare
+  v_fixture  record;
+  v_outcomes jsonb;
+  v_count    int := 0;
+begin
+  for v_fixture in
+    select f.id
+    from catalog.fixtures f
+    join catalog.competitions c on c.id = f.competition_id
+    where f.result_confirmed_at is null
+      and c.sport = 'soccer'
+      and c.auto_confirm_results
+      and f.match_format is null
+      and f.status = 'finished'
+      and f.result_source = 'provider'
+      and f.result_final_read_at >= f.result_final_at + interval '30 minutes'
+    order by f.kickoff_at
+    for update of f skip locked
+  loop
+    v_outcomes := private.fixture_auto_outcomes(v_fixture.id);
+    continue when v_outcomes is null;
+
+    -- One match going wrong doesn't hold up the others; it stays for an
+    -- admin.
+    begin
+      perform private.confirm_fixture(v_fixture.id, v_outcomes, null);
+      v_count := v_count + 1;
+    exception when others then
+      raise warning 'Auto-confirm of fixture % failed: %', v_fixture.id, sqlerrm;
+    end;
+  end loop;
+
+  return v_count;
+end;
+$$;
+
+-- Platform admins switch auto-confirm on or off for a football competition
+-- (say, its feed gives wrong scores). Off, its results wait in /admin.
+create or replace function public.admin_set_competition_auto_confirm(
+  p_competition_id uuid,
+  p_auto_confirm   boolean
+)
+returns json
+language plpgsql
+security definer
+set search_path = public, private
+as $$
+begin
+  if not private.is_platform_admin() then
+    raise exception 'Only platform admins can do this' using errcode = 'P0012';
+  end if;
+
+  if p_auto_confirm is null then
+    raise exception 'Say on or off' using errcode = 'P0001';
+  end if;
+
+  update catalog.competitions
+  set auto_confirm_results = p_auto_confirm
+  where id = p_competition_id;
+  if not found then
+    raise exception 'Competition not found' using errcode = 'P0002';
+  end if;
+
+  return json_build_object('id', p_competition_id, 'auto_confirm', p_auto_confirm);
+end;
+$$;
+
 -- ------------------------------------------------------------
 -- Admin: competitions and fixture questions
 -- ------------------------------------------------------------
@@ -721,6 +909,8 @@ begin
       'region', c.region,
       'season', c.current_season,
       'active', c.active,
+      -- Football: Crow confirms results whose score holds.
+      'auto_confirm', c.auto_confirm_results,
       'synced_at', c.synced_at,
       'last_sync_error', c.last_sync_error,
       'last_sync_error_at', c.last_sync_error_at,
