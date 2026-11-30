@@ -106,8 +106,14 @@ When a UI term changes, update this table.
 `all in`, `jackpot`, `cash`, `money`, `bidding`.
 
 Allowed only in the Terms of Service, where they describe what is prohibited
-("Crow must not be used for real-money betting"), and in short disclaimers that
-say Crow isn't gambling ("No real money. Ever. Just bragging rights.").
+("Crow must not be used for real-money betting").
+
+**Saying Crow isn't gambling:** use **"Free. Points only."** Don't deny
+gambling with the banned words themselves ("No money, no odds"): that still
+puts them in front of players.
+
+"League" (say room or series) and "table" (say standings) never appear in
+product copy. Real competition names ("Premier League") are fine.
 
 ---
 

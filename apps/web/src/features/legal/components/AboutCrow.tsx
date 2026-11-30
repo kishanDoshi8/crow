@@ -7,9 +7,9 @@ export function AboutCrow() {
 	return (
 		<footer className='flex w-full max-w-sm flex-col gap-3 text-center'>
 			<p className='text-sm text-muted-foreground'>
-				Crow is a private prediction game for friend groups. Call real-world
-				outcomes with points, not money, and see who ends the series as top
-				crow.
+				Crow is a free, private prediction game for friend groups. Call
+				real-world results with points only, and see who ends the series as
+				top crow.
 			</p>
 			<LegalLinks agreement />
 		</footer>

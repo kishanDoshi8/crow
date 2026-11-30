@@ -27,7 +27,7 @@ export function RoomJoinedCard({
 					nameClassName='text-sm text-foreground'
 				/>
 				<p className='shrink-0 text-sm font-semibold text-foreground'>
-					👋 Welcome
+					Welcome
 				</p>
 			</div>
 			<p className='mt-1 text-sm text-muted-foreground'>Joined the room.</p>

@@ -35,7 +35,7 @@ export function PredictionStatusRow({
 	let aside: string | null = resolved;
 	if (status === "scheduled") {
 		pill = <span className={cn(PILL, "bg-accent/15 text-accent")}>Scheduled</span>;
-		aside = prediction.opens_at ? `Live ${describeDeadline(new Date(prediction.opens_at)).relative}` : null;
+		aside = prediction.opens_at ? `Goes live ${describeDeadline(new Date(prediction.opens_at)).relative}` : null;
 	} else if (status === "locked") {
 		pill = (
 			<span className={cn(PILL, "bg-accent/15 text-accent")}>

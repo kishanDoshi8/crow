@@ -22,7 +22,7 @@ const COPY = {
 		title: "Put it live now?",
 		body: "Everyone in the room can see it and pick straight away, and they're notified.",
 		confirm: "Go live now",
-		success: "It's live.",
+		success: "Question opened.",
 		failure: "Couldn't put it live. Try again.",
 	},
 	delete: {

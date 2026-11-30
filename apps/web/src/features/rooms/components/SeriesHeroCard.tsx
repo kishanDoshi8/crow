@@ -82,7 +82,7 @@ export function SeriesHeroCard() {
 							<p className='text-xs text-muted-foreground'>Not ranked yet</p>
 							<p className='flex items-center gap-1 text-xs font-medium'>
 								{capitalize(betsNeededLabel(me.bets_needed))}
-								<InfoHint label='How ranking works'>
+								<InfoHint label='How standings work'>
 									<RankingRuleHint requiredBets={me.required_bets} />
 								</InfoHint>
 							</p>

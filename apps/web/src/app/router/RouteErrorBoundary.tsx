@@ -21,10 +21,10 @@ export function RouteErrorBoundary() {
 
 	const title = isRouteErrorResponse(error)
 		? `${error.status} ${error.statusText}`
-		: "Something went wrong";
+		: "Couldn't show this page";
 	const description = isRouteErrorResponse(error)
 		? "We couldn't load this page."
-		: "Please try again or go back to the previous page.";
+		: "Try again, or go back to the previous page.";
 
 	return (
 		<div className='mx-auto flex min-h-[50vh] max-w-md flex-col items-center justify-center gap-3 px-4 text-center'>
