@@ -9,7 +9,7 @@ Positioning it must serve (`marketing.md`): for the friend who keeps the group's
 **Why it works**
 - The idiom covers both emotional moments: you **crow** when you call it, and you **eat crow** when you don't.
 - It's one syllable, easy to say out loud in a group chat, and reads at 32px as a single glyph.
-- It carries no gambling connotation. That matters: "sounds like a betting app" came up 5 times in the panels.
+- It carries no gambling connotation. That matters: "sounds like a betting app" came up in both free-offer panels (4 hosts each).
 
 **Risks**
 - It's a common English word, so you can't own search results for "crow". "playcrow" is the searchable handle, and it should be the same everywhere.
