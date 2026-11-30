@@ -55,13 +55,13 @@ begin
 
   if v_bet_count = 0 then
     return query select 'no_result'::text, p_winning_option_id,
-      coalesce(v_reason, 'Nobody placed a bet');
+      coalesce(v_reason, 'Nobody made a pick.');
   elsif v_sides < 2 then
     return query select 'no_result'::text, p_winning_option_id,
-      coalesce(v_reason, 'Only one option had bets — all refunded');
+      coalesce(v_reason, 'Only one option was picked. Everyone got their points back.');
   elsif v_winner_total = 0 then
     return query select 'no_result'::text, p_winning_option_id,
-      coalesce(v_reason, 'Nobody bet on the winning option — all refunded');
+      coalesce(v_reason, 'Nobody picked the winning option. Everyone got their points back.');
   else
     return query select 'revealed'::text, p_winning_option_id, null::text;
   end if;

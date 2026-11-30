@@ -393,7 +393,7 @@ reset role;
 select is(
   (select array_agg(status || ':' || coalesce(no_result_reason, '') order by series_prediction_number)
    from public.predictions where event_id = (select id from public.prediction_events where title = 'India vs Australia')),
-  array['revealed:', 'no_result:Nobody placed a bet', 'cancelled:Rained off'],
+  array['revealed:', 'no_result:Nobody made a pick.', 'cancelled:Rained off'],
   'each ends as chosen (a win nobody bet on is no result)'
 );
 select is(
