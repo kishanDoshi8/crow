@@ -38,7 +38,7 @@ const WEEK = [
 const FAIR_PLAY = [
 	"Same starting points for everyone, every series.",
 	"Picks stay hidden until they lock.",
-	"Match results come from a sports data feed, and a wrong one gets fixed for every room.",
+	"Match results come from a sports data feed, and a wrong one gets fixed.",
 	"Every result and point change shows in Activity.",
 	"Free. Points only. Just bragging rights.",
 ] as const;

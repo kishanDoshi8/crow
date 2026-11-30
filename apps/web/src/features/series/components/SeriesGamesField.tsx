@@ -45,7 +45,7 @@ export function SeriesGamesField({
 						<FieldTitle>Open-ended</FieldTitle>
 						<FieldDescription>
 							No set number of questions. Good for following a competition
-							where you pick matches as you go.
+							where you add matches as you go.
 						</FieldDescription>
 					</FieldContent>
 				</Field>
