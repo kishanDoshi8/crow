@@ -13,6 +13,13 @@ The app is mobile first: phone styles are the unprefixed classes, and
 tablet/desktop only add `md:`/`lg:` overrides (DESIGN.md, Layout and
 Breakpoints). Never change the phone view for a bigger screen.
 
+## Database changes
+
+Always load the `db-change` skill before touching anything under `supabase/`
+(tables, columns, functions/RPCs, policies, triggers, views, migrations, SQL
+tests), and follow every step, including the migration-date check against
+`origin/master`. Then run the `rls-reviewer` agent on the diff.
+
 ## Commands (run from the repo root)
 
 - `npm run dev`: start the web app

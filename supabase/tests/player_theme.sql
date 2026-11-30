@@ -75,15 +75,10 @@ select throws_ok(
 
 -- As the API roles: visitors can't call it, players can, and players can't
 -- write the table directly (only through set_theme).
-reset role;
-set local role anon;
-select throws_ok(
-  $$ select public.set_theme('harbour') $$,
-  '42501',
-  null,
+select ok(
+  not has_function_privilege('anon', 'public.set_theme(text)', 'execute'),
   'signed-out visitors can''t call set_theme'
 );
-reset role;
 
 select pg_temp.login('00000000-0000-0000-0000-00000000a11c');
 set local role authenticated;

@@ -1,8 +1,7 @@
 ---
 name: db-change
-description: Make a Postgres schema change in Crow the way CI expects. Edits supabase/schemas, writes a matching migration, revokes and grants function access, adds a pgTAP test, then checks drift and regenerates types. Use for any new or changed table, column, function/RPC, policy, trigger, view or enum.
+description: Required for every database change in Crow. Load it before editing anything under supabase/ (schemas, migrations, tests). Makes the change the way CI expects. Edits supabase/schemas, writes a matching migration, revokes and grants function access, adds a pgTAP test, then checks drift and regenerates types. Use for any new or changed table, column, function/RPC, policy, trigger, view or enum.
 argument-hint: <what to change, e.g. "add a muted flag to room_members">
-disable-model-invocation: true
 ---
 
 # db-change
@@ -78,8 +77,14 @@ generated in step 6, and a hook blocks hand edits.
 before the migrations that already exist. Name the new file after the
 latest one instead:
 
+Check the latest migration on **`origin/master`** (the PR base) as well as
+locally: another PR may have taken the next date since this branch was cut.
+Two migrations with the same date fail CI with `duplicate key value violates
+unique constraint "schema_migrations_pkey"`.
+
 ```bash
-ls supabase/migrations | tail -1   # e.g. 20261214090000_landing_video_sound.sql
+git fetch origin master
+{ ls supabase/migrations; git ls-tree --name-only origin/master supabase/migrations/ | xargs -n1 basename; } | sort | tail -1
 ```
 
 New file: `supabase/migrations/<latest date + 1 day>090000_<snake_name>.sql`.
@@ -150,6 +155,12 @@ Go through each of these for the change, and fix any that fail:
   Update `plan(N)` to match the number of tests.
 
 ## 6. Verify
+
+Before pushing, and again whenever you merge `master` into the branch,
+re-run the date check from step 3. If `master` now has a migration with the
+same date, rename yours (`git mv`) to the next free date; that's safe while
+it exists only on your branch.
+
 
 With a local Supabase stack running (`supabase start` or `supabase db
 start`, which needs Docker), run each of these and fix anything that fails:
