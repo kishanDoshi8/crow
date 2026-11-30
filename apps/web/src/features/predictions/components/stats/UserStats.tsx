@@ -173,7 +173,7 @@ function LeaderboardContentView({
 								"flex size-14 shrink-0 items-center justify-center rounded-xl text-xl font-bold",
 								rank === 1
 									? "bg-rank-1 text-brand-ink"
-									: "bg-linear-to-r from-primary to-accent text-foreground",
+									: "bg-linear-to-r from-action-from to-action-to text-action-foreground",
 							)}
 						>
 							{rank ? ordinal(rank) : "–"}

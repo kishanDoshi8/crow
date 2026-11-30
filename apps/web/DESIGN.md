@@ -13,7 +13,7 @@ colors:
     ink-inverse: "oklch(0.984 0.003 247.858)"
     border-subtle: "oklch(0.929 0.013 255.508)"
     success-win: "oklch(0.723 0.191 142.542)"
-    danger-loss: "oklch(0.645 0.246 16.439)"
+    danger-loss: "oklch(0.637 0.237 25.331)"
     rank-gold: "oklch(0.828 0.189 84.429)"
 typography:
     display:
@@ -135,6 +135,28 @@ The palette is a restrained product system where neutral architecture carries re
 - **Strong Ink** (oklch(0.129 0.042 264.695)): Default body text and high-contrast UI labels.
 - **Muted Ink** (oklch(0.554 0.046 257.417)): Secondary metadata and explanatory copy.
 - **Subtle Border** (oklch(0.929 0.013 255.508)): Input, card, and divider boundary definition.
+
+### Danger and Loss
+
+- **Danger Red** (oklch(0.637 0.237 25.331)): Destructive actions, errors and losses. Kept apart from the brand colour in every theme, so an action never reads as danger.
+
+### Action Fill
+
+- `--action-from`, `--action-to`, `--action-foreground` (`from-action-from to-action-to text-action-foreground`): the main filled action (the `linear` button, progress bars, the logo tile, the active tab). Classic runs rose to orange; the other themes are one solid colour with its own label colour. Use these rather than `from-primary to-accent`.
+
+### Player Themes
+
+Players pick a theme in Settings > Theme; it's saved to their account and cached on the device. Classic (the values above) is the default. The others are full dark palettes in `global.css`, each a `.dark[data-theme="..."]` block, listed in `src/shared/lib/theme.ts`:
+
+| Theme | Brand / action | Points (accent) | Ground |
+| --- | --- | --- | --- |
+| Harbour blue | soft steel blue | amber | dusk navy |
+| Deep teal | soft teal | peach | slate green |
+| Electric cyan | bright cyan | gold | cool near-black |
+| Floodlight | lemon | cyan | deep navy |
+| Rookery | periwinkle | gold | blue-black |
+
+Build with tokens only and every theme follows. In the cyan themes, activity is violet and option colour 2 is blue so neither reads as the brand. Shareable images always use Classic: their `.dark` wrapper resets the theme.
 
 ### Named Rules
 

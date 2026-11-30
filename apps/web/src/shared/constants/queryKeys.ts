@@ -1,6 +1,9 @@
 // The signed-in player's profile (balance, last visited room, ...).
 export const playerQueryKey = ["player"];
 
+// The player's account-wide settings: theme and notification defaults.
+export const globalPreferencesQueryKey = ["preferences"];
+
 export const roomKeys = {
   all: ["rooms"] as const,
 

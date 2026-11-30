@@ -140,7 +140,7 @@ function ExploreAction({ room, isFull }: Readonly<{ room: ExploreRoom; isFull: b
 	return room.join_policy === "request" ? (
 		<span className={cn(pill, "border border-border text-foreground")}>Request</span>
 	) : (
-		<span className={cn(pill, "bg-linear-to-r from-primary to-accent text-foreground")}>Join</span>
+		<span className={cn(pill, "bg-linear-to-r from-action-from to-action-to text-action-foreground")}>Join</span>
 	);
 }
 

@@ -46,6 +46,9 @@ export type RoomPreferenceOverrides = {
 export type PreferenceResponse = {
   room_id: string | null
   has_seen_how_to_play: boolean
+  // The colour theme id (shared/lib/theme.ts). Missing before the
+  // player_theme migration is applied.
+  theme?: string
   global: PreferenceSettings
   room_overrides: RoomPreferenceOverrides
   effective: PreferenceSettings
@@ -862,6 +865,12 @@ export async function resetRoomPreferences(roomId: string) {
   })
 
   return assertOk(data, error) as PreferenceResponse
+}
+
+// Saves the player's colour theme to their account.
+export async function setTheme(theme: string) {
+  const { error } = await untypedSupabase.rpc('set_theme', { p_theme: theme })
+  if (error) throw error
 }
 
 export async function markHowToPlaySeen() {

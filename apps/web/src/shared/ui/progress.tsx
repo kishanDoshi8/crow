@@ -29,7 +29,7 @@ function Progress({
 					data-slot='progress-indicator'
 					className={cn(
 						"h-full w-full flex-1 rounded-full",
-						indicatorBgClassName || "bg-linear-to-r from-primary to-accent ",
+						indicatorBgClassName || "bg-linear-to-r from-action-from to-action-to ",
 					)}
 					initial={{ x: "-100%" }}
 					animate={{ x: `-${100 - (value || 0)}%` }}

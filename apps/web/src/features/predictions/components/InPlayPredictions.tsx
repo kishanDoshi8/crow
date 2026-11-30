@@ -300,7 +300,7 @@ function PredictionCardFooter({ prediction, myBet, optionLabel }: Readonly<Foote
 					className={cn(
 						"flex h-9 shrink-0 items-center gap-1 rounded-md px-3 text-sm font-semibold",
 						action.primary
-							? "bg-linear-to-r from-primary to-accent text-foreground"
+							? "bg-linear-to-r from-action-from to-action-to text-action-foreground"
 							: "border",
 					)}
 				>

@@ -47,6 +47,7 @@ begin
     'room_id', p_room_id,
     'has_seen_how_to_play', v_global.has_seen_how_to_play,
     'has_seen_ratings_tip', v_global.has_seen_ratings_tip,
+    'theme', v_global.theme,
     'global', json_build_object(
       'prediction_live',     v_global.prediction_live,
       'prediction_locked',   v_global.prediction_locked,

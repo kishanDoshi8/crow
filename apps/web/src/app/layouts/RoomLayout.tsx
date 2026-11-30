@@ -16,7 +16,6 @@ import {
 	useRoomRealtime,
 	useRoomRole,
 } from "@/features/rooms";
-import { RoomPreferencesDialog } from "@/features/preferences";
 import { SeriesPickerDrawer } from "@/features/series";
 import { RoomActionsContext, type RoomActions } from "@/shared/lib/roomActions";
 import type { RoomOutletContext } from "@/shared/lib/roomContext";
@@ -55,18 +54,21 @@ export default function RoomLayout() {
 	const [showHowToPlay, setShowHowToPlay] = useState(false);
 	const [showRoomSwitcher, setShowRoomSwitcher] = useState(false);
 	const [showInvite, setShowInvite] = useState(false);
-	const [showNotifications, setShowNotifications] = useState(false);
 	const [showSeriesPicker, setShowSeriesPicker] = useState(false);
 	const [sidebarOpen, setSidebarOpen] = useState(readSidebarOpen);
 	const roomActions = useMemo<RoomActions>(
 		() => ({
 			openRoomSwitcher: () => setShowRoomSwitcher(true),
 			openInvite: () => setShowInvite(true),
-			openNotifications: () => setShowNotifications(true),
+			// Settings opens on this room's notifications.
+			openNotifications: () =>
+				navigate(
+					`/settings?room=${encodeURIComponent(roomCode ?? "")}#notifications`,
+				),
 			openSeriesPicker: () => setShowSeriesPicker(true),
 			openHowToPlay: () => setShowHowToPlay(true),
 		}),
-		[],
+		[navigate, roomCode],
 	);
 
 	useEffect(() => {
@@ -186,11 +188,6 @@ export default function RoomLayout() {
 				open={showInvite}
 				onOpenChange={setShowInvite}
 			/>
-			<RoomNotificationsDialog
-				room={room}
-				open={showNotifications}
-				onOpenChange={setShowNotifications}
-			/>
 			<RoomSeriesPicker
 				room={room}
 				open={showSeriesPicker}
@@ -207,23 +204,6 @@ export default function RoomLayout() {
 			) : null}
 		</div>
 		</RoomActionsContext.Provider>
-	);
-}
-
-// This room's notification settings; staff also see result reminders.
-function RoomNotificationsDialog({
-	room,
-	open,
-	onOpenChange,
-}: Readonly<{ room: Room; open: boolean; onOpenChange: (open: boolean) => void }>) {
-	const { can } = useRoomRole(room);
-	return (
-		<RoomPreferencesDialog
-			roomId={room.id}
-			isStaff={can.resolve}
-			open={open}
-			onOpenChange={onOpenChange}
-		/>
 	);
 }
 
