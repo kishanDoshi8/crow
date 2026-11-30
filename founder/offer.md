@@ -102,3 +102,24 @@ Same 20 host cards (seed 7). v1 asked "would you pay $4.99/month?" (0/20). v2 as
 **What it means:** the offer works on hosts who already feel the weekly chore. It doesn't convert people who are happy with FPL or only play at tournaments, and no feature fixes that; proof from real rooms does. Aim phase 0 at **WhatsApp scorekeepers and office organisers who run Premier League or Champions League picks by hand.** Build C (pick before sign-in) and A (auto-add) first: every yes depended on them.
 
 Simulated hosts lean agreeable; treat 20% as an upper bound and confirm with real ones.
+
+### Re-test 2 (honest pitch v3): 0 of 20 would set up a room
+
+Pitch v3 (`pitch.md`; v2 kept as `pitch-v2.md`, its answers in `panel-v2/`) describes Crow as it will be once the founder's committed items ship:
+- auto-confirmed results and the voice sweep;
+- public rooms viewable without an account;
+- friends sign up once (Google or email) before their first pick;
+- questions added a week at a time, not automatically for every match.
+
+Same 20 cards, seed 7.
+
+- **0 of 20.** All 4 hosts who said yes in v2 (P003, P005, P019, P020) now say no.
+- **All 20 mention sign-up** in their objection or in what would change their mind. Typical: "Getting everyone to sign up for another app so I can save ten minutes of table updating isn't worth the nagging" (P020).
+- **What would flip a no:** almost every answer is the same, "friends join and pick straight from the invite link, no sign-up", sometimes with "a group like mine already playing" or "a tournament mode".
+
+**Read it carefully:**
+- **Two things changed at once.** v3 also dropped "questions add themselves for every match" (auto-add, parked).
+- **Wording.** The pitch spelled out the sign-up step, and one dealt objection was "my mates won't sign up for another app". Both make sign-up the obvious thing to object to.
+- **Even so,** the direction matches every earlier signal: the yes votes in v2 all named "no sign-up to play" as the reason.
+
+**Conclusion:** for an outside host, **sign-up before the first pick is the deciding blocker**. A read-only Explore page doesn't remove it, because the host's friends arrive by invite link, not by browsing. Highest-value build after the committed items: **let an invited friend make their first pick before creating an account, then keep their picks when they sign up.** Supabase has anonymous sign-ins that can be upgraded to a full account, which fits this. It would touch RLS and join rules, so it needs a security review. Second: auto-add questions for followed competitions.
