@@ -2149,6 +2149,7 @@ export type Database = {
       }
       get_prediction_talk: { Args: { p_prediction_id: string }; Returns: Json }
       get_preferences: { Args: { p_room_id?: string }; Returns: Json }
+      get_public_room: { Args: { p_room_code: string }; Returns: Json }
       get_room_activities: {
         Args: {
           p_cursor_created_at?: string

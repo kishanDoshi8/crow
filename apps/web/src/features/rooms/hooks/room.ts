@@ -87,10 +87,11 @@ export const useMarkRoomActivitiesSeen = (roomCode?: string, roomId?: string) =>
     });
 }
 
-// Public rooms for Explore, busiest first.
-export const useExploreRooms = (search: string, enabled = true) => {
+// Public rooms for Explore, busiest first. Signed out (`signedOut`), the
+// list has no "you're in it" status, so it's kept under its own key.
+export const useExploreRooms = (search: string, enabled = true, signedOut = false) => {
     return useQuery({
-        queryKey: [...roomKeys.all, "explore", search] as const,
+        queryKey: [...roomKeys.all, "explore", signedOut ? "public" : "mine", search] as const,
         queryFn: () => getExploreRooms(search),
         enabled,
         placeholderData: keepPreviousData,

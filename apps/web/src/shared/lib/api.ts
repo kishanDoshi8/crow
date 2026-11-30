@@ -667,6 +667,57 @@ export async function getExploreRooms(search: string, offset = 0): Promise<Explo
   return (assertOk(data, error) ?? []) as unknown as ExploreRoom[]
 }
 
+// A public room as signed-out visitors see it (get_public_room): read only,
+// with no player ids or picks by player.
+export type PublicRoomQuestion = {
+  id: string
+  title: string
+  description: string | null
+  status: 'draft' | 'locked' | 'revealed' | 'no_result' | 'cancelled'
+  deadline: string
+  resolved_at: string | null
+  series_prediction_number: number | null
+  winning_option_id: string | null
+  no_result_reason: string | null
+  options: Array<{ id: string; label: string; display_order: number }>
+  picks: number
+  points_in_play: number
+}
+
+export type PublicRoomStanding = {
+  username: string
+  rank: number | null
+  is_ranked: boolean
+  bets_needed: number
+  required_bets: number
+  net_profit: number
+  balance: number
+  winning_bets: number
+  total_revealed_bets: number
+}
+
+export type PublicRoom = {
+  room: {
+    code: string
+    name: string
+    description: string | null
+    join_policy: JoinPolicy
+    member_count: number
+    member_limit: number
+  }
+  series: { title: string; status: 'active' | 'completed' } | null
+  questions: PublicRoomQuestion[]
+  standings: PublicRoomStanding[]
+}
+
+// Raises P0002 for private, closed and unknown rooms alike.
+export async function getPublicRoom(roomCode: string): Promise<PublicRoom> {
+  const { data, error } = await supabase.rpc('get_public_room', {
+    p_room_code: roomCode,
+  })
+  return assertOk(data, error) as unknown as PublicRoom
+}
+
 export async function getPlayerRooms(player_id: string): Promise<Room[]> {
   const { data, error } = await supabase
     .from('player_rooms_by_activity')

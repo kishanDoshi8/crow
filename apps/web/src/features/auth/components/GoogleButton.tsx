@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Spinner } from "@/shared/ui/spinner";
 import { useAuth } from "@/features/auth/context/AuthContext";
+import { reportError } from "@/shared/lib/errorReporting";
 
 function GoogleMark() {
 	return (
@@ -30,11 +31,9 @@ export function GoogleButton({ label = "Continue with Google", onError }: Readon
 			await signInWithGoogle();
 		} catch (error) {
 			setIsRedirecting(false);
-			onError(
-				error instanceof Error
-					? error.message
-					: "Couldn't start Google sign-in. Try again.",
-			);
+			// The server's own message is for developers; players get ours.
+			reportError(error, { where: "google-sign-in" });
+			onError("Couldn't start Google sign-in. Try again.");
 		}
 	};
 

@@ -173,8 +173,8 @@ select is(
       and has_function_privilege('anon', p.oid, 'EXECUTE')
     order by 1
   ),
-  array['log_app_event'],
-  'logged-out users can call only log_app_event (landing page analytics)'
+  array['get_explore_rooms', 'get_public_room', 'log_app_event'],
+  'logged-out users can call only landing page analytics and the read-only public room lookups'
 );
 
 select is(

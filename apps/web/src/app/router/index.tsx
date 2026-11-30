@@ -26,6 +26,9 @@ const LandingPage = lazy(() =>
 	})),
 );
 const PrivacyPage = lazy(() => import("@/features/legal/pages/PrivacyPage"));
+// Looking around public rooms without signing in.
+const PublicExplorePage = lazy(() => import("@/features/explore/pages/PublicExplorePage"));
+const PublicRoomPage = lazy(() => import("@/features/explore/pages/PublicRoomPage"));
 const TermsPage = lazy(() => import("@/features/legal/pages/TermsPage"));
 const ProfilePage = lazy(() => import("@/features/profile/pages/ProfilePage"));
 const SettingsPage = lazy(() => import("@/features/preferences/pages/SettingsPage"));
@@ -99,6 +102,18 @@ export const router = createBrowserRouter([
 		// Public landing page (mockup). Signed in or not; the buttons adapt.
 		path: "/welcome",
 		element: withSuspense(<LandingPage />),
+		errorElement: <RouteErrorBoundary />,
+	},
+	{
+		// Public rooms, read only, for visitors who aren't signed in. Signed
+		// in, these send people to Home's Explore tab or the room itself.
+		path: "/explore",
+		element: withSuspense(<PublicExplorePage />),
+		errorElement: <RouteErrorBoundary />,
+	},
+	{
+		path: "/explore/:roomCode",
+		element: withSuspense(<PublicRoomPage />),
 		errorElement: <RouteErrorBoundary />,
 	},
 	{

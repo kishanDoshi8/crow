@@ -10,11 +10,11 @@ The browser talks to Postgres directly with the public anon key, so the database
 
 ## Reads
 
-- Logged-out users (`anon`) can't read anything.
+- Logged-out users (`anon`) can't read any table or view. They can call three functions only: `log_app_event` (landing page analytics) and, for looking around public rooms read only, `get_explore_rooms` and `get_public_room`. `get_public_room` returns a listed, active room's questions (options, status, result and how many picks: no list of picks by player, and nothing that splits an open question's picks) and its series standings as display names and points, with no player ids; private, closed and unknown rooms all raise the same `P0002`, so a code can't be probed. Anything new a signed-out visitor can see goes through a function like these, never through a table grant or a policy for `anon`.
 - Logged-in users can only read rows belonging to rooms they are a member of. Policies use the helpers in `private`: `is_room_member`, `can_view_prediction`, `can_view_series` and `shares_room_with`.
 - Views must be created `with (security_invoker = true)`, otherwise they run as their owner and skip RLS.
 - `players` is readable column by column. `player_token`, `user_id` and `last_visited_room_id` are never granted.
-- Non-members see a room only through `get_room_by_code`, which returns just what the join screen needs.
+- Non-members see a room only through `get_room_by_code`, which returns just what the join screen needs, or, for a public room, through `get_public_room` (above).
 
 ## Functions
 

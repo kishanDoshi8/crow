@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import { ChevronRightIcon } from "lucide-react";
 import { track } from "@/shared/lib/analytics";
 import { RankChange } from "@/features/leaderboard";
 import { CrowTile } from "@/shared/ui";
@@ -91,6 +92,13 @@ export default function LandingPage() {
 						<p className='mt-4 text-sm text-muted-foreground'>
 							Free. Works in your browser on any phone.
 						</p>
+						<Link
+							to='/explore'
+							className='mt-3 inline-flex min-h-11 items-center gap-1 rounded-lg text-sm font-semibold text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50'
+						>
+							Look inside public rooms
+							<ChevronRightIcon className='size-4' aria-hidden='true' />
+						</Link>
 					</div>
 					<LaunchVideo className='mx-auto w-full max-w-sm' />
 				</section>

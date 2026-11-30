@@ -107,7 +107,6 @@ grant execute on function public.delete_scheduled_prediction(uuid) to authentica
 grant execute on function public.cancel_join_request(uuid) to authenticated;
 grant execute on function public.decide_join_request(uuid, uuid, boolean) to authenticated;
 grant execute on function public.get_room_join_requests(uuid) to authenticated;
-grant execute on function public.get_explore_rooms(text, integer, integer) to authenticated;
 grant execute on function public.create_predictions(uuid, uuid, jsonb, timestamp with time zone, timestamp with time zone, text, text[]) to authenticated;
 grant execute on function public.resolve_predictions(uuid, jsonb) to authenticated;
 grant execute on function public.get_room_prediction_history_counts(uuid, uuid, text) to authenticated;
@@ -143,6 +142,12 @@ grant execute on function public.record_fixture_sync_error(text, text, text) to 
 -- Product analytics: the one function signed-out visitors can call, so the
 -- landing page can count visits (see log_app_event for its limits).
 grant execute on function public.log_app_event(text, uuid, text, text) to anon, authenticated;
+
+-- Signed-out visitors can look around public rooms, read only: the Explore
+-- list, and one public room's questions and standings (get_public_room
+-- returns nothing for private rooms, and no player ids or stats).
+grant execute on function public.get_explore_rooms(text, integer, integer) to anon, authenticated;
+grant execute on function public.get_public_room(text) to anon;
 
 -- Phase 3: cricket series from the provider's search, and one-off questions.
 grant execute on function public.admin_add_competition(text, text, text, text, text, text, date, date, text) to authenticated;

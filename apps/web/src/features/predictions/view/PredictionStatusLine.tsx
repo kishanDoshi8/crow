@@ -23,7 +23,12 @@ export function PredictionStatusRow({
 	prediction,
 	winnerLabel,
 	onDeadline,
-}: Readonly<Pick<Props, "prediction" | "winnerLabel" | "onDeadline">>) {
+}: Readonly<
+	Pick<Props, "winnerLabel" | "onDeadline"> & {
+		// Only the fields the row reads, so the public room view can pass its own.
+		prediction: Pick<Prediction, "status" | "deadline" | "resolved_at" | "opens_at" | "no_result_reason">;
+	}
+>) {
 	const { status } = prediction;
 	const resolved = prediction.resolved_at ? formatWhen(prediction.resolved_at) : null;
 
