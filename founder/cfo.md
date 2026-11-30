@@ -4,15 +4,16 @@
 
 ## The note
 
-- **Monthly running cost: about $32** if Supabase is on Pro ($25 + $6 droplet + ~$1.25 domain), or **about $7** on Supabase Free. That's **~$390 a year, or ~$90**. Confirm which Supabase plan you're on; it's three-quarters of the bill.
-- **Cost per player is tiny and falls as you grow:** ~$2.15/player/month at today's 15 players, ~$0.65 at phase 0 (~50 players), ~$0.03 at 1,000 players. Infrastructure is not the constraint; the founder's hours are.
-- **No startup cash needed.** The build is done and the costs are a hobby-sized subscription.
+- **Monthly running cost: CAD 10.63 (about USD 6.90)**: a USD 6 droplet plus under USD 1 for the domain. Everything else (Supabase, sports data, error reporting) is on free plans. That's about **CAD 128 a year**.
+- **Cost per player:** about USD 0.45 a month at today's 15 players, about USD 0.14 at phase 0 (~50 players), under a cent at 1,000. Infrastructure is not the constraint; the founder's hours are.
+- **No startup cash needed.** The build is done.
+- **Staying free keeps it this cheap.** Charging money would likely end the free sports-data tiers (their commercial-use terms) and bring paid data plans. Pricing is parked and gets its own research later (`pricing.md`).
 
 ## What grows the bill, and when (verify limits on the providers' pages)
 
 | trigger | roughly when | cost step |
 | --- | --- | --- |
-| Supabase Free pauses an idle project / no backups | already, if on Free | Pro: +$25/month. Worth it once outside rooms rely on Crow. |
+| Supabase Free: pauses after ~1 week idle, no backups, 500 MB database | now (Crow is on Free) | Pro: +USD 25/month. Consider it once outside rooms rely on Crow; until then, take your own database dumps. |
 | Supabase Pro quota (100K MAU, 8 GB, 250 GB egress) | far away (tens of thousands of players) | usage-based overage |
 | football-data.org free: 12 competitions, 10 calls/min | more leagues (La Liga etc. are in; MLS, ISL etc. aren't) | ~€12+/month, or API-Football ~$19 |
 | CricketData.org: 100 calls/day | several cricket competitions at once (admin alerts already warn when low) | $5.99/month |
@@ -27,9 +28,9 @@ Good news in the architecture: data calls scale with **matches, not rooms** (one
 
 ## Three ways to keep costs flat
 
-1. **Stay on Supabase Free until outside rooms exist**, *if* you accept the pause/no-backup risk. Saves $25/month (~$300/yr). Move to Pro the week phase 0 starts.
+1. **Stay on Supabase Free** (as now) and run a scheduled `pg_dump` yourself, since Free has no backups. Move to Pro (USD 25/month) only when outside rooms depend on Crow.
 2. **Don't add competitions beyond the free data tiers** until rooms ask for them (`/admin → Up next` already collects demand). Saves €12-30/month per sport.
-3. **Auto-confirm football results.** Saves founder hours every match day, which is the real cost.
+3. **Auto-confirm football results** (committed by the founder, near future). Saves founder hours every match day, which is the real cost.
 
 ## The board's money conditions
 

@@ -1,0 +1,13 @@
+{
+  "id": "P020",
+  "buys": true,
+  "purchases_first_month": 1,
+  "reason_code": "convenience",
+  "reason": "I'm the one who updates the table by hand every week, so a league that fills itself and hands me a Monday card is genuinely less work. It's free and my friends don't have to sign up, so trying it with the four of us costs me nothing.",
+  "objection": "Sounds like a betting app and my group isn't into that, plus I'd have to get four friends to leave WhatsApp for a link and actually keep picking after week two. If they don't, I'm back to my spreadsheet.",
+  "would_change_my_mind": "Seeing that it's clearly not gambling (no money, no odds anywhere) and that my friends can play in about ten seconds from the chat link without making an account.",
+  "price_too_cheap": 0,
+  "price_cheap": 0,
+  "price_expensive": 3,
+  "price_too_expensive": 8
+}

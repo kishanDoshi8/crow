@@ -2,7 +2,7 @@
 
 Crow isn't charging, so the "buyer" is a **host deciding to start a room for their group**, and the price is their effort and their friends' patience. Built from `panel-v1/results.md` (the 20 hosts who turned down the paid tier), `competitors.md` and `board.md`. Method: the Offers lens (a summary of a published framework, not anyone's words).
 
-Status key: ✅ built · 🔧 needs building · ❓ decision
+Status key: ✅ built · ✅* committed by the founder (Dec 2026), counted as done for this exercise · 🔧 needs building · ❓ decision
 
 ## 1. The problem list (in the hosts' words where we have them)
 
@@ -40,13 +40,13 @@ Status key: ✅ built · 🔧 needs building · ❓ decision
 | # | solution | answers | value | cost | status |
 | --- | --- | --- | ---: | ---: | --- |
 | A | **Follow a competition and questions add themselves** for every match | 8, 11, 18, 22 | 5 | 3 | 🔧 auto-add (event packs phase 4, parked) |
-| B | **Results reveal themselves**, auto-confirmed for football | 12, 18 | 5 | 2 | ✅ reveal after admin confirm · 🔧 auto-confirm |
-| C | **Pick first, sign in after**: a friend taps the WhatsApp link, sees this week's questions and makes a call, then saves it with Google | 1, 2, 3, 7 | 5 | 4 | 🔧 join is behind sign-in today |
+| B | **Results reveal themselves**, auto-confirmed for football | 12, 18 | 5 | 2 | ✅ reveal after admin confirm · ✅* auto-confirm (committed) |
+| C | **Pick first, sign in after**: a friend taps the WhatsApp link, sees this week's questions and makes a call, then saves it with Google | 1, 2, 3, 7 | 5 | 4 | 🔧 partly: ✅* public rooms viewable without an account (committed); sign-up still required to pick |
 | D | 1-hour-left reminder and a "picks are in" nudge, so the host stops chasing | 10, 17 | 4 | 1 | ✅ 1-hour reminder |
 | E | Weekly top crow and weekly standings, so anyone can win a week | 19, 20 | 4 | 1 | ✅ |
 | F | **A Monday standings card made for the group chat** (one tap to post) | 3, 16 | 4 | 1 | ✅ share cards · 🔧 make it the Monday default |
 | G | One-tap tournament room (IPL, the next World Cup / Euros, CL knockouts) | 6, 14 | 4 | 2 | ✅ fixtures + cricket · 🔧 "start a tournament room" shortcut |
-| H | Plain, no-money language everywhere | 5 | 4 | 1 | ✅ VOICE.md |
+| H | Plain, no-money language everywhere | 5 | 4 | 1 | ✅ VOICE.md · ✅* voice sweep (committed) |
 | I | Simple scoring option: one call per question, right or wrong | 13, 5 | 3 | 3 | ❓ board question on the wallet |
 | J | Season recap and awards card | 21 | 3 | 1 | ✅ |
 | K | Run it back next season in one tap | 22 | 3 | 1 | ✅ Up next |
@@ -81,7 +81,7 @@ Status key: ✅ built · 🔧 needs building · ❓ decision
 
 Effort and likelihood move most, and they're what the panel complained about. The build list that matters, in order: **C (pick before sign-in), A (auto-add), B (auto-confirm football), F (Monday card default).**
 
-## 5. Re-test
+## 5. Re-tests
 
 Pitch v2 (`pitch.md`, v1 kept as `pitch-v1.md`) on the same 20 cards, seed 7. Results below.
 

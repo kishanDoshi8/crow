@@ -14,23 +14,23 @@
   ],
   "fixed_monthly": [
     {
-      "label": "Supabase Pro (ASSUMPTION: confirm plan; Free is $0 but pauses idle projects and has no backups)",
-      "cost": 25
+      "label": "DigitalOcean Basic 1 GB droplet (founder's bill)",
+      "cost": 6.0
     },
     {
-      "label": "DigitalOcean Basic 1 GB droplet (public list price)",
-      "cost": 6
+      "label": "playcrow.app domain, Cloudflare at-cost (founder's bill, under $1/month)",
+      "cost": 0.9
     },
     {
-      "label": "playcrow.app domain (~$15/yr at-cost, estimate)",
-      "cost": 1.25
+      "label": "Supabase Free plan",
+      "cost": 0
     },
     {
       "label": "Sports data: football-data.org + CricketData.org free tiers",
       "cost": 0
     },
     {
-      "label": "Sentry error reporting (free Developer plan, estimate)",
+      "label": "Sentry free plan",
       "cost": 0
     }
   ],
@@ -56,5 +56,5 @@
     1,
     1
   ],
-  "note": "Crow is free with no revenue, so founder-cfo's unit_economics.py (which needs price > 0) cannot run. cfo.md is a cost view written from these inputs."
+  "note": "Founder's actual total: CAD 10.63/month (about USD 6.90). Crow is free with no revenue, so unit_economics.py (needs price > 0) cannot run; cfo.md is a cost view."
 }
