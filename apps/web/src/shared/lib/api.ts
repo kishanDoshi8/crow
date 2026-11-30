@@ -1417,7 +1417,12 @@ export type AdminResultFixture = {
   result: FixtureResult | CricketFixtureResult | null
   result_source: 'provider' | 'manual' | null
   confirmed_at: string | null
+  // The admin who confirmed it; null when Crow confirmed it from the feed.
   confirmed_by: string | null
+  // Confirmed by Crow: the feed's football score held for 30 minutes.
+  auto_confirmed: boolean
+  // Not confirmed yet, but Crow will once the score has held.
+  auto_confirm_pending: boolean
   questions: AdminResultQuestion[]
 }
 
@@ -1485,6 +1490,9 @@ export type AdminCompetition = {
   region: string | null
   season: string | null
   active: boolean
+  // Football: Crow confirms results whose score holds. Off, they wait for
+  // an admin.
+  auto_confirm: boolean
   synced_at: string | null
   starts_on: string | null
   ends_on: string | null
@@ -1504,6 +1512,14 @@ export async function adminSetCompetitionActive(competitionId: string, active: b
   const { data, error } = await untypedSupabase.rpc('admin_set_competition_active', {
     p_competition_id: competitionId,
     p_active: active,
+  })
+  return assertOk(data, error)
+}
+
+export async function adminSetCompetitionAutoConfirm(competitionId: string, autoConfirm: boolean) {
+  const { data, error } = await untypedSupabase.rpc('admin_set_competition_auto_confirm', {
+    p_competition_id: competitionId,
+    p_auto_confirm: autoConfirm,
   })
   return assertOk(data, error)
 }

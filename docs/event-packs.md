@@ -214,9 +214,11 @@ provider APIs ──► sync edge function (cron) ──► catalog.* tables ─
 - **Result sync** (every 15 min, but only for fixtures between kickoff+100
   min and kickoff+6 h that aren't confirmed). Writes `result`, runs the
   resolvers into `fixture_questions`.
-- **Confirmation step.** Soccer from a trusted provider: auto-confirm 30 min
-  after full time, if status is final and the score hasn't changed between
-  two reads. Cricket and manual extras: an admin confirms.
+- **Confirmation step.** Soccer from the feed: Crow confirms it itself once
+  the status is final, the score hasn't changed between two reads at least
+  30 min apart, and every question rooms have on the match has a clear
+  answer (switchable per competition). Cricket, typed scores, called-off
+  matches, manual extras and unclear answers: an admin confirms. See §12.
 - **Resolve job.** For each newly confirmed `fixture_question`, reveal every
   linked room question that's locked, as the system (`resolved_by` null,
   shown as "Revealed by Crow"), reusing `resolve_predictions` so pushes stay
@@ -307,9 +309,15 @@ matches from a list instead of typing them is most of the saving.
    options clears `predictions.fixture_question_id` (and the options'
    `option_key`), so it becomes a normal question. Changing only the deadline
    keeps the link, but kickoff changes then leave that deadline alone.
-4. **No auto-reveal.** An admin confirms every result in `/admin` before Crow
-   reveals it. Confirming reveals straight away in every room; a room that
-   already revealed by hand keeps its result. Auto-confirm can come later.
+4. **Football confirms itself; everything else waits for an admin.** A
+   football result from the feed is confirmed by Crow once the score has
+   held for 30 minutes and every question on the match has a clear answer;
+   it reveals exactly as an admin's confirm does. Cricket, typed scores,
+   called-off matches, one-off extras and unclear answers are confirmed by
+   an admin in `/admin`. Confirming reveals straight away in every room; a
+   room that already revealed by hand keeps its result. An admin can fix any
+   confirmed result, and can switch auto-confirm off per competition.
+   (Until November 2026 an admin confirmed every result.)
 5. **Platform admins:** a small team (two people today), in the
    `public.platform_admins` table (added by hand in SQL). `/admin` stays a
    route in the web app, not a separate app.
@@ -372,12 +380,37 @@ matches from a list instead of typing them is most of the saving.
   deadline) are revealed by the 15-minute job.
 - **Fix result:** confirming again with other answers fixes every room Crow
   revealed, through the same path as a host's Fix result. Rooms that
-  revealed or fixed by hand, and finished series, are left alone.
+  revealed or fixed by hand, and finished series, are left alone. This
+  works the same on a result Crow confirmed itself.
+- **Auto-confirm (football, November 2026):** the fixture sync records when
+  the feed first gave a match's final score (`result_final_at`) and when it
+  last gave the same score again (`result_final_read_at`); a different
+  score resets both, and a typed score clears them. Until the two are 30
+  minutes apart, `private.fixture_result_due` keeps asking the feed. The
+  15-minute job (`private.auto_confirm_fixtures`) then confirms the match as
+  Crow when its competition has `auto_confirm_results` on, the feed says
+  finished, and every question rooms have on it gets a clear answer from
+  its resolver (`private.fixture_auto_outcomes`). It goes through the same
+  function as an admin's confirm (`private.confirm_fixture`, which
+  `admin_confirm_fixture` calls): one push per room, "Revealed by Crow",
+  hand-revealed rooms and finished series left alone. The match records
+  `result_auto_confirmed` with no `result_confirmed_by`; /admin → Results
+  shows "Confirmed … by Crow from the feed", and "Crow confirms this once
+  the score holds for 30 minutes" on one still waiting. Anything else stays
+  in the queue for an admin: cricket (never auto-confirmed), a typed score,
+  a called-off match, a one-off extra, an unclear answer, or a score that
+  didn't hold. A result Crow confirmed isn't re-read: if the feed later
+  corrects it, an admin fixes it.
+- **Switch:** /admin → Competitions shows each football competition's
+  auto-confirm state with Turn off / Turn on
+  (`admin_set_competition_auto_confirm`). Off, its results wait for an
+  admin as before. It's on by default, including for new competitions.
 - **`/admin` → Fixtures:** hide or show a match's question, reword it
   (`customized_at` keeps the wording through syncs), or reset it.
 - **`/admin` → Competitions:** turn one on or off, and Sync now.
-- **Not yet:** auto-confirm, cricket, one-off extra questions per match.
-  (Cricket and extras came in phase 3; admin alerts in §15.)
+- **Not yet (at the time):** auto-confirm, cricket, one-off extra
+  questions per match. (Cricket and extras came in phase 3; admin alerts
+  in §15; auto-confirm in November 2026, above.)
 
 
 ---
@@ -463,13 +496,14 @@ matches from a list instead of typing them is most of the saving.
   24 characters, else the sport (`private.competition_tag`). Changing it
   retags the questions rooms already added that are still linked to the
   competition; a question a host edited keeps its tag.
-- **Match result:** once an admin confirms a match, its questions show a
+- **Match result:** once a match's result is confirmed (by an admin, or by
+  Crow for football), its questions show a
   Match result card under the result: the score (football: full time,
   half time, extra time and the shootout; cricket: each side's total and
   overs, the result in words and the toss), the round and the venue. A
   called-off match says so. The shared result card adds one line ("ARS
   2–2 CHE (2–4 pens)", "India won by 22 runs"). Nothing shows before the
-  admin confirms, even if a host revealed earlier.
+  result is confirmed, even if a host revealed earlier.
 - **Archiving (/admin → Competitions):** the list shows current
   competitions first (leagues, then series newest first). Finished holds
   the ones that ended (their last day has passed) and the ones an admin
@@ -481,7 +515,12 @@ matches from a list instead of typing them is most of the saving.
   (`private.send_admin_alerts`) pushes every platform admin when matches
   rooms have questions on are ready to confirm (a score is in, or the match
   was called off): one push per run, each match once, and one reminder if
-  it's still waiting 6 hours later. A competition whose sync starts failing
+  it's still waiting 6 hours later. Football results Crow is about to
+  confirm itself are left out (`private.fixture_awaiting_auto_confirm`), so
+  alerts are only for what needs a person: cricket, called-off matches,
+  extras and unclear answers (straight away), competitions with
+  auto-confirm off, and a football score that hasn't held 90 minutes after
+  the feed first gave it (it kept changing, or the feed stopped). A competition whose sync starts failing
   sends one push with the error (CricketData's daily limit shows up this
   way), and again only after a sync has worked. They open /admin, use the
   `admin_alert` push type, and follow each admin's "Result needed" setting,
