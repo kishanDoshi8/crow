@@ -72,6 +72,7 @@ grant execute on function public.resolve_prediction_v2(uuid, uuid, text, uuid, c
 grant execute on function public.correct_prediction_result(uuid, uuid, text, uuid, character varying) to authenticated;
 grant execute on function public.set_last_visited_room(uuid) to authenticated;
 grant execute on function public.set_member_role(uuid, uuid, text) to authenticated;
+grant execute on function public.set_theme(text) to authenticated;
 grant execute on function public.transfer_ownership(uuid, uuid) to authenticated;
 grant execute on function public.update_global_preferences(boolean, boolean, boolean, boolean, boolean, boolean, boolean, boolean) to authenticated;
 grant execute on function public.update_prediction(uuid, text, timestamp with time zone, text[], timestamp with time zone) to authenticated;

@@ -70,6 +70,9 @@
     --color-brand-ink: var(--brand-ink);
     --color-brand-eye: var(--brand-eye);
     --color-activity-foreground: var(--activity-foreground);
+    --color-action-from: var(--action-from);
+    --color-action-to: var(--action-to);
+    --color-action-foreground: var(--action-foreground);
     --color-hot: var(--hot);
     --color-rank-1: var(--rank-1);
     --color-rank-2: var(--rank-2);
@@ -146,10 +149,15 @@
     /* Game-specific tokens */
     --win: oklch(0.723 0.191 142.542);
     /* Green-400 #4ade80 */
-    --loss: oklch(0.645 0.246 16.439);
-    /* Rose-500 #f43f5e */
+    --loss: oklch(0.577 0.245 27.325);
+    /* Red-600: loss and danger are red, never the brand rose */
     --live: oklch(0.645 0.246 16.439);
     /* Rose-500 (pulsing live) */
+    /* The main action fill (filled buttons, progress, the logo tile) and its
+       label. Classic is a rose-to-orange gradient; other themes are solid. */
+    --action-from: var(--primary);
+    --action-to: var(--accent);
+    --action-foreground: var(--foreground);
     /* The crow in the logo: black on the sunset tile with a white eye, in both themes. */
     --brand-ink: oklch(0.129 0.042 264.695);
     --brand-eye: oklch(1 0 0);
@@ -232,8 +240,9 @@
     /* #fb923c */
     --accent-foreground: oklch(0.21 0.006 285.885);
 
-    /* Destructive: Rose-500 */
-    --destructive: oklch(0.645 0.246 16.439);
+    /* Destructive: Red-500, kept apart from the brand rose so actions never
+       read as danger */
+    --destructive: oklch(0.637 0.237 25.331);
 
     /* Borders: subtle white with transparency */
     --border: oklch(1 0 0 / 10%);
@@ -266,10 +275,13 @@
     /* Game-specific tokens (same as :root, dark mode ready) */
     --win: oklch(0.723 0.191 142.542);
     /* Green-400 #4ade80 */
-    --loss: oklch(0.645 0.246 16.439);
-    /* Rose-500 #f43f5e */
+    --loss: oklch(0.637 0.237 25.331);
+    /* Red-500, same as destructive */
     --live: oklch(0.645 0.246 16.439);
     /* Rose-500 */
+    --action-from: var(--primary);
+    --action-to: var(--accent);
+    --action-foreground: var(--foreground);
     --brand-ink: oklch(0.129 0.042 264.695);
     --brand-eye: oklch(1 0 0);
     --activity: oklch(0.785 0.125 212.104);
@@ -310,6 +322,255 @@
     /* Indigo-500 */
     --option-12: oklch(0.667 0.295 322.15);
     /* Fuchsia-500 */
+}
+
+/*
+ * PLAYER THEMES (Settings > Theme)
+ * Classic is the .dark block above. Each theme below is a full dark palette,
+ * set on <html data-theme="..."> and saved to the player's account.
+ * `.dark[data-theme]` outranks `.dark`, and a nested `.dark` (the share-card
+ * wrapper) resets to Classic, so shared images always carry the brand.
+ * Keep the list in sync with src/shared/lib/theme.ts and the
+ * player_preferences theme check in supabase.
+ */
+
+/* Harbour blue: soft steel blue on dusk navy, amber points */
+.dark[data-theme="harbour"] {
+    --background: oklch(0.16 0.02 255);
+    --foreground: oklch(0.965 0.008 250);
+    --card: oklch(0.21 0.024 255);
+    --card-foreground: oklch(0.965 0.008 250);
+    --popover: oklch(0.21 0.024 255);
+    --popover-foreground: oklch(0.965 0.008 250);
+    --primary: oklch(0.74 0.12 245);
+    --primary-foreground: oklch(0.17 0.03 255);
+    --secondary: oklch(0.265 0.026 255);
+    --secondary-foreground: oklch(0.965 0.008 250);
+    --muted: oklch(0.265 0.026 255);
+    --muted-foreground: oklch(0.73 0.03 255);
+    --accent: oklch(0.83 0.13 80);
+    --accent-foreground: oklch(0.2 0.03 75);
+    --destructive: oklch(0.66 0.2 24);
+    --border: oklch(0.85 0.04 255 / 11%);
+    --input: oklch(0.85 0.04 255 / 16%);
+    --ring: oklch(0.74 0.12 245);
+    --chart-1: oklch(0.74 0.12 245);
+    --chart-2: oklch(0.83 0.13 80);
+    --chart-3: oklch(0.79 0.17 148);
+    --chart-4: oklch(0.84 0.13 85);
+    --chart-5: oklch(0.77 0.12 310);
+    --sidebar: oklch(0.21 0.024 255);
+    --sidebar-foreground: oklch(0.965 0.008 250);
+    --sidebar-primary: oklch(0.74 0.12 245);
+    --sidebar-primary-foreground: oklch(0.17 0.03 255);
+    --sidebar-accent: oklch(0.265 0.026 255);
+    --sidebar-accent-foreground: oklch(0.965 0.008 250);
+    --sidebar-border: oklch(0.85 0.04 255 / 11%);
+    --sidebar-ring: oklch(0.74 0.12 245);
+    --win: oklch(0.79 0.17 148);
+    --loss: oklch(0.66 0.2 24);
+    --live: oklch(0.74 0.12 245);
+    --activity: oklch(0.77 0.12 310);
+    --activity-foreground: oklch(0.16 0.02 255);
+    --hot: oklch(0.77 0.14 55);
+    --rank-1: oklch(0.84 0.13 85);
+    --rank-2: oklch(0.8 0.015 255);
+    --rank-3: oklch(0.72 0.11 55);
+    /* Solid actions, labelled in the action colour's own ink */
+    --action-to: var(--primary);
+    --action-foreground: var(--primary-foreground);
+}
+
+/* Deep teal: soft teal on slate-green, peach points */
+.dark[data-theme="deep_teal"] {
+    --background: oklch(0.16 0.014 210);
+    --foreground: oklch(0.96 0.008 190);
+    --card: oklch(0.21 0.017 210);
+    --card-foreground: oklch(0.96 0.008 190);
+    --popover: oklch(0.21 0.017 210);
+    --popover-foreground: oklch(0.96 0.008 190);
+    --primary: oklch(0.74 0.1 190);
+    --primary-foreground: oklch(0.17 0.025 210);
+    --secondary: oklch(0.265 0.019 210);
+    --secondary-foreground: oklch(0.96 0.008 190);
+    --muted: oklch(0.265 0.019 210);
+    --muted-foreground: oklch(0.73 0.022 200);
+    --accent: oklch(0.82 0.1 60);
+    --accent-foreground: oklch(0.2 0.03 50);
+    --destructive: oklch(0.66 0.19 24);
+    --border: oklch(0.85 0.03 200 / 11%);
+    --input: oklch(0.85 0.03 200 / 16%);
+    --ring: oklch(0.74 0.1 190);
+    --chart-1: oklch(0.74 0.1 190);
+    --chart-2: oklch(0.82 0.1 60);
+    --chart-3: oklch(0.8 0.17 138);
+    --chart-4: oklch(0.85 0.13 88);
+    --chart-5: oklch(0.75 0.12 300);
+    --sidebar: oklch(0.21 0.017 210);
+    --sidebar-foreground: oklch(0.96 0.008 190);
+    --sidebar-primary: oklch(0.74 0.1 190);
+    --sidebar-primary-foreground: oklch(0.17 0.025 210);
+    --sidebar-accent: oklch(0.265 0.019 210);
+    --sidebar-accent-foreground: oklch(0.96 0.008 190);
+    --sidebar-border: oklch(0.85 0.03 200 / 11%);
+    --sidebar-ring: oklch(0.74 0.1 190);
+    --win: oklch(0.8 0.17 138);
+    --loss: oklch(0.66 0.19 24);
+    --live: oklch(0.74 0.1 190);
+    --activity: oklch(0.75 0.12 300);
+    --activity-foreground: oklch(0.16 0.014 210);
+    --hot: oklch(0.76 0.14 50);
+    --rank-1: oklch(0.85 0.13 88);
+    --rank-2: oklch(0.8 0.015 210);
+    --rank-3: oklch(0.72 0.11 55);
+    /* Solid actions, labelled in the action colour's own ink */
+    --action-to: var(--primary);
+    --action-foreground: var(--primary-foreground);
+    /* Cyan option would read as the brand: use blue */
+    --option-2: oklch(0.623 0.214 259.815);
+}
+
+/* Electric cyan: bright cyan on cool near-black, gold points */
+.dark[data-theme="electric_cyan"] {
+    --background: oklch(0.15 0.012 230);
+    --foreground: oklch(0.97 0.006 220);
+    --card: oklch(0.2 0.016 230);
+    --card-foreground: oklch(0.97 0.006 220);
+    --popover: oklch(0.2 0.016 230);
+    --popover-foreground: oklch(0.97 0.006 220);
+    --primary: oklch(0.83 0.14 205);
+    --primary-foreground: oklch(0.18 0.03 225);
+    --secondary: oklch(0.255 0.018 230);
+    --secondary-foreground: oklch(0.97 0.006 220);
+    --muted: oklch(0.255 0.018 230);
+    --muted-foreground: oklch(0.73 0.025 225);
+    --accent: oklch(0.84 0.14 85);
+    --accent-foreground: oklch(0.2 0.03 80);
+    --destructive: oklch(0.66 0.21 24);
+    --border: oklch(0.85 0.04 220 / 11%);
+    --input: oklch(0.85 0.04 220 / 16%);
+    --ring: oklch(0.83 0.14 205);
+    --chart-1: oklch(0.83 0.14 205);
+    --chart-2: oklch(0.84 0.14 85);
+    --chart-3: oklch(0.8 0.18 142);
+    --chart-4: oklch(0.84 0.14 85);
+    --chart-5: oklch(0.74 0.14 298);
+    --sidebar: oklch(0.2 0.016 230);
+    --sidebar-foreground: oklch(0.97 0.006 220);
+    --sidebar-primary: oklch(0.83 0.14 205);
+    --sidebar-primary-foreground: oklch(0.18 0.03 225);
+    --sidebar-accent: oklch(0.255 0.018 230);
+    --sidebar-accent-foreground: oklch(0.97 0.006 220);
+    --sidebar-border: oklch(0.85 0.04 220 / 11%);
+    --sidebar-ring: oklch(0.83 0.14 205);
+    --win: oklch(0.8 0.18 142);
+    --loss: oklch(0.66 0.21 24);
+    --live: oklch(0.83 0.14 205);
+    --activity: oklch(0.74 0.14 298);
+    --activity-foreground: oklch(0.15 0.012 230);
+    --hot: oklch(0.77 0.15 60);
+    --rank-1: oklch(0.84 0.14 85);
+    --rank-2: oklch(0.8 0.015 230);
+    --rank-3: oklch(0.72 0.12 55);
+    /* Solid actions, labelled in the action colour's own ink */
+    --action-to: var(--primary);
+    --action-foreground: var(--primary-foreground);
+    /* Cyan option would read as the brand: use blue */
+    --option-2: oklch(0.623 0.214 259.815);
+}
+
+/* Floodlight: lemon on deep navy, cyan points */
+.dark[data-theme="floodlight"] {
+    --background: oklch(0.17 0.045 262);
+    --foreground: oklch(0.97 0.01 250);
+    --card: oklch(0.22 0.05 262);
+    --card-foreground: oklch(0.97 0.01 250);
+    --popover: oklch(0.22 0.05 262);
+    --popover-foreground: oklch(0.97 0.01 250);
+    --primary: oklch(0.91 0.17 102);
+    --primary-foreground: oklch(0.2 0.05 262);
+    --secondary: oklch(0.28 0.05 262);
+    --secondary-foreground: oklch(0.97 0.01 250);
+    --muted: oklch(0.28 0.05 262);
+    --muted-foreground: oklch(0.76 0.04 255);
+    --accent: oklch(0.8 0.13 215);
+    --accent-foreground: oklch(0.2 0.05 240);
+    --destructive: oklch(0.66 0.21 22);
+    --border: oklch(0.8 0.08 260 / 14%);
+    --input: oklch(0.8 0.08 260 / 19%);
+    --ring: oklch(0.91 0.17 102);
+    --chart-1: oklch(0.91 0.17 102);
+    --chart-2: oklch(0.8 0.13 215);
+    --chart-3: oklch(0.8 0.19 150);
+    --chart-4: oklch(0.85 0.15 80);
+    --chart-5: oklch(0.76 0.13 295);
+    --sidebar: oklch(0.22 0.05 262);
+    --sidebar-foreground: oklch(0.97 0.01 250);
+    --sidebar-primary: oklch(0.91 0.17 102);
+    --sidebar-primary-foreground: oklch(0.2 0.05 262);
+    --sidebar-accent: oklch(0.28 0.05 262);
+    --sidebar-accent-foreground: oklch(0.97 0.01 250);
+    --sidebar-border: oklch(0.8 0.08 260 / 14%);
+    --sidebar-ring: oklch(0.91 0.17 102);
+    --win: oklch(0.8 0.19 150);
+    --loss: oklch(0.66 0.21 22);
+    --live: oklch(0.91 0.17 102);
+    --activity: oklch(0.76 0.13 295);
+    --activity-foreground: oklch(0.17 0.045 262);
+    --hot: oklch(0.76 0.16 55);
+    --rank-1: oklch(0.85 0.15 80);
+    --rank-2: oklch(0.82 0.02 255);
+    --rank-3: oklch(0.72 0.12 50);
+    /* Solid actions, labelled in the action colour's own ink */
+    --action-to: var(--primary);
+    --action-foreground: var(--primary-foreground);
+}
+
+/* Rookery: periwinkle on a crow-wing blue-black, gold points */
+.dark[data-theme="rookery"] {
+    --background: oklch(0.155 0.018 270);
+    --foreground: oklch(0.965 0.008 270);
+    --card: oklch(0.205 0.022 270);
+    --card-foreground: oklch(0.965 0.008 270);
+    --popover: oklch(0.205 0.022 270);
+    --popover-foreground: oklch(0.965 0.008 270);
+    --primary: oklch(0.73 0.15 282);
+    --primary-foreground: oklch(0.17 0.03 275);
+    --secondary: oklch(0.26 0.024 270);
+    --secondary-foreground: oklch(0.965 0.008 270);
+    --muted: oklch(0.26 0.024 270);
+    --muted-foreground: oklch(0.73 0.03 270);
+    --accent: oklch(0.84 0.14 88);
+    --accent-foreground: oklch(0.2 0.03 80);
+    --destructive: oklch(0.67 0.2 22);
+    --border: oklch(0.8 0.05 270 / 12%);
+    --input: oklch(0.8 0.05 270 / 17%);
+    --ring: oklch(0.73 0.15 282);
+    --chart-1: oklch(0.73 0.15 282);
+    --chart-2: oklch(0.84 0.14 88);
+    --chart-3: oklch(0.8 0.17 152);
+    --chart-4: oklch(0.84 0.14 88);
+    --chart-5: oklch(0.8 0.11 200);
+    --sidebar: oklch(0.205 0.022 270);
+    --sidebar-foreground: oklch(0.965 0.008 270);
+    --sidebar-primary: oklch(0.73 0.15 282);
+    --sidebar-primary-foreground: oklch(0.17 0.03 275);
+    --sidebar-accent: oklch(0.26 0.024 270);
+    --sidebar-accent-foreground: oklch(0.965 0.008 270);
+    --sidebar-border: oklch(0.8 0.05 270 / 12%);
+    --sidebar-ring: oklch(0.73 0.15 282);
+    --win: oklch(0.8 0.17 152);
+    --loss: oklch(0.67 0.2 22);
+    --live: oklch(0.73 0.15 282);
+    --activity: oklch(0.8 0.11 200);
+    --activity-foreground: oklch(0.155 0.018 270);
+    --hot: oklch(0.77 0.15 60);
+    --rank-1: oklch(0.84 0.14 88);
+    --rank-2: oklch(0.78 0.02 270);
+    --rank-3: oklch(0.72 0.12 55);
+    /* Solid actions, labelled in the action colour's own ink */
+    --action-to: var(--primary);
+    --action-foreground: var(--primary-foreground);
 }
 
 @layer base {

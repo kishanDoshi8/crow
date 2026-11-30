@@ -16,7 +16,6 @@ import {
 } from "@/shared/ui";
 import {
 	ActivityIcon,
-	BellIcon,
 	CopyIcon,
 	DoorOpenIcon,
 	FlagIcon,
@@ -25,6 +24,7 @@ import {
 	ListChecksIcon,
 	LogOutIcon,
 	SettingsIcon,
+	SlidersHorizontalIcon,
 	Share2Icon,
 	ShieldIcon,
 	UserRoundIcon,
@@ -228,8 +228,9 @@ export function RoomMenuDrawer({ room, open, onOpenChange }: Readonly<Props>) {
 		onClick: () => void;
 	}> = [
 		{
-			label: "Notifications",
-			icon: BellIcon,
+			label: "Your settings",
+			detail: "Theme and notifications",
+			icon: SlidersHorizontalIcon,
 			onClick: close(openNotifications),
 		},
 		// The Crow team only.

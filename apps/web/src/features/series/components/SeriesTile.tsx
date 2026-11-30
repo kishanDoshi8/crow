@@ -78,7 +78,7 @@ export function SeriesTile({
 						className='h-1.5 overflow-hidden rounded-full bg-secondary'
 					>
 						<span
-							className='block h-full rounded-full bg-linear-to-r from-primary to-accent'
+							className='block h-full rounded-full bg-linear-to-r from-action-from to-action-to'
 							style={{ width: `${progress.percent}%` }}
 						/>
 					</div>

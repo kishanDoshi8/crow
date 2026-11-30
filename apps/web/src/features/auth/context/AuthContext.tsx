@@ -12,6 +12,7 @@ import { readSavedSession, supabase } from "@/shared/lib/supabase";
 import { isOnline } from "@/shared/lib/offline";
 import { setErrorReportingUser } from "@/shared/lib/errorReporting";
 import { claimQueryCache, startQueryPersistence } from "@/shared/lib/queryPersistence";
+import { applyTheme, DEFAULT_THEME } from "@/shared/lib/theme";
 
 interface AuthContextValue {
   user: User | null;
@@ -157,6 +158,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
     queryClient.clear();
+    // The next person on this device starts on the default theme.
+    applyTheme(DEFAULT_THEME);
   };
 
   const sendPasswordResetEmail = async (email: string) => {

@@ -21,6 +21,12 @@ work. Prefer, in order: token classes → token variables → literal colors
 
 Dark mode is class based: `@custom-variant dark (&:is(.dark *))`.
 
+Player themes (Settings > Appearance) are `.dark[data-theme="..."]` blocks in
+the same file that redefine the dark tokens; Classic is plain `.dark`. Any
+token you add to `.dark` needs a value in each theme block too (or must be
+derived from other tokens, like `--action-from: var(--primary)`). The list of
+themes lives in `src/shared/lib/theme.ts`.
+
 ## Tokens
 
 | Purpose | Utilities |
@@ -30,7 +36,8 @@ Dark mode is class based: `@custom-variant dark (&:is(.dark *))`.
 | Quiet fills and secondary text | `bg-muted` `text-muted-foreground`, `bg-secondary` |
 | Brand action / live (rose) | `bg-primary` `text-primary-foreground` |
 | Supporting emphasis (orange) | `bg-accent` `text-accent-foreground` |
-| Errors | `text-destructive` `bg-destructive/10` |
+| Main filled action (gradient in Classic, solid in other themes) | `bg-linear-to-r from-action-from to-action-to text-action-foreground` |
+| Errors, danger (always red, never the brand) | `text-destructive` `bg-destructive/10` |
 | Lines and focus | `border-border` `border-input` `ring-ring` |
 | Game results | `text-win` `text-loss` `text-live` `text-hot` |
 | Activity signal (cyan) | `bg-activity` `text-activity-foreground` |

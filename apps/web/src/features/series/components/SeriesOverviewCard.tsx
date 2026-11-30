@@ -84,7 +84,7 @@ export function SeriesOverviewCard({
 							indicatorBgClassName={
 								series.status === "completed"
 									? "bg-win"
-									: "bg-linear-to-r from-primary to-accent"
+									: "bg-linear-to-r from-action-from to-action-to"
 							}
 							className={`-mt-1`}
 						/>

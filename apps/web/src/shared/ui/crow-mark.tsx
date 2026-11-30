@@ -43,7 +43,7 @@ export function CrowTile({
 	return (
 		<div
 			className={cn(
-				"shrink-0 overflow-hidden bg-linear-135 from-primary to-accent text-brand-ink",
+				"shrink-0 overflow-hidden bg-linear-135 from-action-from to-action-to text-brand-ink",
 				className,
 			)}
 			style={{ width: size, height: size, borderRadius: size * 0.27 }}

@@ -173,7 +173,7 @@ export function MatchCard({
 				{nextToPick ? (
 					<Link
 						to={`/rooms/${roomCode}/predictions/${nextToPick.id}`}
-						className='flex h-9 shrink-0 items-center gap-1 rounded-md bg-linear-to-r from-primary to-accent px-3 text-sm font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring'
+						className='flex h-9 shrink-0 items-center gap-1 rounded-md bg-linear-to-r from-action-from to-action-to px-3 text-sm font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring'
 					>
 						{myPicks.length > 0 ? "Pick the rest" : "Call it"}
 						<ChevronRightIcon className='size-4' aria-hidden />

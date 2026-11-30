@@ -6,11 +6,18 @@ import {
   getPreferences,
   markHowToPlaySeen,
   resetRoomPreferences,
+  setTheme,
   updateGlobalPreferences,
   updateRoomPreferences,
 } from "@/shared/lib/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { roomKeys } from "@/shared/constants/queryKeys";
+import { useEffect } from "react";
+import { globalPreferencesQueryKey, roomKeys } from "@/shared/constants/queryKeys";
+import { applyTheme, isThemeId, readCachedTheme, type ThemeId } from "@/shared/lib/theme";
+
+// Every room's preferences query, so a change to the defaults refreshes them.
+const isRoomPreferencesKey = (queryKey: readonly unknown[]) =>
+  queryKey[0] === roomKeys.all[0] && queryKey.at(-1) === "preferences";
 
 const mergeEffective = (
   global: PreferenceSettings,
@@ -35,9 +42,18 @@ export const usePreferences = (roomId: string) => {
   });
 };
 
-export const useUpdateGlobalPreferences = (roomId: string) => {
+// The player's account-wide settings (no room): theme and notification defaults.
+export const useGlobalPreferences = (enabled = true) => {
+  return useQuery({
+    queryKey: globalPreferencesQueryKey,
+    queryFn: () => getPreferences(),
+    enabled,
+  });
+};
+
+export const useUpdateGlobalPreferences = () => {
   const queryClient = useQueryClient();
-  const queryKey = roomKeys.preferences(roomId);
+  const queryKey = globalPreferencesQueryKey;
 
   return useMutation({
     mutationFn: (preferences: PreferenceSettings) =>
@@ -50,7 +66,7 @@ export const useUpdateGlobalPreferences = (roomId: string) => {
         queryClient.setQueryData<PreferenceResponse>(queryKey, {
           ...previous,
           global: preferences,
-          effective: mergeEffective(preferences, previous.room_overrides),
+          effective: preferences,
         });
       }
 
@@ -63,8 +79,51 @@ export const useUpdateGlobalPreferences = (roomId: string) => {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey });
+      // A room's effective settings follow the defaults it doesn't override.
+      queryClient.invalidateQueries({
+        predicate: (query) => isRoomPreferencesKey(query.queryKey),
+      });
     },
   });
+};
+
+// Saves the colour theme to the account. It's painted at once and put back
+// if saving fails.
+export const useSetTheme = () => {
+  const queryClient = useQueryClient();
+  const queryKey = globalPreferencesQueryKey;
+
+  return useMutation({
+    mutationFn: (theme: ThemeId) => setTheme(theme),
+    onMutate: async (theme) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<PreferenceResponse>(queryKey);
+      const previousTheme = readCachedTheme();
+      applyTheme(theme);
+      if (previous) {
+        queryClient.setQueryData<PreferenceResponse>(queryKey, { ...previous, theme });
+      }
+      return { previous, previousTheme };
+    },
+    onError: (_error, _theme, context) => {
+      if (!context) return;
+      applyTheme(context.previousTheme);
+      if (context.previous) queryClient.setQueryData(queryKey, context.previous);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey });
+    },
+  });
+};
+
+// Signed-in pages: paint the theme saved to the account, so a choice made on
+// another device shows up here too.
+export const useThemeSync = () => {
+  const { data } = useGlobalPreferences();
+  const theme = data?.theme;
+  useEffect(() => {
+    if (isThemeId(theme)) applyTheme(theme);
+  }, [theme]);
 };
 
 export const useUpdateRoomPreferences = (roomId: string) => {

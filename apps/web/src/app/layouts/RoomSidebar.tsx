@@ -92,7 +92,7 @@ export function RoomSidebar({ room, collapsed }: Readonly<Props>) {
 						className='flex h-11 w-full shrink-0 items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 					>
 						{/* The phone header's room button. */}
-						<span className='relative flex size-11 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-primary to-accent text-primary-foreground'>
+						<span className='relative flex size-11 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-action-from to-action-to text-action-foreground'>
 							<LayoutGridIcon className='size-5' aria-hidden='true' />
 							{hasInvites ? (
 								<span
@@ -193,7 +193,7 @@ export function RoomSidebar({ room, collapsed }: Readonly<Props>) {
 								aria-label={collapsed ? "New question" : undefined}
 								className={cn(
 									ITEM,
-									"mt-1 bg-linear-to-r from-primary to-accent font-semibold text-primary-foreground hover:bg-transparent hover:text-primary-foreground hover:brightness-110",
+									"mt-1 bg-linear-to-r from-action-from to-action-to font-semibold text-action-foreground hover:bg-transparent hover:text-action-foreground hover:brightness-110",
 								)}
 							>
 								<PlusIcon className={ICON} aria-hidden='true' />
