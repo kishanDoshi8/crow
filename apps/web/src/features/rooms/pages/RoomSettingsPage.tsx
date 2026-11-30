@@ -156,8 +156,10 @@ export default function RoomSettingsPage() {
 						<span className='flex-1'>
 							<span className='block font-medium'>Show in Explore</span>
 							<span className='mt-0.5 block text-xs text-muted-foreground'>
-								Anyone on Crow can find this room. Off: only people with your
-								invite link or code.
+								Anyone can find this room and look inside, even without an
+								account: its questions, results and standings (usernames and
+								points). Who picked what isn't shown. Off: only people with
+								your invite link or code.
 							</span>
 						</span>
 						<Switch

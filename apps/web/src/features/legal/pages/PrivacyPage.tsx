@@ -20,7 +20,9 @@ export default function PrivacyPage() {
 					</li>
 					<li>
 						Your username, picks and points are visible to players in the rooms you
-						join. Nothing is public.
+						join. If a room is shown in Explore, anyone can also see its questions,
+						results and standings (usernames, points and how many each called), but
+						not who picked what.
 					</li>
 					<li>No ads, no tracking, no selling or sharing your data for marketing.</li>
 					<li>
@@ -117,6 +119,14 @@ export default function PrivacyPage() {
 					points on picks, points, results and other game activity in that room. Anyone you
 					give an invite code or link to can see the room's name, owner and how
 					many players it has before joining.
+				</p>
+				<p>
+					<strong>Anyone, for public rooms.</strong> When a room's owner shows it in
+					Explore, anyone can look inside without an account: the room's name and
+					description, how many players it has, its questions (with pick counts,
+					points in play and results), and its standings, which show each player's
+					username, rank, points and how many questions they called. They aren't
+					shown who picked what, your profile, or anything else about your account.
 				</p>
 				<p>
 					<strong>Service providers</strong> process information for us, only to
