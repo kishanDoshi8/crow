@@ -13,9 +13,6 @@ type CardOptionsProps = {
 	options: OptionTally[];
 	winningOptionId: string | null;
 	myOptionId: string | null;
-	// Never show how the points split, whatever the status (the public view
-	// of a room, which has no picks to split).
-	hideSplit?: boolean;
 };
 
 // A card shows every option up to this many; past it, the first few rows
@@ -41,14 +38,8 @@ function cardRows(options: OptionTally[], keep: (string | null)[]) {
 // One compact row per option: its colour, label, your pick, and its share of
 // the points (not while picks are open). Once revealed the winner turns green
 // and the rest go grey.
-export function CardOptions({
-	status,
-	options,
-	winningOptionId,
-	myOptionId,
-	hideSplit: alwaysHideSplit = false,
-}: Readonly<CardOptionsProps>) {
-	const hideSplit = alwaysHideSplit || splitHidden(status);
+export function CardOptions({ status, options, winningOptionId, myOptionId }: Readonly<CardOptionsProps>) {
+	const hideSplit = splitHidden(status);
 	const settled = status === "revealed";
 	const voided = status === "no_result" || status === "cancelled";
 	const { shown, hidden } = cardRows(options, [myOptionId, shownWinnerId(status, winningOptionId)]);

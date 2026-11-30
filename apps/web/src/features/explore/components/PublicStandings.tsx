@@ -54,7 +54,13 @@ function toEntry(standing: PublicRoomStanding, index: number): LeaderboardEntry 
 export function PublicStandings({
 	data,
 	onPlayer,
-}: Readonly<{ data: PublicRoom; onPlayer: (username: string) => void }>) {
+	showHeading = true,
+}: Readonly<{
+	data: PublicRoom;
+	onPlayer: (username: string) => void;
+	// Inside the room's scoreboard, which already shows the top three: just the table.
+	showHeading?: boolean;
+}>) {
 	const entries = data.standings.map(toEntry);
 	const podium: PodiumEntry[] = splitStandings(entries)
 		.ranked.slice(0, 3)
@@ -80,7 +86,7 @@ export function PublicStandings({
 
 	return (
 		<section aria-labelledby='public-standings' className='flex flex-col gap-4'>
-			<div>
+			<div className={showHeading ? undefined : "sr-only"}>
 				<h2 id='public-standings' className='text-lg font-semibold'>
 					Standings
 				</h2>
@@ -91,13 +97,13 @@ export function PublicStandings({
 				) : null}
 			</div>
 			<div className='flex flex-col'>
-				<TopThreePodium top={podium} currentPlayerId='' />
+				{showHeading ? <TopThreePodium top={podium} currentPlayerId='' /> : null}
 				<LeaderboardList
 					entries={entries}
 					currentPlayerId=''
 					isLoading={false}
 					onRowClick={(id) => onPlayer(entries[Number(id)]?.username ?? "")}
-					attachTop={podium.length > 0}
+					attachTop={showHeading && podium.length > 0}
 				/>
 			</div>
 		</section>

@@ -7,9 +7,8 @@ import { Input, Skeleton } from "@/shared/ui";
 import { capitalize, cn } from "@/shared/lib/utils";
 
 // Public rooms anyone can find, busiest first. A card opens the room's join
-// page, which joins, sends a request, or says it's full. Signed out
-// (`signedOut`), a card opens the room read only instead (/explore/:code).
-export function ExploreRooms({ signedOut = false }: Readonly<{ signedOut?: boolean }>) {
+// page, which joins, sends a request, or says it's full.
+export function ExploreRooms() {
 	const [searchInput, setSearchInput] = useState("");
 	const [search, setSearch] = useState("");
 
@@ -18,7 +17,7 @@ export function ExploreRooms({ signedOut = false }: Readonly<{ signedOut?: boole
 		return () => globalThis.clearTimeout(timeoutId);
 	}, [searchInput]);
 
-	const { data: rooms, isPending, error } = useExploreRooms(search, true, signedOut);
+	const { data: rooms, isPending, error } = useExploreRooms(search);
 
 	return (
 		<div className='flex flex-col gap-3'>
@@ -43,17 +42,13 @@ export function ExploreRooms({ signedOut = false }: Readonly<{ signedOut?: boole
 				<p className='py-6 text-center text-sm text-muted-foreground'>Couldn't load public rooms.</p>
 			) : !rooms || rooms.length === 0 ? (
 				<p className='py-6 text-center text-sm text-muted-foreground'>
-					{search
-						? "No public rooms match that."
-						: signedOut
-							? "No public rooms yet."
-							: "No public rooms yet. Make yours public from Room settings."}
+					{search ? "No public rooms match that." : "No public rooms yet. Make yours public from Room settings."}
 				</p>
 			) : (
 				<ul className='flex flex-col gap-3'>
 					{rooms.map((room) => (
 						<li key={room.id}>
-							<ExploreCard room={room} signedOut={signedOut} />
+							<ExploreCard room={room} />
 						</li>
 					))}
 				</ul>
@@ -62,11 +57,10 @@ export function ExploreRooms({ signedOut = false }: Readonly<{ signedOut?: boole
 	);
 }
 
-function ExploreCard({ room, signedOut }: Readonly<{ room: ExploreRoom; signedOut: boolean }>) {
+function ExploreCard({ room }: Readonly<{ room: ExploreRoom }>) {
 	const isFull = room.member_count >= room.member_limit;
-	const href = signedOut
-		? `/explore/${room.room_code}`
-		: room.my_status === "member"
+	const href =
+		room.my_status === "member"
 			? `/rooms/${room.room_code}`
 			: `/rooms/${room.room_code}/join?ref=explore`;
 	const isMember = room.my_status === "member";
@@ -81,7 +75,7 @@ function ExploreCard({ room, signedOut }: Readonly<{ room: ExploreRoom; signedOu
 		>
 			<span className='flex items-center justify-between gap-3'>
 				<span className='truncate text-base font-semibold leading-snug'>{room.name}</span>
-				<ExploreAction room={room} isFull={isFull} signedOut={signedOut} />
+				<ExploreAction room={room} isFull={isFull} />
 			</span>
 			{room.description ? (
 				<span className='line-clamp-2 text-sm text-foreground/85'>{room.description}</span>
@@ -131,17 +125,8 @@ function ExploreFacts({ room }: Readonly<{ room: ExploreRoom }>) {
 }
 
 // What tapping the card does, as a label: the card itself is the link.
-function ExploreAction({
-	room,
-	isFull,
-	signedOut,
-}: Readonly<{ room: ExploreRoom; isFull: boolean; signedOut: boolean }>) {
+function ExploreAction({ room, isFull }: Readonly<{ room: ExploreRoom; isFull: boolean }>) {
 	const pill = "shrink-0 rounded-full px-3.5 py-1 text-[13px] font-semibold";
-	// Signed out, every card opens the room to look around (the facts say if
-	// it's full); joining comes after signing in.
-	if (signedOut) {
-		return <span className={cn(pill, "bg-secondary text-foreground")}>Look inside</span>;
-	}
 	if (room.my_status === "member") {
 		return <span className={cn(pill, "bg-secondary text-foreground")}>Open</span>;
 	}

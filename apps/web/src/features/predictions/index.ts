@@ -8,9 +8,8 @@ export { default as InPlayPredictions } from "./components/InPlayPredictions";
 export { default as HistoryFeed } from "./components/HistoryFeed";
 export { default as UserStats } from "./components/stats/UserStats";
 export { RoomHeader } from "./components/RoomHeader";
-export { CardOptions } from "./components/CardOptions";
+export { optionTone } from "./lib/predictionView";
 export { PredictionStatusRow } from "./view/PredictionStatusLine";
-export { ClosesAt } from "./components/ClosesAt";
 export {
 	CloseWithoutResultDialog,
 	ResolvePredictionDrawer,

@@ -13,17 +13,15 @@ import {
 	CrowTile,
 	Loading,
 	Skeleton,
-	StatStrip,
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
 } from "@/shared/ui";
 import { peekPostAuthRedirect, savePostAuthRedirect } from "@/shared/lib/postAuthRedirect";
 import { isRoomNotFound, usePublicRoom } from "@/features/explore/hooks/publicRoom";
 import { PublicHeader } from "@/features/explore/components/PublicHeader";
-import { PublicQuestionCard } from "@/features/explore/components/PublicQuestionCard";
-import { PublicStandings } from "@/features/explore/components/PublicStandings";
+import {
+	PublicQuestionCard,
+	PublicQuestionRow,
+} from "@/features/explore/components/PublicQuestionCard";
+import { RoomScoreboard } from "@/features/explore/components/RoomScoreboard";
 import {
 	SignInOptions,
 	SignInPrompt,
@@ -74,7 +72,7 @@ export default function PublicRoomPage() {
 	return (
 		<div className='min-h-dvh bg-background'>
 			<PublicHeader back={BACK} onSignIn={() => setReason(signInToRoom)} />
-			<main className='mx-auto flex w-full max-w-lg flex-col gap-5 px-4 pt-5 pb-10 lg:max-w-2xl'>
+			<main className='mx-auto flex w-full max-w-lg flex-col gap-6 px-4 pt-5 pb-28 lg:max-w-2xl'>
 				{error ? (
 					<div className='flex flex-col items-center gap-3 py-12 text-center'>
 						<p className='text-sm text-muted-foreground'>Couldn't load this room. Try again.</p>
@@ -97,7 +95,7 @@ function PublicRoomView({
 	data,
 	onSignIn,
 }: Readonly<{ data: PublicRoom; onSignIn: (reason: SignInReason) => void }>) {
-	const { room, series, questions } = data;
+	const { room, questions } = data;
 	const isFull = room.member_count >= room.member_limit;
 	const asksFirst = room.join_policy === "request";
 	const guest = room.guests_welcome;
@@ -146,97 +144,108 @@ function PublicRoomView({
 		(question) => question.status !== "draft" && question.status !== "locked",
 	);
 
+	const joinLabel = guest
+		? asksFirst
+			? "Ask to join"
+			: "Join this room"
+		: asksFirst
+			? "Sign in to ask to join"
+			: "Sign in to join this room";
+
 	return (
 		<>
-			<section aria-labelledby='public-room-name' className='flex flex-col gap-3'>
-				<div>
-					<p className='text-xs font-medium text-muted-foreground'>Public room</p>
-					<h1 id='public-room-name' className='text-2xl font-semibold leading-tight tracking-tight wrap-anywhere'>
-						{room.name}
-					</h1>
-					{room.description ? (
-						<p className='mt-1 text-sm text-foreground/85'>{room.description}</p>
-					) : null}
-				</div>
-				<StatStrip
-					stats={[
-						{ label: "Players", value: `${room.member_count} of ${room.member_limit}` },
-						{
-							label: series?.status === "completed" ? "Last series" : "Playing",
-							value: series?.title ?? "Nothing yet",
-							grow: 2,
-						},
-					]}
-				/>
-				{isFull ? (
-					<p className='text-sm text-muted-foreground'>This room is full.</p>
-				) : (
-					<Button variant='linear' size='lg' className='w-full' onClick={join}>
-						{guest
-							? asksFirst
-								? "Ask to join"
-								: "Join this room"
-							: asksFirst
-								? "Sign in to ask to join"
-								: "Sign in to join this room"}
-					</Button>
-				)}
-			</section>
+			<header className='flex flex-col gap-1.5'>
+				<h1
+					id='public-room-name'
+					className='text-[1.75rem] font-bold leading-[1.15] tracking-[-0.02em] wrap-anywhere'
+				>
+					{room.name}
+				</h1>
+				{room.description ? (
+					<p className='max-w-[60ch] text-sm text-muted-foreground'>{room.description}</p>
+				) : null}
+			</header>
 
-			<Tabs defaultValue='questions' className='gap-4'>
-				<TabsList className='w-full'>
-					<TabsTrigger value='questions'>Questions</TabsTrigger>
-					<TabsTrigger value='standings'>Standings</TabsTrigger>
-				</TabsList>
-				<TabsContent value='questions' className='flex flex-col gap-6'>
-					{questions.length === 0 ? (
-						<p className='py-10 text-center text-sm text-muted-foreground'>
-							Nothing to call yet. The hosts are cooking something up.
+			<RoomScoreboard data={data} onPlayer={player} />
+
+			{questions.length === 0 ? (
+				<p className='py-6 text-center text-sm text-muted-foreground'>
+					Nothing to call yet. The hosts are cooking something up.
+				</p>
+			) : null}
+
+			{open.length > 0 ? (
+				<section aria-labelledby='open-now' className='flex flex-col gap-3'>
+					<SectionTitle id='open-now' count={open.length} live>
+						Open now
+					</SectionTitle>
+					<ul className='flex flex-col gap-3 lg:grid lg:grid-cols-2'>
+						{open.map((question) => (
+							<li key={question.id}>
+								<PublicQuestionCard
+									question={question}
+									canJoin={!isFull}
+									pickLabel={pickLabel}
+									onPick={() => pick(question)}
+								/>
+							</li>
+						))}
+					</ul>
+				</section>
+			) : null}
+
+			<QuestionRows id='locked' title='Waiting on results' questions={locked} />
+			<QuestionRows id='finished' title='Recently finished' questions={results} />
+
+			{/* The one thing to do here, always in reach. */}
+			<div className='fixed inset-x-0 bottom-0 z-10 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur'>
+				<div className='mx-auto flex w-full max-w-lg items-center gap-3 px-4 py-3 lg:max-w-2xl'>
+					{isFull ? (
+						<p className='w-full py-2 text-center text-sm text-muted-foreground'>
+							This room is full.
 						</p>
-					) : null}
-					<QuestionGroup title='Open' questions={open} canJoin={!isFull} pickLabel={pickLabel} onPick={pick} />
-					<QuestionGroup title='Locked' questions={locked} canJoin={!isFull} pickLabel={pickLabel} onPick={pick} />
-					<QuestionGroup title='Recently finished' questions={results} canJoin={!isFull} pickLabel={pickLabel} onPick={pick} />
-				</TabsContent>
-				<TabsContent value='standings'>
-					<PublicStandings data={data} onPlayer={player} />
-				</TabsContent>
-			</Tabs>
+					) : (
+						<Button variant='linear' size='lg' className='w-full' onClick={join}>
+							{joinLabel}
+						</Button>
+					)}
+				</div>
+			</div>
 		</>
 	);
 }
 
-function QuestionGroup({
+function SectionTitle({
+	id,
+	count,
+	live = false,
+	children,
+}: Readonly<{ id: string; count: number; live?: boolean; children: string }>) {
+	return (
+		<h2 id={id} className='flex items-center gap-2 text-base font-semibold'>
+			{live ? <span className='size-2 rounded-full bg-live' aria-hidden='true' /> : null}
+			{children}
+			<span className='text-sm font-normal text-muted-foreground tabular-nums'>{count}</span>
+		</h2>
+	);
+}
+
+// Locked and finished questions as one ruled panel of rows, not more cards.
+function QuestionRows({
+	id,
 	title,
 	questions,
-	canJoin,
-	pickLabel,
-	onPick,
-}: Readonly<{
-	title: string;
-	questions: PublicRoomQuestion[];
-	canJoin: boolean;
-	pickLabel: string;
-	onPick: (question: PublicRoomQuestion) => void;
-}>) {
+}: Readonly<{ id: string; title: string; questions: PublicRoomQuestion[] }>) {
 	if (questions.length === 0) return null;
 	return (
-		<section className='flex flex-col gap-3'>
-			<h2 className='flex items-center gap-2 text-sm font-semibold'>
+		<section aria-labelledby={id} className='flex flex-col gap-3'>
+			<SectionTitle id={id} count={questions.length}>
 				{title}
-				<span className='rounded-full bg-secondary px-2 py-0.5 text-xs tabular-nums'>
-					{questions.length}
-				</span>
-			</h2>
-			<ul className='flex flex-col gap-3'>
+			</SectionTitle>
+			<ul className='divide-y overflow-hidden rounded-2xl border bg-card'>
 				{questions.map((question) => (
 					<li key={question.id}>
-						<PublicQuestionCard
-							question={question}
-							canJoin={canJoin}
-							pickLabel={pickLabel}
-							onPick={() => onPick(question)}
-						/>
+						<PublicQuestionRow question={question} />
 					</li>
 				))}
 			</ul>
