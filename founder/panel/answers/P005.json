@@ -1,0 +1,13 @@
+{
+  "id": "P005",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "habit",
+  "reason": "My WhatsApp group, a poll and a spreadsheet already do the job, and the FPL mini-league covers the Premier League side. I'm not paying $5 a month to swap a system everyone already knows.",
+  "objection": "My group lives in WhatsApp. Getting 20 people to sign up for yet another thing is the real work, and I'd be the one paying while they all play for free. The free tier already does what I need.",
+  "would_change_my_mind": "If it handled the World Cup and IPL sweepstake in the free tier, or ran right inside WhatsApp so nobody had to sign up.",
+  "price_too_cheap": 1,
+  "price_cheap": 2,
+  "price_expensive": 5,
+  "price_too_expensive": 9
+}

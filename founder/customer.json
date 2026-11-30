@@ -1,0 +1,37 @@
+{
+  "business": "Crow (playcrow.app): a free private prediction game for friend groups, considering a paid tier for the room host",
+  "target": "The person in a friend, office or family group who organises the sport predictions (Premier League, Champions League, IPL, World Cup), 22 to 45, in the UK, India, the US or Australia",
+  "where": "Online, mobile web app shared through group chats",
+  "age": [22, 45],
+  "segments": [
+    {"name": "Student or early-career organiser", "share": 0.35, "income": [12000, 45000]},
+    {"name": "Mid-career professional organiser", "share": 0.45, "income": [45000, 110000]},
+    {"name": "High-earning organiser (runs the office or alumni league)", "share": 0.20, "income": [110000, 200000]}
+  ],
+  "behaviours": [
+    {"name": "WhatsApp scorekeeper", "share": 0.25, "how": "Runs predictions in the group chat with polls and a spreadsheet, updates the table by hand every week."},
+    {"name": "FPL mini-league commissioner", "share": 0.20, "how": "Already runs the group's Fantasy Premier League mini-league and is the one who chases people to set teams."},
+    {"name": "Tournament-only organiser", "share": 0.20, "how": "Only sets something up for the World Cup, Euros or IPL season, then it fizzles."},
+    {"name": "Office sweepstake runner", "share": 0.15, "how": "Organises the office sweepstake or bracket for big tournaments, wants zero admin."},
+    {"name": "Already pays for a tool", "share": 0.10, "how": "Has paid for a pool/bracket manager or a premium app for the group before."},
+    {"name": "Never pays for apps", "share": 0.10, "how": "Has never paid for an app subscription and uses free versions of everything."}
+  ],
+  "objections": [
+    "My mates won't sign up for another app",
+    "A WhatsApp poll is free and does the job",
+    "Why pay if the free version already works?",
+    "$4.99 every month for a hobby game adds up",
+    "We only bother during big tournaments",
+    "Sounds like a betting app, my group isn't into that",
+    "The FPL mini-league already scratches this itch",
+    "I'd use it, but I'm not paying for my friends"
+  ],
+  "habits": [
+    "you're the admin of a 12-person group chat that lives for football banter",
+    "you check scores on your phone during the commute",
+    "you're already juggling three sports apps",
+    "your office has a sweepstake every major tournament",
+    "your friends are spread across two countries since uni",
+    "you spend Sunday afternoons watching matches with the same four friends"
+  ]
+}

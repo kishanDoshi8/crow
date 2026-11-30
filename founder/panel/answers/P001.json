@@ -1,0 +1,13 @@
+{
+  "id": "P001",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "need",
+  "reason": "I already run our FPL league and juggle three sports apps, so a fourth thing to chase people into is not appealing. The free tier does what I'd need for my group, and the Plus features aren't something I'd miss.",
+  "objection": "Why pay if the free version already works? Nothing in Plus fixes my actual problem, which is getting people to show up and set their picks.",
+  "would_change_my_mind": "Proof that my friends would actually play it every week without me nagging, for example automatic reminders or a trial of Plus that shows my group sticking with it. I'd also need to see FPL covered.",
+  "price_too_cheap": 1,
+  "price_cheap": 2,
+  "price_expensive": 5,
+  "price_too_expensive": 8
+}

@@ -1,0 +1,13 @@
+{
+  "id": "P014",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "need",
+  "reason": "I only run a predictions pool when the World Cup or IPL comes round, and a WhatsApp poll plus a spreadsheet does the job for free. The free tier would probably cover me anyway, and I'm not paying monthly for something that fizzles out after a few weeks.",
+  "objection": "I use it for one tournament a year, so a subscription makes no sense when WhatsApp is free and my group is already in it. Getting 15 people to install something and keep using it is the hard part, and Crow doesn't fix that.",
+  "would_change_my_mind": "A one-off tournament pass, something like $5 for the whole World Cup or IPL season, with IPL and World Cup questions filled in automatically. No monthly billing.",
+  "price_too_cheap": 1,
+  "price_cheap": 3,
+  "price_expensive": 6,
+  "price_too_expensive": 10
+}

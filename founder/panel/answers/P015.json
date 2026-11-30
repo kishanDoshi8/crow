@@ -1,0 +1,13 @@
+{
+  "id": "P015",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "timing",
+  "reason": "We only bother with a sweepstake during the big tournaments, so a monthly subscription for something I'd use a few weeks a year makes no sense. The free rooms and writing my own questions cover what I'd do anyway.",
+  "objection": "I run one office sweepstake per tournament, not weekly predictions all season. Paying every month for a tool that sits idle most of the year feels daft, and the free version already does the job. I also don't know if my colleagues would bother signing up to yet another thing.",
+  "would_change_my_mind": "A one-off pass for a single tournament (say a few dollars for the World Cup or IPL) that sets up all the matches automatically and needs nothing from my colleagues beyond tapping a link.",
+  "price_too_cheap": 1,
+  "price_cheap": 3,
+  "price_expensive": 7,
+  "price_too_expensive": 12
+}

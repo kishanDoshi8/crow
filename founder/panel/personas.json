@@ -1,0 +1,222 @@
+[
+ {
+  "id": "P001",
+  "name": "Omar",
+  "age": 22,
+  "segment": "High-earning organiser (runs the office or alumni league)",
+  "income": 154000,
+  "behaviour": "FPL mini-league commissioner",
+  "behaviour_how": "Already runs the group's Fantasy Premier League mini-league and is the one who chases people to set teams.",
+  "objection": "Why pay if the free version already works?",
+  "habit": "you're already juggling three sports apps"
+ },
+ {
+  "id": "P002",
+  "name": "Raj",
+  "age": 31,
+  "segment": "Mid-career professional organiser",
+  "income": 45000,
+  "behaviour": "Never pays for apps",
+  "behaviour_how": "Has never paid for an app subscription and uses free versions of everything.",
+  "objection": "The FPL mini-league already scratches this itch",
+  "habit": "your friends are spread across two countries since uni"
+ },
+ {
+  "id": "P003",
+  "name": "Emil",
+  "age": 33,
+  "segment": "Mid-career professional organiser",
+  "income": 85000,
+  "behaviour": "Office sweepstake runner",
+  "behaviour_how": "Organises the office sweepstake or bracket for big tournaments, wants zero admin.",
+  "objection": "Sounds like a betting app, my group isn't into that",
+  "habit": "you check scores on your phone during the commute"
+ },
+ {
+  "id": "P004",
+  "name": "Owen",
+  "age": 44,
+  "segment": "High-earning organiser (runs the office or alumni league)",
+  "income": 187000,
+  "behaviour": "FPL mini-league commissioner",
+  "behaviour_how": "Already runs the group's Fantasy Premier League mini-league and is the one who chases people to set teams.",
+  "objection": "My mates won't sign up for another app",
+  "habit": "your office has a sweepstake every major tournament"
+ },
+ {
+  "id": "P005",
+  "name": "Sana",
+  "age": 43,
+  "segment": "Mid-career professional organiser",
+  "income": 97000,
+  "behaviour": "WhatsApp scorekeeper",
+  "behaviour_how": "Runs predictions in the group chat with polls and a spreadsheet, updates the table by hand every week.",
+  "objection": "The FPL mini-league already scratches this itch",
+  "habit": "your office has a sweepstake every major tournament"
+ },
+ {
+  "id": "P006",
+  "name": "Maya",
+  "age": 34,
+  "segment": "Student or early-career organiser",
+  "income": 25000,
+  "behaviour": "FPL mini-league commissioner",
+  "behaviour_how": "Already runs the group's Fantasy Premier League mini-league and is the one who chases people to set teams.",
+  "objection": "I'd use it, but I'm not paying for my friends",
+  "habit": "you spend Sunday afternoons watching matches with the same four friends"
+ },
+ {
+  "id": "P007",
+  "name": "Selin",
+  "age": 34,
+  "segment": "High-earning organiser (runs the office or alumni league)",
+  "income": 116000,
+  "behaviour": "Already pays for a tool",
+  "behaviour_how": "Has paid for a pool/bracket manager or a premium app for the group before.",
+  "objection": "A WhatsApp poll is free and does the job",
+  "habit": "you check scores on your phone during the commute"
+ },
+ {
+  "id": "P008",
+  "name": "Ruby",
+  "age": 36,
+  "segment": "Student or early-career organiser",
+  "income": 17000,
+  "behaviour": "Tournament-only organiser",
+  "behaviour_how": "Only sets something up for the World Cup, Euros or IPL season, then it fizzles.",
+  "objection": "Sounds like a betting app, my group isn't into that",
+  "habit": "your friends are spread across two countries since uni"
+ },
+ {
+  "id": "P009",
+  "name": "Nora",
+  "age": 23,
+  "segment": "Mid-career professional organiser",
+  "income": 52000,
+  "behaviour": "FPL mini-league commissioner",
+  "behaviour_how": "Already runs the group's Fantasy Premier League mini-league and is the one who chases people to set teams.",
+  "objection": "Why pay if the free version already works?",
+  "habit": "your friends are spread across two countries since uni"
+ },
+ {
+  "id": "P010",
+  "name": "Fatima",
+  "age": 25,
+  "segment": "Student or early-career organiser",
+  "income": 43000,
+  "behaviour": "Tournament-only organiser",
+  "behaviour_how": "Only sets something up for the World Cup, Euros or IPL season, then it fizzles.",
+  "objection": "My mates won't sign up for another app",
+  "habit": "you're the admin of a 12-person group chat that lives for football banter"
+ },
+ {
+  "id": "P011",
+  "name": "Tariq",
+  "age": 28,
+  "segment": "Mid-career professional organiser",
+  "income": 85000,
+  "behaviour": "WhatsApp scorekeeper",
+  "behaviour_how": "Runs predictions in the group chat with polls and a spreadsheet, updates the table by hand every week.",
+  "objection": "Why pay if the free version already works?",
+  "habit": "you spend Sunday afternoons watching matches with the same four friends"
+ },
+ {
+  "id": "P012",
+  "name": "Felix",
+  "age": 30,
+  "segment": "Student or early-career organiser",
+  "income": 44000,
+  "behaviour": "Tournament-only organiser",
+  "behaviour_how": "Only sets something up for the World Cup, Euros or IPL season, then it fizzles.",
+  "objection": "Sounds like a betting app, my group isn't into that",
+  "habit": "your office has a sweepstake every major tournament"
+ },
+ {
+  "id": "P013",
+  "name": "Zoe",
+  "age": 25,
+  "segment": "High-earning organiser (runs the office or alumni league)",
+  "income": 120000,
+  "behaviour": "Never pays for apps",
+  "behaviour_how": "Has never paid for an app subscription and uses free versions of everything.",
+  "objection": "I'd use it, but I'm not paying for my friends",
+  "habit": "your office has a sweepstake every major tournament"
+ },
+ {
+  "id": "P014",
+  "name": "Dev",
+  "age": 37,
+  "segment": "Mid-career professional organiser",
+  "income": 76000,
+  "behaviour": "Tournament-only organiser",
+  "behaviour_how": "Only sets something up for the World Cup, Euros or IPL season, then it fizzles.",
+  "objection": "A WhatsApp poll is free and does the job",
+  "habit": "you check scores on your phone during the commute"
+ },
+ {
+  "id": "P015",
+  "name": "Yusuf",
+  "age": 25,
+  "segment": "Mid-career professional organiser",
+  "income": 94000,
+  "behaviour": "Office sweepstake runner",
+  "behaviour_how": "Organises the office sweepstake or bracket for big tournaments, wants zero admin.",
+  "objection": "We only bother during big tournaments",
+  "habit": "your office has a sweepstake every major tournament"
+ },
+ {
+  "id": "P016",
+  "name": "Theo",
+  "age": 44,
+  "segment": "Student or early-career organiser",
+  "income": 17000,
+  "behaviour": "WhatsApp scorekeeper",
+  "behaviour_how": "Runs predictions in the group chat with polls and a spreadsheet, updates the table by hand every week.",
+  "objection": "My mates won't sign up for another app",
+  "habit": "you check scores on your phone during the commute"
+ },
+ {
+  "id": "P017",
+  "name": "Alma",
+  "age": 38,
+  "segment": "Student or early-career organiser",
+  "income": 24000,
+  "behaviour": "WhatsApp scorekeeper",
+  "behaviour_how": "Runs predictions in the group chat with polls and a spreadsheet, updates the table by hand every week.",
+  "objection": "My mates won't sign up for another app",
+  "habit": "your friends are spread across two countries since uni"
+ },
+ {
+  "id": "P018",
+  "name": "Freya",
+  "age": 31,
+  "segment": "Mid-career professional organiser",
+  "income": 109000,
+  "behaviour": "Office sweepstake runner",
+  "behaviour_how": "Organises the office sweepstake or bracket for big tournaments, wants zero admin.",
+  "objection": "A WhatsApp poll is free and does the job",
+  "habit": "you spend Sunday afternoons watching matches with the same four friends"
+ },
+ {
+  "id": "P019",
+  "name": "Harper",
+  "age": 30,
+  "segment": "Student or early-career organiser",
+  "income": 29000,
+  "behaviour": "Already pays for a tool",
+  "behaviour_how": "Has paid for a pool/bracket manager or a premium app for the group before.",
+  "objection": "Why pay if the free version already works?",
+  "habit": "you're already juggling three sports apps"
+ },
+ {
+  "id": "P020",
+  "name": "Emma",
+  "age": 29,
+  "segment": "Mid-career professional organiser",
+  "income": 80000,
+  "behaviour": "WhatsApp scorekeeper",
+  "behaviour_how": "Runs predictions in the group chat with polls and a spreadsheet, updates the table by hand every week.",
+  "objection": "Sounds like a betting app, my group isn't into that",
+  "habit": "you spend Sunday afternoons watching matches with the same four friends"
+ }
+]

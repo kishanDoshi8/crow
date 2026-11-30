@@ -1,0 +1,13 @@
+{
+  "id": "P006",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "price",
+  "reason": "I'd happily use the free version with my four mates, but paying $5 a month on $25k a year so the rest of the group gets stuff for free isn't happening. I already run the FPL league with a spreadsheet and WhatsApp, so I don't really need auto-added questions.",
+  "objection": "I'm the one paying and nobody else is. The free version already does what I need for Premier League, so Plus feels like a nice-to-have I'd be funding for my friends.",
+  "would_change_my_mind": "If it covered the big tournaments I really care about, like the World Cup, in the free tier, or if there was a one-off cheap pass for a single tournament instead of a subscription.",
+  "price_too_cheap": 0.5,
+  "price_cheap": 1.5,
+  "price_expensive": 3,
+  "price_too_expensive": 5
+}

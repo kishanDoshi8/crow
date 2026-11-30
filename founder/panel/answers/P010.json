@@ -1,0 +1,13 @@
+{
+  "id": "P010",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "habit",
+  "reason": "I only organise stuff when the World Cup or IPL comes round, and then the chat loses interest after a few weeks. The free version already does what I'd need, and I'm not paying monthly for something that'll be dead by the end of the tournament.",
+  "objection": "My mates won't sign up for another app. If I can't get the whole chat to join, there's no point paying to make it fancier, and I'd only be using it for one tournament.",
+  "would_change_my_mind": "A one-off tournament pass for the World Cup or IPL season, around $5 or less, with no subscription, and proof my group can join straight from a link in the chat without making accounts.",
+  "price_too_cheap": 1,
+  "price_cheap": 2.5,
+  "price_expensive": 5,
+  "price_too_expensive": 8
+}
