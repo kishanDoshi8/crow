@@ -84,3 +84,21 @@ Effort and likelihood move most, and they're what the panel complained about. Th
 ## 5. Re-test
 
 Pitch v2 (`pitch.md`, v1 kept as `pitch-v1.md`) on the same 20 cards, seed 7. Results below.
+
+### Result: 4 of 20 would set up a room (20%)
+
+Same 20 host cards (seed 7). v1 asked "would you pay $4.99/month?" (0/20). v2 asks "would you set up a free room this month?". These are different questions, so this isn't a clean before/after; there's no baseline for the free product as it is today.
+
+- **Who says yes:** hosts already doing the chore by hand. WhatsApp scorekeepers 2/5, office sweepstake runners 1/3, people who've paid for a tool 1/2. Every yes gave the same reason: **"it scores itself and friends join from a link without signing up."**
+- **Who still says no:** FPL commissioners (0/4) and tournament-only organisers (0/4).
+  - **Habit (12):** "Even free, I'd be the one chasing everyone onto another app."
+  - **Timing (3):** "I only run something for the World Cup or Euros."
+- **What would flip a no:**
+  - Seeing a group like theirs still playing after a few weeks, or a friend already running it (social proof, which only real rooms can give).
+  - Picks and standings living inside WhatsApp.
+  - A tournament mode for the big events.
+- **Wording flag:** two hosts read "Both teams to score?" as betting language. Worth a look against VOICE.md.
+
+**What it means:** the offer works on hosts who already feel the weekly chore. It doesn't convert people who are happy with FPL or only play at tournaments, and no feature fixes that; proof from real rooms does. Aim phase 0 at **WhatsApp scorekeepers and office organisers who run Premier League or Champions League picks by hand.** Build C (pick before sign-in) and A (auto-add) first: every yes depended on them.
+
+Simulated hosts lean agreeable; treat 20% as an upper bound and confirm with real ones.
