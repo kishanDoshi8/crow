@@ -36,6 +36,7 @@ export default function RoomSettingsPage() {
 		resultReminderHours: String(room.result_reminder_hours ?? 3),
 	});
 	const [listed, setListed] = useState(room.listed ?? false);
+	const [allowGuests, setAllowGuests] = useState(room.allow_guests ?? true);
 	const [joinPolicy, setJoinPolicy] = useState<JoinPolicy>(room.join_policy ?? "open");
 	const memberCount = room.members.length;
 
@@ -67,6 +68,7 @@ export default function RoomSettingsPage() {
 				resultReminderHours: Number(form.resultReminderHours),
 				listed,
 				joinPolicy,
+				...(allowGuests === (room.allow_guests ?? true) ? {} : { allowGuests }),
 			},
 			{
 				onSuccess: () => {
@@ -166,6 +168,25 @@ export default function RoomSettingsPage() {
 							id='room-listed'
 							checked={listed}
 							onCheckedChange={setListed}
+							disabled={isPending}
+						/>
+					</label>
+					<label
+						htmlFor='room-guests'
+						className='flex cursor-pointer items-start gap-3 rounded-xl border bg-card p-3.5'
+					>
+						<span className='flex-1'>
+							<span className='block font-medium'>Let guests play</span>
+							<span className='mt-0.5 block text-xs text-muted-foreground'>
+								People can join with just a name and save an account later. Guests
+								can fill up to half the places, and can't host. Turning this off
+								keeps the guests already here.
+							</span>
+						</span>
+						<Switch
+							id='room-guests'
+							checked={allowGuests}
+							onCheckedChange={setAllowGuests}
 							disabled={isPending}
 						/>
 					</label>

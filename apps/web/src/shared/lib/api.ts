@@ -659,6 +659,15 @@ export type ExploreRoom = {
 }
 
 // Public rooms, busiest first, optionally matching a search.
+// Owner only: whether guests (no account) can join.
+export async function setRoomAllowGuests(roomId: string, allow: boolean) {
+  const { data, error } = await supabase.rpc('set_room_allow_guests', {
+    p_room_id: roomId,
+    p_allow: allow,
+  })
+  return assertOk(data, error)
+}
+
 export async function getExploreRooms(search: string, offset = 0): Promise<ExploreRoom[]> {
   const { data, error } = await supabase.rpc('get_explore_rooms', {
     p_search: search || undefined,
@@ -704,6 +713,8 @@ export type PublicRoom = {
     join_policy: JoinPolicy
     member_count: number
     member_limit: number
+    // Someone can start playing here as a guest, without an account.
+    guests_welcome: boolean
   }
   series: { title: string; status: 'active' | 'completed' } | null
   questions: PublicRoomQuestion[]

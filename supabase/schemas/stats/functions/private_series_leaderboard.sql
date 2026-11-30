@@ -52,6 +52,7 @@ begin
     select
       rm.player_id,
       p.username,
+      p.is_guest,
       coalesce(s.net_profit, 0) as total_won_in_room,
       -- Series that closed before wallets existed fall back to stack + profit.
       coalesce(w.balance, v_series.starting_stack + coalesce(s.net_profit, 0)::int) as balance,
@@ -119,6 +120,7 @@ begin
     select
       r.player_id,
       r.username,
+      r.is_guest,
       r.total_won_in_room,
       r.balance,
       r.available,

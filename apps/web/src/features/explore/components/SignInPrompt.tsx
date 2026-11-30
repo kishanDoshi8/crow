@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { GoogleButton } from "@/features/auth";
+import { GoogleButton, GuestButton } from "@/features/auth";
 import {
 	Button,
 	Drawer,
@@ -19,13 +19,32 @@ export type SignInReason = {
 	description: string;
 	// A path in the app, e.g. the room or the question they tapped.
 	redirectTo: string;
+	// Offer to play as a guest, without an account (the room welcomes guests).
+	guest?: boolean;
 };
 
-// Google first, then email, then a way to make an account.
-export function SignInOptions({ className }: Readonly<{ className?: string }>) {
+// Playing as a guest first where it's offered, then Google, then email,
+// then a way to make an account.
+export function SignInOptions({
+	className,
+	guest = false,
+}: Readonly<{ className?: string; guest?: boolean }>) {
 	const [error, setError] = useState<string | null>(null);
 	return (
 		<div className={cn("flex flex-col gap-3", className)}>
+			{guest ? (
+				<>
+					<GuestButton onError={setError} />
+					<p className='-mt-1 text-center text-xs text-muted-foreground'>
+						No account needed. Save one later to keep your picks.
+					</p>
+					<div className='flex items-center gap-3 text-xs text-muted-foreground'>
+						<span className='h-px flex-1 bg-border' />
+						or sign in
+						<span className='h-px flex-1 bg-border' />
+					</div>
+				</>
+			) : null}
 			<GoogleButton onError={setError} />
 			<Button asChild variant='outline' size='lg' className='w-full'>
 				<Link to='/login'>Sign in with email</Link>
@@ -67,7 +86,7 @@ export function SignInPrompt({
 					<DrawerTitle>{shown?.title}</DrawerTitle>
 					<DrawerDescription>{shown?.description}</DrawerDescription>
 				</DrawerHeader>
-				<SignInOptions className='px-4 pb-6' />
+				<SignInOptions className='px-4 pb-6' guest={shown?.guest} />
 			</DrawerContent>
 		</Drawer>
 	);

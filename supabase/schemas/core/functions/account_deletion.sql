@@ -126,6 +126,8 @@ begin
       from public.room_members rm
       where rm.room_id = v_membership.room_id
         and rm.player_id <> p_player_id
+        -- Guests can't own a room; with only guests left, it closes.
+        and not private.player_is_guest(rm.player_id)
       order by
         case rm.role when 'organizer' then 0 when 'resolver' then 1 else 2 end,
         rm.joined_at

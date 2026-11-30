@@ -67,7 +67,15 @@ begin
       'description', v_room.description,
       'join_policy', v_room.join_policy,
       'member_limit', v_room.member_limit,
-      'member_count', (select count(*)::int from public.room_members rm where rm.room_id = v_room.id)
+      'member_count', (select count(*)::int from public.room_members rm where rm.room_id = v_room.id),
+      -- Whether someone can start playing here as a guest, without an account.
+      'guests_welcome', v_room.allow_guests and (
+        select count(*) filter (where p.is_guest) < ceil(v_room.member_limit / 2.0)
+          and count(*) < v_room.member_limit
+        from public.room_members rm
+        join public.players p on p.id = rm.player_id
+        where rm.room_id = v_room.id
+      )
     ),
     'series', case when v_series.id is null then null else json_build_object(
       'title', v_series.title,

@@ -139,6 +139,11 @@ export function LeaderboardRow({
 			isSelf={entry.player_id === currentPlayerId}
 			chips={
 				<>
+					{entry.is_guest ? (
+						<span className='shrink-0 rounded-full bg-secondary px-1.5 text-[11px] font-semibold leading-[18px] text-muted-foreground'>
+							Guest
+						</span>
+					) : null}
 					{/* Only when the place changed since Monday. */}
 					<RankChange pill change={entry.rank_change} isNew={entry.rank_is_new} />
 					{entry.current_streak >= 3 ? (

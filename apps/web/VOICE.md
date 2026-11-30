@@ -89,6 +89,7 @@ When a UI term changes, update this table.
 | Ranking | **standings** | leaderboard, table, ranking | `leaderboard` feature/route, `series_standing_snapshots` |
 | #1 at series end | **champion** · title | winner | `series_results` |
 | Group | **room** | league, group, pool | `rooms` |
+| A player without an account | **guest** · actions: **Play as a guest · Save your account** · room setting: **Let guests play** · standings chip: **Guest**. Guests are always Players (never Owner, Host or Ref), so copy never offers them hosting or inviting | anonymous, temporary account, visitor, unregistered; "sign up" or "create account" for a guest saving theirs | `auth.users.is_anonymous`, `players.is_guest`, `rooms.allow_guests`, `guests_welcome` |
 | Room roles | **Owner · Host · Ref · Player** | organizer, resolver, member, staff, admin | `room_members.role` = owner/organizer/resolver/member |
 | Hosts + refs together | **hosts** ("Hosts only") | staff | `can.organize`, `is_organizer` |
 | Organizer inbox | **Needs you** | queue, to-do | `NeedsYouCard`, `ManagePage` |

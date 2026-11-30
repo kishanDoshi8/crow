@@ -19,7 +19,7 @@ import {
 	TabsList,
 	TabsTrigger,
 } from "@/shared/ui";
-import { savePostAuthRedirect } from "@/shared/lib/postAuthRedirect";
+import { peekPostAuthRedirect, savePostAuthRedirect } from "@/shared/lib/postAuthRedirect";
 import { isRoomNotFound, usePublicRoom } from "@/features/explore/hooks/publicRoom";
 import { PublicHeader } from "@/features/explore/components/PublicHeader";
 import { PublicQuestionCard } from "@/features/explore/components/PublicQuestionCard";
@@ -55,9 +55,10 @@ export default function PublicRoomPage() {
 		);
 	}
 
-	// Signed in: the join page lets them in, or straight through if they're a member.
+	// Signed in (or just started as a guest): on to where they were heading,
+	// else the join page, which lets them in or straight through.
 	if (user) {
-		return <Navigate to={`/rooms/${code}/join?ref=explore`} replace />;
+		return <Navigate to={peekPostAuthRedirect() ?? `/rooms/${code}/join?ref=explore`} replace />;
 	}
 
 	if (error && isRoomNotFound(error)) {
@@ -99,22 +100,36 @@ function PublicRoomView({
 	const { room, series, questions } = data;
 	const isFull = room.member_count >= room.member_limit;
 	const asksFirst = room.join_policy === "request";
+	const guest = room.guests_welcome;
+	const pickLabel = guest ? (asksFirst ? "Ask to join" : "Call it") : "Sign in to pick";
 
 	const join = () =>
 		onSignIn({
-			title: asksFirst ? "Sign in to ask to join" : "Sign in to join this room",
-			description: asksFirst
-				? "The hosts of this room let each new player in. Sign in and ask them."
-				: "Sign in and you can join straight away.",
+			title: guest
+				? asksFirst ? "Ask to join" : "Join this room"
+				: asksFirst ? "Sign in to ask to join" : "Sign in to join this room",
+			description: guest
+				? asksFirst
+					? "Play as a guest with just a name, or sign in. The hosts let each new player in."
+					: "Play as a guest with just a name, or sign in."
+				: asksFirst
+					? "The hosts of this room let each new player in. Sign in and ask them."
+					: "Sign in and you can join straight away.",
 			redirectTo: `/rooms/${room.code}/join?ref=explore`,
+			guest,
 		});
 	const pick = (question: PublicRoomQuestion) =>
 		onSignIn({
-			title: "Sign in to pick",
-			description: asksFirst
-				? "Picks are for players in this room. Sign in and ask to join, and the hosts will let you in."
-				: "Picks are for players in this room. Sign in and join, and this one's yours to call.",
+			title: guest ? (asksFirst ? "Ask to join" : "Call it") : "Sign in to pick",
+			description: guest
+				? asksFirst
+					? "Play as a guest with just a name or sign in, then ask to join. The hosts let each new player in."
+					: "Play as a guest with just a name, or sign in. Then this one's yours to call."
+				: asksFirst
+					? "Picks are for players in this room. Sign in and ask to join, and the hosts will let you in."
+					: "Picks are for players in this room. Sign in and join, and this one's yours to call.",
 			redirectTo: `/rooms/${room.code}/predictions/${question.id}`,
+			guest,
 		});
 	const player = (username: string) =>
 		onSignIn({
@@ -157,7 +172,13 @@ function PublicRoomView({
 					<p className='text-sm text-muted-foreground'>This room is full.</p>
 				) : (
 					<Button variant='linear' size='lg' className='w-full' onClick={join}>
-						{asksFirst ? "Sign in to ask to join" : "Sign in to join this room"}
+						{guest
+							? asksFirst
+								? "Ask to join"
+								: "Join this room"
+							: asksFirst
+								? "Sign in to ask to join"
+								: "Sign in to join this room"}
 					</Button>
 				)}
 			</section>
@@ -173,9 +194,9 @@ function PublicRoomView({
 							Nothing to call yet. The hosts are cooking something up.
 						</p>
 					) : null}
-					<QuestionGroup title='Open' questions={open} canJoin={!isFull} onPick={pick} />
-					<QuestionGroup title='Locked' questions={locked} canJoin={!isFull} onPick={pick} />
-					<QuestionGroup title='Recently finished' questions={results} canJoin={!isFull} onPick={pick} />
+					<QuestionGroup title='Open' questions={open} canJoin={!isFull} pickLabel={pickLabel} onPick={pick} />
+					<QuestionGroup title='Locked' questions={locked} canJoin={!isFull} pickLabel={pickLabel} onPick={pick} />
+					<QuestionGroup title='Recently finished' questions={results} canJoin={!isFull} pickLabel={pickLabel} onPick={pick} />
 				</TabsContent>
 				<TabsContent value='standings'>
 					<PublicStandings data={data} onPlayer={player} />
@@ -189,11 +210,13 @@ function QuestionGroup({
 	title,
 	questions,
 	canJoin,
+	pickLabel,
 	onPick,
 }: Readonly<{
 	title: string;
 	questions: PublicRoomQuestion[];
 	canJoin: boolean;
+	pickLabel: string;
 	onPick: (question: PublicRoomQuestion) => void;
 }>) {
 	if (questions.length === 0) return null;
@@ -208,7 +231,12 @@ function QuestionGroup({
 			<ul className='flex flex-col gap-3'>
 				{questions.map((question) => (
 					<li key={question.id}>
-						<PublicQuestionCard question={question} canJoin={canJoin} onPick={() => onPick(question)} />
+						<PublicQuestionCard
+							question={question}
+							canJoin={canJoin}
+							pickLabel={pickLabel}
+							onPick={() => onPick(question)}
+						/>
 					</li>
 				))}
 			</ul>

@@ -21,7 +21,7 @@ function CreatePlayer() {
 	const { data: player, isPending: isPlayerLoading } = usePlayer();
 	const { mutate: createPlayer, isPending: isCreatingPlayer } =
 		useCreatePlayer();
-	const { user } = useAuth();
+	const { user, isGuest } = useAuth();
 	const navigate = useNavigate();
 	const location = useLocation();
 	const from =
@@ -52,7 +52,7 @@ function CreatePlayer() {
 
 		createPlayer(trimmed, {
 			onSuccess: (data) => {
-				track("account_created");
+				track(isGuest ? "guest_created" : "account_created");
 				toast.success(`Welcome to the flock, ${data.username}.`, {
 					position: "top-center",
 				});

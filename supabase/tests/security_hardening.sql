@@ -203,7 +203,7 @@ select is(
     'leave_room', 'log_app_event', 'mark_how_to_play_seen', 'mark_ratings_tip_seen', 'mark_results_seen', 'mark_room_activities_seen',
     'mark_series_suggestion_played', 'pick_up_next', 'place_bet', 'post_prediction_phrase', 'publish_prediction_now', 'record_share',
     'register_player', 'remove_room_member', 'remove_series_suggestion', 'request_account_deletion', 'reset_room_preferences',
-    'resolve_prediction_v2', 'resolve_predictions', 'respond_to_room_invite', 'set_last_visited_room', 'set_member_role', 'set_prediction_details', 'set_prediction_reaction', 'set_room_competition', 'set_theme', 'start_series_from_idea',
+    'resolve_prediction_v2', 'resolve_predictions', 'respond_to_room_invite', 'set_last_visited_room', 'set_member_role', 'set_prediction_details', 'set_prediction_reaction', 'set_room_allow_guests', 'set_room_competition', 'set_theme', 'start_series_from_idea',
     'suggest_series', 'toggle_series_suggestion_vote', 'transfer_ownership', 'update_global_preferences', 'update_prediction',
     'update_room', 'update_room_preferences', 'update_series', 'upsert_user_push_subscription'
   ],

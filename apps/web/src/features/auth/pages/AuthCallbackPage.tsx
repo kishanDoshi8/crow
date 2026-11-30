@@ -4,6 +4,8 @@ import { supabase } from "@/shared/lib/supabase";
 import { takePostAuthRedirect } from "@/shared/lib/postAuthRedirect";
 import { Button, Loading } from "@/shared/ui";
 import { Brand } from "@/features/home";
+import { useAuth } from "@/features/auth/context/AuthContext";
+import { confirmLeavingGuest } from "@/features/auth/lib/guest";
 
 // Google (and "Connect Google") return here. supabase-js reads the session from
 // the URL on load; this page waits for it, then continues to the saved destination.
@@ -18,8 +20,17 @@ function readOAuthError() {
 	);
 }
 
+// A guest saving with Google, when that Google account already has a Crow
+// account of its own. The two can't be merged yet.
+function isIdentityTaken(error: string) {
+	return /identity_already_exists|already linked|already exists|already registered/i.test(
+		error.replace(/\+/g, " "),
+	);
+}
+
 export function AuthCallbackPage() {
 	const navigate = useNavigate();
+	const { isGuest, signOut, signInWithGoogle } = useAuth();
 	const [error, setError] = useState<string | null>(() => readOAuthError());
 
 	useEffect(() => {
@@ -44,6 +55,37 @@ export function AuthCallbackPage() {
 		return (
 			<div className='flex items-center justify-center h-dvh'>
 				<Loading className='size-10 text-primary' />
+			</div>
+		);
+	}
+
+	if (isGuest && isIdentityTaken(error)) {
+		const switchAccount = async () => {
+			if (!confirmLeavingGuest("switch")) return;
+			try {
+				await signOut();
+				await signInWithGoogle();
+			} catch {
+				setError("Couldn't switch accounts. Try again.");
+			}
+		};
+		return (
+			<div className='p-8 mt-4 flex flex-col items-center gap-8'>
+				<Brand />
+				<div className='flex flex-col gap-4 border-2 p-8 w-full max-w-sm'>
+					<h2 className='text-xl font-bold'>That Google account is already on Crow</h2>
+					<p className='text-sm text-muted-foreground'>
+						It already has its own Crow account. Keep playing as a guest and save
+						with another Google account or an email, or switch to that account.
+						Switching leaves your guest picks behind.
+					</p>
+					<Button variant='linear' onClick={() => navigate(takePostAuthRedirect(), { replace: true })}>
+						Keep playing as a guest
+					</Button>
+					<Button variant='outline' onClick={() => void switchAccount()}>
+						Switch to that account
+					</Button>
+				</div>
 			</div>
 		);
 	}

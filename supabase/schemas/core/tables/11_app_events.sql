@@ -1,6 +1,7 @@
 -- First-party product events that leave no other trace in the database:
 -- landing page visits and button taps, the launch video's sound being turned
--- on, account creation. (landing_demo_pick is the old example question, kept
+-- on, account creation, a guest starting to play and a guest saving their
+-- account. (landing_demo_pick is the old example question, kept
 -- for its history.)
 -- Everything else (rooms, picks, results) is measured from its own tables
 -- by the views in the analytics schema. Written only through
@@ -12,7 +13,7 @@ create table if not exists public.app_events (
   id bigint generated always as identity primary key,
   name text not null check (name in (
     'landing_view', 'landing_start_room', 'landing_join', 'landing_demo_pick',
-    'landing_video_sound', 'account_created'
+    'landing_video_sound', 'account_created', 'guest_created', 'guest_saved'
   )),
   visitor_id uuid not null,
   player_id uuid references public.players(id) on delete set null,

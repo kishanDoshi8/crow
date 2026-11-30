@@ -2,17 +2,21 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import { isAuthRetryableFetchError, type Session, type User } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { removePushSubscription } from "@/shared/lib/pushNotifications";
 import { readSavedSession, supabase } from "@/shared/lib/supabase";
 import { isOnline } from "@/shared/lib/offline";
 import { setErrorReportingUser } from "@/shared/lib/errorReporting";
 import { claimQueryCache, startQueryPersistence } from "@/shared/lib/queryPersistence";
 import { applyTheme, DEFAULT_THEME } from "@/shared/lib/theme";
+import { track } from "@/shared/lib/analytics";
+import { playerQueryKey } from "@/shared/constants/queryKeys";
 
 interface AuthContextValue {
   user: User | null;
@@ -24,6 +28,12 @@ interface AuthContextValue {
   signInWithGoogle: () => Promise<void>;
   linkGoogle: () => Promise<void>;
   hasGoogleIdentity: boolean;
+  // Playing without an account (a Supabase anonymous sign-in).
+  isGuest: boolean;
+  playAsGuest: () => Promise<void>;
+  // Saves a guest's account with an email: Supabase emails a link, which
+  // opens the page to set a password. Google saves it with linkGoogle.
+  saveWithEmail: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
   sendPasswordResetEmail: (email: string) => Promise<void>;
 }
@@ -104,6 +114,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => subscription.unsubscribe();
   }, [queryClient]);
 
+  // A guest who saves their account keeps the same user; only the flag
+  // changes. Count it, and reload the player so they stop showing as a guest.
+  const wasGuest = useRef<{ id: string; anonymous: boolean } | null>(null);
+  useEffect(() => {
+    if (!user) return;
+    const anonymous = user.is_anonymous ?? false;
+    const before = wasGuest.current;
+    if (before && before.id === user.id && before.anonymous && !anonymous) {
+      track("guest_saved");
+      toast.success("Account saved. Your picks are safe.", { position: "top-center" });
+      void queryClient.invalidateQueries({ queryKey: playerQueryKey });
+    }
+    wasGuest.current = { id: user.id, anonymous };
+  }, [user, queryClient]);
+
   // Error reports carry the auth id (never the email) of who hit them.
   useEffect(() => {
     setErrorReportingUser(user?.id ?? null);
@@ -149,6 +174,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error;
   };
 
+  // A guest picks a name next (/create-player), then carries on to wherever
+  // they were heading (see postAuthRedirect).
+  const playAsGuest = async () => {
+    const { error } = await supabase.auth.signInAnonymously();
+    if (error) throw error;
+  };
+
+  const saveWithEmail = async (email: string) => {
+    const { error } = await supabase.auth.updateUser(
+      { email },
+      { emailRedirectTo: `${window.location.origin}/reset-password` },
+    );
+    if (error) throw error;
+  };
+
+  const isGuest = user?.is_anonymous ?? false;
+
   const hasGoogleIdentity =
     user?.identities?.some((identity) => identity.provider === "google") ?? false;
 
@@ -180,6 +222,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signInWithGoogle,
         linkGoogle,
         hasGoogleIdentity,
+        isGuest,
+        playAsGuest,
+        saveWithEmail,
         signOut,
         sendPasswordResetEmail,
       }}

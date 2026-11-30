@@ -40,8 +40,9 @@ begin
     raise exception 'Username is already taken' using errcode = 'P0003';
   end if;
 
-  insert into public.players (username, user_id, player_token)
-  values (trim(p_username), v_uid, private.generate_token())
+  -- A guest (anonymous sign-in) is marked, so rooms can tell and limit them.
+  insert into public.players (username, user_id, player_token, is_guest)
+  values (trim(p_username), v_uid, private.generate_token(), private.is_guest())
   returning * into v_player;
 
   return json_build_object(

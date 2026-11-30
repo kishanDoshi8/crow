@@ -11,8 +11,15 @@ import { cn } from "@/shared/lib/utils";
 export function PublicQuestionCard({
 	question,
 	canJoin,
+	pickLabel,
 	onPick,
-}: Readonly<{ question: PublicRoomQuestion; canJoin: boolean; onPick: () => void }>) {
+}: Readonly<{
+	question: PublicRoomQuestion;
+	canJoin: boolean;
+	// "Call it" where guests can play, else "Sign in to pick".
+	pickLabel: string;
+	onPick: () => void;
+}>) {
 	const options = [...question.options]
 		.sort((a, b) => a.display_order - b.display_order)
 		.map((option, index) => ({
@@ -69,7 +76,7 @@ export function PublicQuestionCard({
 
 			{isOpen && canJoin ? (
 				<Button variant='linear' className='w-full' onClick={onPick}>
-					Sign in to pick
+					{pickLabel}
 					<ChevronRightIcon className='size-4' aria-hidden='true' />
 				</Button>
 			) : null}

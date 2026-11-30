@@ -1,4 +1,5 @@
 import { InPlayPredictions, UserStats } from "@/features/predictions";
+import { SaveAccountCard } from "@/features/auth";
 import { NeedsYouCard } from "@/features/rooms/components/NeedsYouCard";
 import { SeriesHeroCard } from "@/features/rooms/components/SeriesHeroCard";
 import { SmallRoomInviteCard } from "@/features/rooms/components/SmallRoomInviteCard";
@@ -28,6 +29,8 @@ function RoomDashboard() {
 		return (
 			<div className='mx-auto grid w-full max-w-260 grid-cols-[minmax(0,1fr)_20rem] items-start gap-8 px-8 pt-4'>
 				<div className='flex min-w-0 flex-col gap-2'>
+					{/* Guests only: nothing renders for players with an account. */}
+					<SaveAccountCard className='mb-2' />
 					<SeriesHeroCard />
 					<RoomChecklist room={room} isHost={isHost} />
 					{askNow ? <div className='mt-2'>{upNext("prompt")}</div> : null}
@@ -50,6 +53,8 @@ function RoomDashboard() {
 	return (
 		<div className={`px-4`}>
 			<div className={`mt-2`}>
+				{/* Guests only: nothing renders for players with an account. */}
+				<SaveAccountCard className='mb-3' />
 				<SeriesHeroCard />
 				<RoomChecklist room={room} isHost={isHost} />
 				{askNow ? <div className='mt-3'>{upNext("prompt")}</div> : null}

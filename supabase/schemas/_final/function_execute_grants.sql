@@ -168,3 +168,6 @@ grant execute on function public.pick_up_next(uuid, uuid, text) to authenticated
 grant execute on function public.clear_up_next_pick(uuid) to authenticated;
 grant execute on function public.start_series_from_idea(uuid, text, boolean) to authenticated;
 grant execute on function public.admin_get_up_next_demand() to authenticated;
+
+-- Guests: the owner's "Allow guests" switch.
+grant execute on function public.set_room_allow_guests(uuid, boolean) to authenticated;

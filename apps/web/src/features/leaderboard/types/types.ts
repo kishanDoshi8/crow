@@ -1,6 +1,8 @@
 export type LeaderboardEntry = {
   player_id:          string
   username:           string
+  // Playing without an account.
+  is_guest?:          boolean
   total_won_in_room:  number
   // Series wallet. Standings rank by net_profit (won minus put on settled
   // picks), not balance, so top-ups don't count.

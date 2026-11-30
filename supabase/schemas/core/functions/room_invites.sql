@@ -79,6 +79,10 @@ begin
     raise exception 'Not authenticated' using errcode = 'P0004';
   end if;
 
+  if private.is_guest() then
+    raise exception 'Save your account to invite people' using errcode = 'P0016';
+  end if;
+
   if p_player_id is null
     or p_player_id = v_caller_id
     or not exists (select 1 from public.players where id = p_player_id)
@@ -102,6 +106,9 @@ begin
   ) then
     raise exception 'They are already in this room' using errcode = 'P0001';
   end if;
+
+  -- A guest can only be invited where they could join.
+  perform private.check_guest_can_join(p_room_id, p_player_id);
 
   if exists (
     select 1 from public.room_former_members f

@@ -18,17 +18,23 @@ function GoogleMark() {
 type Props = {
 	label?: string;
 	onError: (message: string) => void;
+	// "link" attaches Google to the signed-in account (a guest saving theirs).
+	mode?: "signIn" | "link";
 };
 
-export function GoogleButton({ label = "Continue with Google", onError }: Readonly<Props>) {
-	const { signInWithGoogle } = useAuth();
+export function GoogleButton({
+	label = "Continue with Google",
+	onError,
+	mode = "signIn",
+}: Readonly<Props>) {
+	const { signInWithGoogle, linkGoogle } = useAuth();
 	const [isRedirecting, setIsRedirecting] = useState(false);
 
 	const handleClick = async () => {
 		setIsRedirecting(true);
 		try {
 			// The browser leaves for Google here; the page doesn't come back on success.
-			await signInWithGoogle();
+			await (mode === "link" ? linkGoogle() : signInWithGoogle());
 		} catch (error) {
 			setIsRedirecting(false);
 			// The server's own message is for developers; players get ours.

@@ -14,7 +14,10 @@ create table if not exists public.rooms (
   join_policy text not null default 'open' check (join_policy in ('open', 'request')),
   -- Most members the room can have. A hard limit set by the operator in the
   -- database; no app call changes it.
-  member_limit integer not null default 50 check (member_limit >= 1)
+  member_limit integer not null default 50 check (member_limit >= 1),
+  -- Whether guests (players playing without an account) can join. They can
+  -- fill at most half the places (private.check_guest_can_join).
+  allow_guests boolean not null default true
 );
 
 -- Explore lists active public rooms.

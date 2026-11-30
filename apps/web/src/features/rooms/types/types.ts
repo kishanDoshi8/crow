@@ -43,6 +43,8 @@ export interface Room {
   result_reminder_hours?: number
   // Shown in Explore (public), or reached only by link or code (private).
   listed?:           boolean
+  // Guests (no account) can join.
+  allow_guests?:     boolean
   join_policy?:      JoinPolicy
   // The most members it can have (set by the operator, not in the app).
   member_limit?:     number

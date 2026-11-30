@@ -3,6 +3,7 @@ import {
 	getRoomManageQueue,
 	leaveRoom,
 	removeRoomMember,
+	setRoomAllowGuests,
 	setMemberRole,
 	transferOwnership,
 	updateRoom,
@@ -84,7 +85,12 @@ export const useLeaveRoom = (roomId: string) => {
 export const useUpdateRoom = (roomId: string) => {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: (settings: RoomSettings) => updateRoom(roomId, settings),
+		// Whether guests can join is its own call (set_room_allow_guests).
+		mutationFn: async ({ allowGuests, ...settings }: RoomSettings & { allowGuests?: boolean }) => {
+			const result = await updateRoom(roomId, settings);
+			if (allowGuests !== undefined) await setRoomAllowGuests(roomId, allowGuests);
+			return result;
+		},
 		onSuccess: () => refreshRoom(queryClient, roomId),
 	});
 };

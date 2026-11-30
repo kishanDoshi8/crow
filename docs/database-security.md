@@ -16,6 +16,16 @@ The browser talks to Postgres directly with the public anon key, so the database
 - `players` is readable column by column. `player_token`, `user_id` and `last_visited_room_id` are never granted.
 - Non-members see a room only through `get_room_by_code`, which returns just what the join screen needs, or, for a public room, through `get_public_room` (above).
 
+## Guests
+
+People can play without an account through Supabase anonymous sign-ins. A guest gets the `authenticated` role like everyone else, so every rule for guests lives in SQL (`supabase/schemas/core/functions/guests.sql`), tested in `supabase/tests/guest_play.sql`:
+
+- `private.is_guest()` says whether the caller is a guest. It reads `auth.users.is_anonymous`, not the JWT, so a guest who just saved their account isn't held back by a token that hasn't refreshed. `players.is_guest` marks a guest's player for checks about other people (set by `register_player`, cleared by `get_player` once the account is saved).
+- A guest is only ever a plain player in a room: a trigger on `room_members` refuses any other role (`P0016`). That alone stops guests creating rooms (the creator is the owner), being made host or ref, or being handed a room.
+- Every way into a room goes through `private.check_guest_can_join`: the room's `allow_guests` switch (owner only, on by default, `P0015`) and a cap of half the room's places for guests (`P0017`).
+- Guests can't invite people, and nobody can invite a guest to a room they couldn't join (`invite_to_room`). Account deletion never hands a room to a guest.
+- A new RPC that only players with an account should use calls `private.is_guest()` and raises `P0016`. Anything a guest does through a role they can't have (host, ref, owner) is already covered.
+
 ## Functions
 
 - Function access is an allowlist in `supabase/schemas/_final/function_execute_grants.sql`. Supabase grants new public functions to `anon` and `authenticated` by default, and Postgres grants them to `PUBLIC`, so a new migration that creates a function must also revoke it:
