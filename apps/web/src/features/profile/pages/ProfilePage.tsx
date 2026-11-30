@@ -298,7 +298,7 @@ function HeadToHeadCard({ playerId, username }: Readonly<{ playerId: string; use
 	if (data.questions === 0) {
 		return (
 			<p className='rounded-xl border border-dashed border-border/80 px-4 py-5 text-center text-sm text-muted-foreground'>
-				No questions you've both picked yet. Once you have, this is where it gets settled.
+				No questions you've both picked yet. Once you have, this is where you'll see who's ahead.
 			</p>
 		);
 	}

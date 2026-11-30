@@ -47,8 +47,8 @@ export function YourCall({
 	if (prediction.status === "locked") {
 		const gain = previewWinnings(bets, viewerId, myBet.option_id, myBet.amount);
 		return (
-			<section aria-label='Your call' className='rounded-2xl bg-secondary px-4 py-3.5'>
-				<p className='text-xs text-muted-foreground'>Your call</p>
+			<section aria-label='Your pick' className='rounded-2xl bg-secondary px-4 py-3.5'>
+				<p className='text-xs text-muted-foreground'>Your pick</p>
 				<p className='mt-1 flex items-baseline justify-between gap-3'>
 					<span className='min-w-0 truncate text-[17px] font-semibold'>{label(myBet.option_id)}</span>
 					<span className='shrink-0 font-semibold tabular-nums'>{formatPoints(myBet.amount)} pts</span>
@@ -68,8 +68,8 @@ export function YourCall({
 	}
 
 	return (
-		<section aria-label='Your call' className='rounded-2xl bg-secondary px-4 py-3.5'>
-			<p className='text-xs text-muted-foreground'>Your call</p>
+		<section aria-label='Your pick' className='rounded-2xl bg-secondary px-4 py-3.5'>
+			<p className='text-xs text-muted-foreground'>Your pick</p>
 			<p className='mt-1 flex items-baseline justify-between gap-3'>
 				<span className='text-[17px] font-semibold'>Points back</span>
 				<span className='shrink-0 font-semibold tabular-nums'>{formatPoints(myBet.amount)} pts back</span>

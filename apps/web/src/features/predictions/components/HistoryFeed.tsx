@@ -144,7 +144,7 @@ function HistoryFeed() {
 						className='min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm'
 					/>
 				</label>
-				<div role='group' aria-label='Filter by your outcome' className='flex gap-1.5 overflow-x-auto'>
+				<div role='group' aria-label='Filter by your result' className='flex gap-1.5 overflow-x-auto'>
 					{FILTERS.map((item) => {
 						const isOn = filter === item.value;
 						return (

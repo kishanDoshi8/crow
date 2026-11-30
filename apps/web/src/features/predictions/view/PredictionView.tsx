@@ -273,7 +273,7 @@ function LoadedPrediction({
 					) : myBet ? (
 						<>
 							{sayButton}
-							{/* The same filled panel as Your call. min-w-0 lets it shrink, so
+							{/* The same filled panel as Your pick. min-w-0 lets it shrink, so
 							    a long option name truncates instead of pushing "Change" off
 							    the screen. */}
 							<span className='flex min-w-0 flex-1 items-center gap-3 rounded-xl bg-secondary px-3 py-1.5 leading-tight'>
@@ -308,7 +308,7 @@ function LoadedPrediction({
 							<div className='min-w-0 flex-1 text-xs'>
 								<p className='flex-1 text-muted-foreground'>
 									{online
-										? "Tap an option to make your call"
+										? "Tap an option to pick"
 										: "You're offline · picks are paused"}
 								</p>
 								<p>
@@ -417,7 +417,7 @@ function LoadedPrediction({
 
 					<StepIn as='section' direction={direction} index={1}>
 						<h2 className='mb-2.5 flex items-baseline justify-between gap-3 text-sm font-semibold'>
-							{isOpen ? "Make your call" : isScheduled ? "Options" : "The split"}
+							{isOpen ? "Make your pick" : isScheduled ? "Options" : "The split"}
 							<span className='text-xs font-normal text-muted-foreground tabular-nums'>
 								{isScheduled
 									? null

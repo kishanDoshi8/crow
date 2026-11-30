@@ -104,7 +104,7 @@ export function LeaderboardPage() {
 					{subtitle}
 					{scope === "series" && currentSeries?.status === "active" ? (
 						<span className='ml-1 inline-flex align-middle'>
-							<InfoHint label='How ranking works'>
+							<InfoHint label='How standings work'>
 								<RankingRuleHint
 									requiredBets={leaderboard[0]?.required_bets ?? 0}
 								/>

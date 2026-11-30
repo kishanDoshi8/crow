@@ -612,7 +612,7 @@ function Outro({ t }: { t: number }) {
 				playcrow.app
 			</p>
 			<p className={cn('mt-3 text-muted-foreground', V ? 'text-[34px]' : 'text-[36px]')} style={rise(t, 18.5)}>
-				Free. No money. Just bragging rights.
+				Free. Points only. Just bragging rights.
 			</p>
 		</div>
 	);

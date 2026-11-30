@@ -118,7 +118,7 @@ export function RoomChecklist({ room, isHost }: Readonly<{ room: Room; isHost: b
 			case "series":
 				return {
 					label: "Start a series",
-					detail: "Its own points and table, like December Dominators.",
+					detail: "Its own points and standings, like December Dominators.",
 					action: { label: "Start", to: `/rooms/${room.code}/series/new` },
 				};
 			case "questions":

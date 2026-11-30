@@ -304,7 +304,7 @@ function ScheduledRow({
 				</ScheduledActionDialog>
 				<ScheduledActionDialog mode='publish' roomId={roomId} predictionId={item.id} title={item.title}>
 					<Button variant='outline' size='sm' className='ml-auto'>
-						Go live now
+						Open now
 					</Button>
 				</ScheduledActionDialog>
 			</div>

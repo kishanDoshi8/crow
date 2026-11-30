@@ -58,7 +58,7 @@ export default function PredictionNewSet() {
 									},
 								);
 							} else {
-								toast.success(`${predictions} live`, {
+								toast.success(`${predictions} posted`, {
 									description: "Players got one notification for the set.",
 									position: "top-center",
 								});

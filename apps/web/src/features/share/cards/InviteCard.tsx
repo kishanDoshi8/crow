@@ -94,7 +94,7 @@ export function InviteCard({
 					}}
 				>
 					<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16 }}>
-						<Pill tone='live'>● Live</Pill>
+						<Pill tone='live'>● Open</Pill>
 						<span style={{ fontSize: 24, color: app.muted, whiteSpace: "nowrap" }}>Locks {teaser.locks}</span>
 					</div>
 					<span
@@ -114,7 +114,7 @@ export function InviteCard({
 						<span style={{ fontSize: 24, color: app.muted }}>
 							{teaser.picks > 0
 								? `${plural(teaser.picks, "pick", "picks")} in · hidden until it locks`
-								: "No calls yet"}
+								: "No picks yet"}
 						</span>
 					</div>
 				</div>
