@@ -2,6 +2,7 @@ import { useRoomContext } from "@/shared/lib/roomContext";
 import { useAppNavigation } from "@/shared/lib/navigation";
 import { useRoomRole } from "@/features/rooms";
 import { useCreateSeries } from "@/features/series/hooks/series";
+import { useCurrentSeries } from "@/features/series/hooks/wallets";
 import { useMarkSuggestionPlayed } from "@/features/series/hooks/suggestions";
 import { useLocation } from "react-router-dom";
 import {
@@ -49,6 +50,7 @@ export default function SeriesCreatePage() {
 	const { room } = useRoomContext();
 	const { back } = useAppNavigation();
 	const { mutate: createSeries, isPending } = useCreateSeries(room.id);
+	const { setCurrentSeriesId } = useCurrentSeries(room.id);
 
 	// Opened from an "Up next" idea: start from its title, and take it off
 	// the board once the series exists.
@@ -134,6 +136,8 @@ export default function SeriesCreatePage() {
 			},
 			{
 				onSuccess: (series) => {
+					// They just made it, so the room view follows it.
+					setCurrentSeriesId(series.id);
 					if (fromIdea?.suggestionId) {
 						markPlayed({
 							suggestionId: fromIdea.suggestionId,

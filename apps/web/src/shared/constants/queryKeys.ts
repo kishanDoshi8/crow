@@ -157,6 +157,8 @@ export const localStorageKeys = {
     theme: "theme",
     // Suffixed with the room id: the series a player last looked at in that room.
     currentSeries: "currentSeries",
+    // Suffixed with the room id: series this player has already been told about.
+    knownSeries: "knownSeries",
   }
 }
 // Platform admin (/admin).
