@@ -1,0 +1,13 @@
+{
+  "id": "P008",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "timing",
+  "reason": "I only bother organising something when the World Cup or Euros is on, and it dies a few weeks in. Nothing's on this month, and my friends are split across two countries so getting them all to sign up to yet another app isn't happening.",
+  "objection": "Honestly it sounds like a betting app and my group isn't into that, and even if it's just points, I'd be asking everyone to make an account for a game that fizzles anyway.",
+  "would_change_my_mind": "If a big tournament was about to start and my friends could join with one tap and no sign-up, I'd try it for that tournament.",
+  "price_too_cheap": 0,
+  "price_cheap": 0,
+  "price_expensive": 2,
+  "price_too_expensive": 5
+}

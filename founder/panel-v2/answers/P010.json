@@ -1,0 +1,13 @@
+{
+  "id": "P010",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "timing",
+  "reason": "I only run a league when the World Cup or Euros is on, and it's a quiet month for me. My group chat already does the banter, so I wouldn't set up a new thing now.",
+  "objection": "My mates won't sign up for another app. Even if there's no sign-up to play, getting 12 people to tap a link and keep coming back is on me, and it'd fizzle in a couple of weeks like it always does.",
+  "would_change_my_mind": "A major tournament starting within the next few weeks, and the room working fully in a browser so my mates never have to install or log into anything.",
+  "price_too_cheap": 0,
+  "price_cheap": 0,
+  "price_expensive": 2,
+  "price_too_expensive": 5
+}

@@ -1,0 +1,7 @@
+# Crow (playcrow.app)
+
+- What it is: a free, private prediction game for friend groups. Someone asks a question ("Who wins the derby on Sunday?"), everyone makes a call before the deadline using play points (no real money), and Crow keeps score across a series/season with weekly standings, awards and share cards.
+- Who it is for: friend groups, office groups and family chats that already argue about sport (Premier League, Champions League, IPL, World Cup, ICC cricket) and currently run predictions on WhatsApp, spreadsheets or a generic sports-predictor app. The person who matters most is the room host/organiser who sets things up and keeps it going each week.
+- What it sells, at what price: nothing; free, no ads. Decided 30 Nov 2026: no paid tier for now, pricing parked until there is proof of fit (`pricing.md`). (Originally considered: a ~$4.99 host tier for automation, and premium event packs.)
+- Where and how: installable web app (PWA) at playcrow.app, mobile first, push notifications. Players join a room through an invite link/code from a friend. Growth today is word of mouth from the founder's own circle.
+- Budget and constraints: built and run by one developer (plus a second admin) as a side project. Running cost CAD 10.63/month (DigitalOcean droplet and domain); Supabase, football-data.org and CricketData.org on free tiers. Charging money would likely mean paid data plans, another reason pricing is parked. Brand rule: must never look or sound like gambling.

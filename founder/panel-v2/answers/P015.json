@@ -1,0 +1,13 @@
+{
+  "id": "P015",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "timing",
+  "reason": "We only bother with the office sweepstake during the big tournaments, and a normal month has none of that. Crow is built around weekly Premier League stuff, and I'm not running a league for people who only care when there's a World Cup on.",
+  "objection": "My office only plays for big tournaments. Getting colleagues to join a weekly game that runs all season isn't going to happen, and I'd end up chasing them to pick, which is exactly the admin I don't want.",
+  "would_change_my_mind": "A tournament mode that sets up a one-off bracket or sweepstake for a big event like the World Cup, with a draw and a shareable result, so I do nothing between tournaments.",
+  "price_too_cheap": 0,
+  "price_cheap": 0,
+  "price_expensive": 3,
+  "price_too_expensive": 8
+}

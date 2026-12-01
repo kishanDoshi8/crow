@@ -1,0 +1,13 @@
+{
+  "id": "P011",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "habit",
+  "reason": "My WhatsApp polls and spreadsheet already work and the lads are used to them. Moving four friends to a new app just to save me some Sunday admin isn't worth the hassle.",
+  "objection": "Everyone would have to sign up and open yet another app, when they already reply in the group chat without thinking. If two of them don't bother, the whole thing dies and I'm back to the spreadsheet.",
+  "would_change_my_mind": "If friends could make picks straight from a link in WhatsApp without signing up, and it showed the table and weekly winner automatically so I could drop the spreadsheet.",
+  "price_too_cheap": 0,
+  "price_cheap": 0,
+  "price_expensive": 3,
+  "price_too_expensive": 8
+}

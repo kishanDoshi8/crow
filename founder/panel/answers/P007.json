@@ -1,0 +1,13 @@
+{
+  "id": "P007",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "habit",
+  "reason": "My group already has a WhatsApp poll and a bracket tool I've paid for before, and that does the job. Getting everyone to sign up with Google or email for another app is a hassle I'd be the one chasing.",
+  "objection": "Every friend has to create an account before they can make a single pick, and half of them won't bother. A WhatsApp poll is free, needs no sign-up, and they're already in the chat.",
+  "would_change_my_mind": "Friends could join from the invite link and pick without signing up, or I saw it already working in a group like mine that stuck with it for a few weeks.",
+  "price_too_cheap": 0,
+  "price_cheap": 0,
+  "price_expensive": 3,
+  "price_too_expensive": 8
+}

@@ -1,0 +1,13 @@
+{
+  "id": "P003",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "need",
+  "reason": "I run the office sweepstake and the free version already covers what I do, which is Premier League and Champions League with results filled in. I'm not paying monthly to save a few minutes of typing questions.",
+  "objection": "It sounds like a betting app dressed up, and my office isn't into that. Even if it isn't, I'd have to convince 20 colleagues to sign up for something new, and paying a subscription for the privilege makes it worse. The free tier already does the job.",
+  "would_change_my_mind": "A one-off payment for a single tournament, such as a World Cup, instead of a monthly subscription, plus proof that my colleagues can join in one tap with no sign-up.",
+  "price_too_cheap": 1,
+  "price_cheap": 2,
+  "price_expensive": 5,
+  "price_too_expensive": 8
+}

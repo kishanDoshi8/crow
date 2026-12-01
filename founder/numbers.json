@@ -1,0 +1,60 @@
+{
+  "business": "Crow (free, no revenue): cost to run",
+  "unit": "active room-month",
+  "price": null,
+  "variable": [
+    {
+      "label": "Supabase usage per room (inside plan quota until ~thousands of players; estimate)",
+      "cost": 0.0
+    },
+    {
+      "label": "Web Push delivery (free, browser push services)",
+      "cost": 0.0
+    }
+  ],
+  "fixed_monthly": [
+    {
+      "label": "DigitalOcean Basic 1 GB droplet (founder's bill)",
+      "cost": 6.0
+    },
+    {
+      "label": "playcrow.app domain, Cloudflare at-cost (founder's bill, under $1/month)",
+      "cost": 0.9
+    },
+    {
+      "label": "Supabase Free plan",
+      "cost": 0
+    },
+    {
+      "label": "Sports data: football-data.org + CricketData.org free tiers",
+      "cost": 0
+    },
+    {
+      "label": "Sentry free plan",
+      "cost": 0
+    }
+  ],
+  "startup": [
+    {
+      "label": "Already spent (sunk): build, domain",
+      "cost": 0
+    }
+  ],
+  "days_per_month": 30,
+  "plan_per_day": 1,
+  "ramp_per_day": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "note": "Founder's actual total: CAD 10.63/month (about USD 6.90). Crow is free with no revenue, so unit_economics.py (needs price > 0) cannot run; cfo.md is a cost view."
+}

@@ -1,0 +1,13 @@
+{
+  "id": "P020",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "need",
+  "reason": "The free version already does what my spreadsheet does, so I might try it with the group, but I can't see why I'd pay. Premier League and Champions League are all my four mates care about, and I can add those for free.",
+  "objection": "I'd be the only one paying so the others can play for free, and my group doesn't care about IPL or season awards. It also still sounds a bit like a betting app to them.",
+  "would_change_my_mind": "If the group had been using it for a few weeks, loved it, and the one thing I wanted (auto-added questions so I stop typing them in) was a small one-off cost, maybe $10 for the season.",
+  "price_too_cheap": 1,
+  "price_cheap": 2,
+  "price_expensive": 4,
+  "price_too_expensive": 7
+}

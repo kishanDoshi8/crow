@@ -1,0 +1,13 @@
+{
+  "id": "P016",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "need",
+  "reason": "I already run this in WhatsApp with polls and a spreadsheet and it costs me nothing but a bit of time. The free version would be all I'd ever try, and $5 a month on my income for something I do for fun isn't happening.",
+  "objection": "My mates won't sign up for another app. If even a few drop out I'm back to the WhatsApp poll anyway, and then I've paid for nothing.",
+  "would_change_my_mind": "If the whole group joined from one link with no sign-up and it did the weekly table on its own for free, I might think about a small one-off payment for the season, but not a monthly fee.",
+  "price_too_cheap": 0.5,
+  "price_cheap": 1.5,
+  "price_expensive": 3,
+  "price_too_expensive": 4.5
+}

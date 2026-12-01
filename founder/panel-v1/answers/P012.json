@@ -1,0 +1,13 @@
+{
+  "id": "P012",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "need",
+  "reason": "I only run something for the World Cup or Euros and the office sweepstake already does the job, so a monthly subscription for a thing I use for a few weeks and then drop makes no sense. The free version would be enough if I ever tried it.",
+  "objection": "I'd pay for it once a tournament and then forget about it. Paying monthly for something that fizzles out after six weeks feels daft, and honestly it still sounds like a betting app to my group.",
+  "would_change_my_mind": "A one-off tournament pass for a few dollars, or a free tier that covers the World Cup so I don't need to pay at all.",
+  "price_too_cheap": 0.99,
+  "price_cheap": 1.99,
+  "price_expensive": 4.99,
+  "price_too_expensive": 7.99
+}
