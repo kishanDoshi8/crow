@@ -6,7 +6,7 @@ import { SmallRoomInviteCard } from "@/features/rooms/components/SmallRoomInvite
 import { ResultsCard } from "@/features/rooms/components/ResultsCard";
 import { WeeklyRecapCard } from "@/features/rooms/components/WeeklyRecapCard";
 import { RoomChecklist } from "@/features/rooms/components/RoomChecklist";
-import { UpNextBallot, useCurrentSeries } from "@/features/series";
+import { NewSeriesBanner, UpNextBallot, useCurrentSeries } from "@/features/series";
 import { useRoomRole } from "@/features/rooms/hooks/useRoomRole";
 import { useRoomContext } from "@/shared/lib/roomContext";
 import { useIsDesktop } from "@/shared/lib/useMediaQuery";
@@ -31,6 +31,7 @@ function RoomDashboard() {
 				<div className='flex min-w-0 flex-col gap-2'>
 					{/* Guests only: nothing renders for players with an account. */}
 					<SaveAccountCard className='mb-2' />
+					<NewSeriesBanner roomId={room.id} className='mb-2' />
 					<SeriesHeroCard />
 					<RoomChecklist room={room} isHost={isHost} />
 					{askNow ? <div className='mt-2'>{upNext("prompt")}</div> : null}
@@ -55,6 +56,7 @@ function RoomDashboard() {
 			<div className={`mt-2`}>
 				{/* Guests only: nothing renders for players with an account. */}
 				<SaveAccountCard className='mb-3' />
+				<NewSeriesBanner roomId={room.id} className='mb-3' />
 				<SeriesHeroCard />
 				<RoomChecklist room={room} isHost={isHost} />
 				{askNow ? <div className='mt-3'>{upNext("prompt")}</div> : null}

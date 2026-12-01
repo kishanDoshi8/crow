@@ -23,6 +23,21 @@ export const useRoom = (roomCode?: string) => {
     });
 }
 
+// The join screen. The saved cache can bring back an old "request sent"
+// room, so it always checks on open, and while a request waits it keeps
+// checking, so an accepted player moves into the room without reloading.
+export const useJoinScreenRoom = (roomCode?: string) => {
+    return useQuery({
+        queryKey: roomKeys.byCode(roomCode ?? ""),
+        queryFn: () => spectateRoom(roomCode ?? ""),
+        enabled: !!roomCode,
+        refetchOnMount: "always",
+        refetchOnWindowFocus: "always",
+        refetchInterval: (query) =>
+            query.state.data?.has_pending_request ? 15_000 : 5 * 60 * 1000,
+    });
+}
+
 type CreateRoomParams = {
     roomName: string;
 }
@@ -73,12 +88,16 @@ export const useMarkRoomActivitiesSeen = (roomCode?: string, roomId?: string) =>
 
     return useMutation({
         mutationFn: () => markRoomActivitiesSeen(roomId ?? ""),
-        onSuccess: () => {
+        // Hide the dot straight away, then confirm with the server.
+        onMutate: () => {
             if (roomCode) {
-                // Hide the dot straight away, then confirm with the server.
                 queryClient.setQueryData<Room>(roomKeys.byCode(roomCode), (room) =>
                     room ? { ...room, has_unseen_activities: false } : room,
                 );
+            }
+        },
+        onSettled: () => {
+            if (roomCode) {
                 void queryClient.invalidateQueries({
                     queryKey: roomKeys.byCode(roomCode),
                 });
@@ -108,8 +127,24 @@ const refreshAfterJoinRequest = (queryClient: ReturnType<typeof useQueryClient>)
 export const useCancelJoinRequest = () => {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: ({ roomId }: { roomId: string }) => cancelJoinRequest(roomId),
-        onSuccess: () => refreshAfterJoinRequest(queryClient),
+        mutationFn: ({ roomId }: { roomId: string; roomCode?: string }) => cancelJoinRequest(roomId),
+        // The join screen offers Join again straight away; back if it fails.
+        onMutate: async ({ roomCode }) => {
+            if (!roomCode) return { previous: undefined };
+            const key = roomKeys.byCode(roomCode);
+            await queryClient.cancelQueries({ queryKey: key });
+            const previous = queryClient.getQueryData<Room>(key);
+            if (previous) {
+                queryClient.setQueryData<Room>(key, { ...previous, has_pending_request: false });
+            }
+            return { previous };
+        },
+        onError: (_error, { roomCode }, context) => {
+            if (roomCode && context?.previous) {
+                queryClient.setQueryData(roomKeys.byCode(roomCode), context.previous);
+            }
+        },
+        onSettled: () => refreshAfterJoinRequest(queryClient),
     });
 }
 

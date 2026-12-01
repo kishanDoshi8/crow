@@ -11,6 +11,8 @@ export interface RoomMember {
   player: {
     id: string
     username: string,
+    // No account yet: guests stay members (no ref, host or owner).
+    is_guest?: boolean,
   }
 }
 

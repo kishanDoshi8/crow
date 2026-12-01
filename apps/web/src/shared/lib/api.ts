@@ -398,7 +398,8 @@ export async function getRoomMembers(roomId: string): Promise<RoomMember[]> {
       total_won_in_room,
       player:players (
         id,
-        username
+        username,
+        is_guest
       )
     `)
     .eq("room_id", roomId)

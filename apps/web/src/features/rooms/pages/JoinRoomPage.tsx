@@ -1,5 +1,5 @@
 import { usePlayer } from "@/features/home";
-import { useCancelJoinRequest, useJoinRoom, useRoom } from "@/features/rooms/hooks/room";
+import { useCancelJoinRequest, useJoinRoom, useJoinScreenRoom } from "@/features/rooms/hooks/room";
 import { Badge, Button, Loading, Spinner } from "@/shared/ui";
 import { ChevronLeftIcon, Clock3Icon, UsersIcon } from "lucide-react";
 import { LogoTile } from "@/features/share";
@@ -14,7 +14,7 @@ export function JoinRoomPage() {
 	const { roomCode } = useParams<{ roomCode: string }>();
 	const location = useLocation();
 	const { data: player, isPending: isPlayerLoading } = usePlayer();
-	const { data: room, isPending: isRoomLoading, isError } = useRoom(roomCode);
+	const { data: room, isPending: isRoomLoading, isError } = useJoinScreenRoom(roomCode);
 	const { mutate: joinRoom, isPending: isJoining } = useJoinRoom();
 	const { mutate: cancelRequest, isPending: isCancelling } = useCancelJoinRequest();
 
@@ -111,7 +111,7 @@ export function JoinRoomPage() {
 
 	const handleCancelRequest = () => {
 		cancelRequest(
-			{ roomId: room.id },
+			{ roomId: room.id, roomCode: room.code },
 			{
 				onError: (error) => {
 					toast.error("Couldn't cancel the request.", {

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { CheckIcon, MinusIcon, PlusIcon } from "lucide-react";
 import { toast } from "sonner";
 import {
+	AnimatedNumber,
 	Button,
 	Drawer,
 	DrawerContent,
@@ -243,7 +244,7 @@ export function BetSheet({
 								)}
 							</DrawerDescription>
 							<p className='mt-1.5 text-4xl font-bold leading-none tracking-tight tabular-nums'>
-								{formatPoints(amount)}
+								<AnimatedNumber value={amount} format={formatPoints} />
 								<span className='ml-1.5 text-lg font-semibold text-muted-foreground'>pts</span>
 							</p>
 						</div>

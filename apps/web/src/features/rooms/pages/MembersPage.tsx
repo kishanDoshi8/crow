@@ -131,6 +131,7 @@ function MemberRow({
 					<span className='ml-1 text-muted-foreground'>(You)</span>
 				) : null}
 			</span>
+			{member.player.is_guest ? <GuestChip /> : null}
 			<RoleBadge role={member.role} />
 			{onClick ? (
 				<ChevronRightIcon className='size-4 shrink-0 text-muted-foreground' />
@@ -151,6 +152,14 @@ function MemberRow({
 		>
 			{content}
 		</button>
+	);
+}
+
+function GuestChip() {
+	return (
+		<span className='shrink-0 rounded-full bg-secondary px-1.5 text-[11px] font-semibold leading-[18px] text-muted-foreground'>
+			Guest
+		</span>
 	);
 }
 
@@ -181,6 +190,7 @@ function RoleDrawer({
 		useTransferOwnership(roomId);
 	const isPending = isSaving || isTransferring;
 	const name = member.player.username;
+	const isGuest = member.player.is_guest === true;
 
 	const handleSave = () => {
 		if (role === member.role || role === "owner") {
@@ -228,9 +238,14 @@ function RoleDrawer({
 			<DrawerContent className={DRAWER_CLASS}>
 				<DrawerHeader className='text-left'>
 					<DrawerTitle>{name}</DrawerTitle>
-					<DrawerDescription>Choose what {name} can do.</DrawerDescription>
+					<DrawerDescription>
+						{isGuest
+							? `${name} is playing as a guest. Guests can't be a ref, host or owner until they save their account.`
+							: `Choose what ${name} can do.`}
+					</DrawerDescription>
 				</DrawerHeader>
 				<div className='space-y-5 overflow-y-auto px-4'>
+					{isGuest ? null : (
 					<RadioGroup
 						value={role}
 						onValueChange={(value) => setRole(value as RoomRole)}
@@ -250,11 +265,13 @@ function RoleDrawer({
 							</FieldLabel>
 						))}
 					</RadioGroup>
+					)}
 
 					<section className='space-y-2'>
 						<p className='text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
 							Danger zone
 						</p>
+						{isGuest ? null : (
 						<div className='space-y-3 rounded-xl border border-destructive/40 bg-destructive/10 p-3'>
 							<p className='flex items-start gap-2 text-sm text-destructive'>
 								<ShieldAlertIcon className='mt-0.5 size-4 shrink-0' />
@@ -286,6 +303,7 @@ function RoleDrawer({
 								Transfer ownership
 							</Button>
 						</div>
+						)}
 						<RemoveMember
 							roomId={roomId}
 							member={member}
@@ -295,13 +313,15 @@ function RoleDrawer({
 					</section>
 				</div>
 				<DrawerFooter>
-					<Button onClick={handleSave} disabled={isPending}>
-						{isSaving && <Spinner />}
-						Save role
-					</Button>
+					{isGuest ? null : (
+						<Button onClick={handleSave} disabled={isPending}>
+							{isSaving && <Spinner />}
+							Save role
+						</Button>
+					)}
 					<DrawerClose asChild>
 						<Button variant='outline' disabled={isPending}>
-							Cancel
+							{isGuest ? "Close" : "Cancel"}
 						</Button>
 					</DrawerClose>
 				</DrawerFooter>

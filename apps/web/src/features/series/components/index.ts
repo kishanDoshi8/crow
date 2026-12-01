@@ -13,3 +13,4 @@ export { SeriesPickerDrawer, SeriesPickerPopover } from "./SeriesPickerDrawer";
 export { WalletPopover } from "./WalletPopover";
 export { SeriesScopeToggle, type SeriesScope } from "./SeriesScopeToggle";
 export { UpNextBallot } from "./UpNextBallot";
+export { NewSeriesBanner } from "./NewSeriesBanner";
