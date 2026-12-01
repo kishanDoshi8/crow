@@ -60,12 +60,29 @@ export const usePickUpNext = (roomId?: string) => {
 };
 
 // Hosts take an idea off the board.
+// The idea leaves the board on tap, and comes back if the server says no.
 export const useRemoveSuggestion = (roomId?: string) => {
 	const queryClient = useQueryClient();
+	const queryKey = roomKeys.seriesSuggestions(roomId ?? "");
 	return useMutation({
 		mutationFn: (suggestionId: string) => removeSeriesSuggestion(suggestionId),
-		onSettled: () =>
-			queryClient.invalidateQueries({ queryKey: roomKeys.seriesSuggestions(roomId ?? "") }),
+		onMutate: async (suggestionId) => {
+			await queryClient.cancelQueries({ queryKey });
+			const previous = queryClient.getQueryData<UpNextBoard>(queryKey);
+			if (previous) {
+				const removed = previous.options.find((option) => option.id === suggestionId);
+				queryClient.setQueryData<UpNextBoard>(queryKey, {
+					...previous,
+					options: previous.options.filter((option) => option.id !== suggestionId),
+					total_picks: previous.total_picks - (removed?.picks ?? 0),
+				});
+			}
+			return { previous };
+		},
+		onError: (_error, _suggestionId, context) => {
+			if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
+		},
+		onSettled: () => queryClient.invalidateQueries({ queryKey }),
 	});
 };
 
