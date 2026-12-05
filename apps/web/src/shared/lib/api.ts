@@ -1554,8 +1554,8 @@ export type AdminCompetition = {
   season: string | null
   active: boolean
   // Football: Crow confirms results whose score holds. Off, they wait for
-  // an admin.
-  auto_confirm: boolean
+  // an admin. Missing while the auto_confirm_results migration isn't applied.
+  auto_confirm?: boolean
   synced_at: string | null
   starts_on: string | null
   ends_on: string | null

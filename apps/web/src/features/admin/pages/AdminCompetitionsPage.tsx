@@ -16,6 +16,7 @@ import type { AdminCompetition } from "@/shared/lib/api";
 import { describeDeadline } from "@/shared/lib/deadline";
 import { Button, Input, Skeleton, Spinner } from "@/shared/ui";
 import { Switch } from "@/shared/ui/switch";
+import { cn } from "@/shared/lib/utils";
 
 type Filter = "current" | "on" | "off" | "problems" | "finished";
 
@@ -226,6 +227,7 @@ function CompetitionRow({ competition }: Readonly<{ competition: AdminCompetitio
 			? new Date(competition.ends_on).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
 			: null;
 	const id = `active-${competition.id}`;
+	const autoConfirmId = `auto-confirm-${competition.id}`;
 	const synced = competition.synced_at
 		? `synced ${describeDeadline(new Date(competition.synced_at)).relative}`
 		: "never synced";
@@ -279,20 +281,32 @@ function CompetitionRow({ competition }: Readonly<{ competition: AdminCompetitio
 				</span>
 				{/* Football only: cricket results are always confirmed by an admin. */}
 				{competition.sport === "soccer" ? (
-					<span className='mt-1 flex items-center gap-2'>
-						<span className='text-xs text-muted-foreground'>
-							{competition.auto_confirm ? "Crow confirms results" : "Results wait for an admin"}
-						</span>
-						<Button
-							variant='ghost'
-							size='xs'
-							disabled={isSwitchingAutoConfirm}
-							onClick={() => switchAutoConfirm(!competition.auto_confirm)}
-							aria-label={`Turn ${competition.auto_confirm ? "off" : "on"} auto-confirm for ${competition.name}`}
-						>
-							{competition.auto_confirm ? "Turn off" : "Turn on"}
-						</Button>
-					</span>
+					<div
+						className={cn(
+							"mt-2 flex items-start gap-3 rounded-lg border px-3 py-2",
+							competition.auto_confirm ? "bg-muted/30" : "border-hot/50 bg-hot/10",
+						)}
+					>
+						<label htmlFor={autoConfirmId} className='min-w-0 flex-1 cursor-pointer'>
+							<span className='block text-xs font-semibold'>
+								Auto-confirm results: {competition.auto_confirm ? "on" : "off"}
+							</span>
+							<span className='block text-xs text-muted-foreground'>
+								{competition.auto_confirm === undefined
+									? "The database doesn't have auto-confirm yet. Apply the auto_confirm_results migration; until then every result waits in Results."
+									: competition.auto_confirm
+										? "Crow confirms each result and reveals the questions itself, once the feed's final score holds for 30 minutes."
+										: "Nothing resolves by itself. Every result waits in Results until an admin confirms it. Turn on to let Crow confirm results from the feed."}
+							</span>
+						</label>
+						<Switch
+							id={autoConfirmId}
+							checked={competition.auto_confirm === true}
+							disabled={isSwitchingAutoConfirm || competition.auto_confirm === undefined}
+							onCheckedChange={switchAutoConfirm}
+							aria-label={`Auto-confirm results for ${competition.name}`}
+						/>
+					</div>
 				) : null}
 				{competition.archived_at ? (
 					<span className='mt-1 block text-xs text-muted-foreground'>
