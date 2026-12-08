@@ -123,8 +123,19 @@ server {
 
         # Crawlers: /i/F4C36D -> /functions/v1/invite-preview/F4C36D
         rewrite ^/i/(.*)$ /functions/v1/invite-preview/$1 break;
-        proxy_pass https://kizogptkryjjxzlixtqp.supabase.co;
+
+        # The host goes through a variable so nginx looks it up when a
+        # crawler asks, not at startup. A plain hostname here is resolved
+        # once at start: if DNS fails at that moment (a reboot, an update
+        # restarting nginx), the config test fails and nginx won't start at
+        # all, taking down every site on this server. 127.0.0.53 is Ubuntu's
+        # systemd-resolved.
+        resolver 127.0.0.53 valid=300s ipv6=off;
+        resolver_timeout 5s;
+        set $supabase_host kizogptkryjjxzlixtqp.supabase.co;
+        proxy_pass https://$supabase_host;
         proxy_ssl_server_name on;
+        proxy_ssl_name $supabase_host;
         proxy_set_header Host kizogptkryjjxzlixtqp.supabase.co;
 
         # Lets the function build links back to this domain.
