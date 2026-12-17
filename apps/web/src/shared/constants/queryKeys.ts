@@ -149,6 +149,9 @@ export const profileKeys = {
     [...profileKeys.all, playerId, "invitableRooms"] as const,
 };
 
+// Unseen results from every room, for the recap when the app opens.
+export const resultsRecapKey = ["resultsRecap"] as const;
+
 // Room invites waiting on you.
 export const roomInvitesKey = ["roomInvites"] as const;
 
@@ -159,6 +162,10 @@ export const localStorageKeys = {
     currentSeries: "currentSeries",
     // Suffixed with the room id: series this player has already been told about.
     knownSeries: "knownSeries",
+    // This device's effects: "off" turns vibration off.
+    haptics: "haptics",
+    // "off": don't open the results recap when the app opens.
+    resultsRecap: "resultsRecap",
   }
 }
 // Platform admin (/admin).

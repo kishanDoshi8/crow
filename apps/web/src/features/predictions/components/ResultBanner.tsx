@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Share2Icon } from "lucide-react";
 import { Button } from "@/shared/ui";
 import { cn } from "@/shared/lib/utils";
@@ -18,7 +19,19 @@ type Props = {
 
 // The moment a result lands: your number, and a card to share it.
 export function ResultBanner({ roomId, predictionId, data }: Readonly<Props>) {
-	const [isSheetOpen, setIsSheetOpen] = useState(false);
+	// ?share=1 (from the results recap's "Crow about it") opens the sheet.
+	const [searchParams, setSearchParams] = useSearchParams();
+	const [isSheetOpen, setIsSheetOpen] = useState(() => searchParams.get("share") === "1");
+	useEffect(() => {
+		if (searchParams.get("share") !== "1") return;
+		setSearchParams(
+			(params) => {
+				params.delete("share");
+				return params;
+			},
+			{ replace: true },
+		);
+	}, [searchParams, setSearchParams]);
 	const { call } = data;
 	const won = !!call && call.pick === data.winner;
 
