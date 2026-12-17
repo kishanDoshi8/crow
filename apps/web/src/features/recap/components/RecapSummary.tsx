@@ -15,8 +15,13 @@ function toneOf(net: number) {
 }
 
 // The last card: the total across every room, your record and best call.
-export function RecapSummary({ summary }: Readonly<{ summary: Summary }>) {
-	const up = summary.net > 0;
+export function RecapSummary({
+	summary,
+	milestones = 0,
+}: Readonly<{ summary: Summary; milestones?: number }>) {
+	const up = summary.net > 0 || (summary.rooms.length === 0 && milestones > 0);
+	const milestoneLine =
+		milestones > 0 ? `${milestones} new ${milestones === 1 ? "milestone" : "milestones"}` : null;
 
 	useEffect(() => {
 		haptic(up ? "win" : "tap");
@@ -44,9 +49,11 @@ export function RecapSummary({ summary }: Readonly<{ summary: Summary }>) {
 					<CrowTile size={56} />
 				</m.div>
 				<h2 className='mt-4 text-sm font-semibold text-muted-foreground'>
-					{summary.rooms.length > 1 ? `Across ${summary.rooms.length} rooms` : summary.rooms[0]?.name}
+					{summary.rooms.length > 1 ? `Across ${summary.rooms.length} rooms` : (summary.rooms[0]?.name ?? "Your milestones")}
 				</h2>
-				{summary.settled > 0 ? (
+				{summary.rooms.length === 0 ? (
+					<p className='mt-2 text-4xl font-black text-rank-1'>{milestoneLine}</p>
+				) : summary.settled > 0 ? (
 					<>
 						<p className={cn("mt-1 text-6xl font-black tabular-nums", toneOf(summary.net))}>
 							<CountTo value={summary.net} format={formatSignedPoints} duration={1.2} delay={0.2} />
@@ -62,6 +69,9 @@ export function RecapSummary({ summary }: Readonly<{ summary: Summary }>) {
 						<p className='mt-1 text-sm text-muted-foreground'>Everyone gets their points back.</p>
 					</>
 				)}
+				{summary.rooms.length > 0 && milestoneLine ? (
+					<p className='mt-1 text-sm font-semibold text-rank-1'>{milestoneLine}</p>
+				) : null}
 			</div>
 
 			{summary.best ? (

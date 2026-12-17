@@ -1,0 +1,131 @@
+import { m } from "framer-motion";
+import { FlameIcon } from "lucide-react";
+import { useEffect } from "react";
+import type { RecapMilestone } from "@/shared/lib/api";
+import { haptic } from "@/shared/lib/effects";
+import { isMilestoneType } from "@/shared/lib/milestones";
+import { getMilestoneVisual } from "@/shared/lib/seriesRecognitionVisuals";
+import { Burst } from "@/shared/ui";
+import { CountTo } from "@/features/recap/components/CountTo";
+
+const CARD =
+	"relative flex h-[min(66dvh,560px)] w-full flex-col items-center justify-center rounded-3xl border bg-card p-6 text-center text-card-foreground shadow-2xl";
+
+const STREAK_COLORS = ["var(--accent)", "var(--hot)", "var(--primary)"];
+const MILESTONE_COLORS = ["var(--rank-1)", "var(--accent)", "var(--win)", "var(--primary)"];
+
+// A run of called results in one room.
+export function StreakCard({ roomName, streak }: Readonly<{ roomName: string; streak: number }>) {
+	useEffect(() => {
+		haptic("bigWin");
+	}, []);
+
+	return (
+		<article className={`${CARD} border-accent/50`}>
+			<div
+				aria-hidden='true'
+				className='pointer-events-none absolute inset-0 rounded-[inherit]'
+				style={{
+					background:
+						"radial-gradient(90% 60% at 50% 40%, color-mix(in oklch, var(--accent) 26%, transparent), transparent 70%)",
+				}}
+			/>
+			<div className='relative'>
+				<Burst count={48} spread={190} delay={0.25} colors={STREAK_COLORS} />
+				{/* The flame flickers. */}
+				<m.div
+					className='text-accent'
+					initial={{ scale: 0.2, opacity: 0 }}
+					animate={{ scale: [0.2, 1.2, 1], opacity: 1, rotate: [0, -6, 4, -3, 0] }}
+					transition={{ duration: 0.8, ease: "easeOut" }}
+				>
+					<m.div
+						animate={{ scaleY: [1, 1.08, 0.96, 1.05, 1], scaleX: [1, 0.96, 1.03, 0.98, 1] }}
+						transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut", delay: 0.8 }}
+						style={{ originY: 1 }}
+					>
+						<FlameIcon className='size-24' strokeWidth={1.75} aria-hidden='true' />
+					</m.div>
+				</m.div>
+			</div>
+			<p className='relative mt-4 text-7xl font-black tabular-nums text-accent'>
+				<CountTo value={streak} format={(n) => String(n)} duration={0.7} delay={0.3} />
+			</p>
+			<h2 className='relative text-2xl font-bold'>in a row</h2>
+			<p className='relative mt-2 max-w-64 text-sm text-muted-foreground'>
+				You've called your last {streak} picks in {roomName}.
+			</p>
+		</article>
+	);
+}
+
+// A career milestone cleared.
+export function MilestoneCard({ milestone }: Readonly<{ milestone: RecapMilestone }>) {
+	useEffect(() => {
+		haptic("bigWin");
+	}, []);
+
+	if (!isMilestoneType(milestone.milestone_type)) return null;
+	const visual = getMilestoneVisual(milestone.milestone_type);
+
+	return (
+		<article className={`${CARD} border-rank-1/50`}>
+			<div
+				aria-hidden='true'
+				className='pointer-events-none absolute inset-0 rounded-[inherit]'
+				style={{
+					background:
+						"radial-gradient(90% 60% at 50% 38%, color-mix(in oklch, var(--rank-1) 24%, transparent), transparent 70%)",
+				}}
+			/>
+			<p className='relative text-xs font-medium text-muted-foreground'>{milestone.room_name}</p>
+			<div className='relative mt-6'>
+				<Burst count={56} spread={200} delay={0.35} colors={MILESTONE_COLORS} />
+				{/* Rays turn slowly behind the medal. */}
+				<m.div
+					aria-hidden='true'
+					className='absolute -inset-10 rounded-full'
+					style={{
+						background:
+							"repeating-conic-gradient(from 0deg, color-mix(in oklch, var(--rank-1) 30%, transparent) 0deg 10deg, transparent 10deg 30deg)",
+						maskImage: "radial-gradient(circle, black 30%, transparent 70%)",
+					}}
+					animate={{ rotate: 360 }}
+					transition={{ duration: 18, repeat: Infinity, ease: "linear" }}
+				/>
+				<m.div
+					className='relative flex size-28 items-center justify-center rounded-full border-4 border-rank-1 bg-rank-1/15 text-rank-1'
+					initial={{ scale: 0, rotate: -180 }}
+					animate={{ scale: 1, rotate: 0 }}
+					transition={{ type: "spring", stiffness: 220, damping: 14 }}
+				>
+					<visual.Icon className='size-12' aria-hidden='true' />
+				</m.div>
+			</div>
+			<m.p
+				className='relative mt-8 text-sm font-semibold text-rank-1'
+				initial={{ opacity: 0, y: 6 }}
+				animate={{ opacity: 1, y: 0 }}
+				transition={{ delay: 0.4 }}
+			>
+				New milestone
+			</m.p>
+			<m.h2
+				className='relative mt-1 text-4xl font-black tracking-tight'
+				initial={{ opacity: 0, y: 8 }}
+				animate={{ opacity: 1, y: 0 }}
+				transition={{ delay: 0.5 }}
+			>
+				{visual.label}
+			</m.h2>
+			<m.p
+				className='relative mt-2 text-sm text-muted-foreground'
+				initial={{ opacity: 0 }}
+				animate={{ opacity: 1 }}
+				transition={{ delay: 0.65 }}
+			>
+				{visual.description}
+			</m.p>
+		</article>
+	);
+}

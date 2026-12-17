@@ -1,4 +1,4 @@
-import type { RecapResult } from "@/shared/lib/api";
+import type { RecapMilestone, RecapResult } from "@/shared/lib/api";
 
 export type RecapOutcome = "bigWin" | "win" | "loss" | "neutral";
 
@@ -70,4 +70,36 @@ export function summarize(results: RecapResult[]): RecapSummary {
 	}
 
 	return { net, called, settled, best, rooms: [...rooms.values()] };
+}
+
+// A run worth calling out: 3 or more called in a row.
+export const STREAK_MIN = 3;
+
+// One step of the recap, before the summary.
+export type RecapItem =
+	| { kind: "result"; key: string; result: RecapResult }
+	| { kind: "streak"; key: string; roomName: string; streak: number }
+	| { kind: "milestone"; key: string; milestone: RecapMilestone };
+
+// Results first (oldest first), then a streak card for each room where the
+// run grew in these results, then milestones.
+export function recapItems(results: RecapResult[], milestones: RecapMilestone[]): RecapItem[] {
+	const items: RecapItem[] = results.map((result) => ({
+		kind: "result",
+		key: `r:${result.prediction_id}`,
+		result,
+	}));
+	const streaks = new Map<string, { roomName: string; streak: number }>();
+	for (const result of results) {
+		if (result.room_streak >= STREAK_MIN && isCalled(result)) {
+			streaks.set(result.room_id, { roomName: result.room_name, streak: result.room_streak });
+		}
+	}
+	for (const [roomId, streak] of streaks) {
+		items.push({ kind: "streak", key: `s:${roomId}`, ...streak });
+	}
+	for (const milestone of milestones) {
+		items.push({ kind: "milestone", key: `m:${milestone.id}`, milestone });
+	}
+	return items;
 }

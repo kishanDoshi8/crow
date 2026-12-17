@@ -2224,6 +2224,30 @@ export type RecapResult = UnseenResult & {
   series_title: string | null
   pickers: number
   same_pick: number
+  // Your current run of called results in that room.
+  room_streak: number
+}
+
+// A milestone you cleared and haven't been shown yet.
+export type RecapMilestone = {
+  id: string
+  milestone_type: string
+  achieved_at: string
+  room_id: string
+  room_code: string
+  room_name: string
+}
+
+export async function getMyUnseenMilestones() {
+  const { data, error } = await untypedSupabase.rpc('get_my_unseen_milestones')
+  return assertOk(data, error) as RecapMilestone[]
+}
+
+export async function markMilestonesSeen(milestoneIds: string[]) {
+  const { error } = await untypedSupabase.rpc('mark_milestones_seen', {
+    p_milestone_ids: milestoneIds,
+  })
+  if (error) throw error
 }
 
 export async function getMyResultsRecap() {

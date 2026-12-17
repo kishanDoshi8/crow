@@ -151,6 +151,8 @@ export const profileKeys = {
 
 // Unseen results from every room, for the recap when the app opens.
 export const resultsRecapKey = ["resultsRecap"] as const;
+// Milestones not yet celebrated, from every room.
+export const milestonesRecapKey = ["milestonesRecap"] as const;
 
 // Room invites waiting on you.
 export const roomInvitesKey = ["roomInvites"] as const;

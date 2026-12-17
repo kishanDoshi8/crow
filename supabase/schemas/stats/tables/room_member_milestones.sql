@@ -11,6 +11,9 @@ create table if not exists public.room_member_milestones (
   achieved_at timestamptz not null,
   series_id uuid references public.series(id) on delete set null,
   created_at timestamptz not null default now(),
+  -- When the player was shown it in the recap (get_my_unseen_milestones);
+  -- null until then.
+  celebrated_at timestamptz,
   unique (room_id, player_id, milestone_type)
 );
 

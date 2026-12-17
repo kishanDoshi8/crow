@@ -1,28 +1,59 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getMyResultsRecap, markResultsSeen, type RecapResult } from "@/shared/lib/api";
-import { resultsRecapKey } from "@/shared/constants/queryKeys";
+import {
+	getMyResultsRecap,
+	getMyUnseenMilestones,
+	markMilestonesSeen,
+	markResultsSeen,
+	type RecapMilestone,
+	type RecapResult,
+} from "@/shared/lib/api";
+import { milestonesRecapKey, resultsRecapKey } from "@/shared/constants/queryKeys";
 
-// Unseen results from every room, for the recap when the app opens. Fetched
-// when asked (on open and on coming back to the app), not on every focus.
+// How often to look for new results while the app is in view. Room pages
+// also look straight away when a result lands there (useRoomRealtime).
+const POLL_MS = 90_000;
+
+// Unseen results from every room, for the recap and the in-app cards.
 export const useResultsRecap = (enabled: boolean) =>
 	useQuery({
 		queryKey: resultsRecapKey,
 		queryFn: getMyResultsRecap,
 		enabled,
 		staleTime: 0,
+		refetchInterval: POLL_MS,
 		refetchOnWindowFocus: false,
 		refetchOnReconnect: false,
 	});
 
-// The recap was watched or skipped: its results count as seen, here and on
-// each room's Home results card.
-export const useFinishRecap = () => {
+// Milestones not yet celebrated, from every room.
+export const useUnseenMilestones = (enabled: boolean) =>
+	useQuery({
+		queryKey: milestonesRecapKey,
+		queryFn: getMyUnseenMilestones,
+		enabled,
+		staleTime: 0,
+		refetchInterval: POLL_MS,
+		refetchOnWindowFocus: false,
+		refetchOnReconnect: false,
+	});
+
+// Results and milestones that were shown (recap watched or skipped, or an
+// in-app card): they count as seen, here and on each room's Home card.
+export const useMarkShown = () => {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: (ids: string[]) => markResultsSeen(ids),
-		onMutate: (ids) => {
+		mutationFn: async ({ results, milestones }: { results: string[]; milestones: string[] }) => {
+			await Promise.all([
+				results.length > 0 ? markResultsSeen(results) : null,
+				milestones.length > 0 ? markMilestonesSeen(milestones) : null,
+			]);
+		},
+		onMutate: ({ results, milestones }) => {
 			queryClient.setQueryData<RecapResult[]>(resultsRecapKey, (rows) =>
-				rows?.filter((row) => !ids.includes(row.prediction_id)),
+				rows?.filter((row) => !results.includes(row.prediction_id)),
+			);
+			queryClient.setQueryData<RecapMilestone[]>(milestonesRecapKey, (rows) =>
+				rows?.filter((row) => !milestones.includes(row.id)),
 			);
 		},
 		onSettled: () =>

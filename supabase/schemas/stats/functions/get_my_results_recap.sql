@@ -2,7 +2,9 @@
 -- every room they're in, settled in the last 14 days and not yet seen, oldest
 -- first so the recap tells them in order. At most 30 (the newest).
 -- Each result also says how many players picked and how many picked the
--- same as the caller, so a lone call can be celebrated ("only 2 of 9").
+-- same as the caller, so a lone call can be celebrated ("only 2 of 9"),
+-- and the caller's current run of called results in that room
+-- (room_streak), for streak moments.
 -- Callers: any signed-in player, for their own picks. Seen results are
 -- dismissed with mark_results_seen, the same as the Home results card.
 create or replace function public.get_my_results_recap()
@@ -41,6 +43,7 @@ begin
       ro.name as room_name,
       s.id as series_id,
       s.title as series_title,
+      rm.current_streak as room_streak,
       (select count(*) from public.bets ab where ab.prediction_id = p.id)::int as pickers,
       (select count(*) from public.bets sb
         where sb.prediction_id = p.id and sb.option_id = b.option_id)::int as same_pick
