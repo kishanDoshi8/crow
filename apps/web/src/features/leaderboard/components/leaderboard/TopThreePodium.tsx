@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { m } from "framer-motion";
 import { cn, ordinal, initialsOf } from "@/shared/lib/utils";
 import { Reveal, Skeleton } from "@/shared/ui";
 
@@ -85,10 +86,17 @@ export function TopThreePodium({
 				return (
 					<Reveal
 						as='li'
-						key={entry.player_id}
+						key={slot}
 						index={index}
 						className='flex min-w-0 flex-col items-center gap-1.5'
 					>
+						{/* The player flies to their new step when places change
+						    (the standings replay); the steps stay put. */}
+						<m.span
+							layoutId={`podium-${entry.player_id}`}
+							transition={{ layout: { type: "spring", stiffness: 260, damping: 28 } }}
+							className='flex w-full min-w-0 flex-col items-center gap-1.5'
+						>
 						<span
 							aria-hidden='true'
 							className={cn(
@@ -117,6 +125,7 @@ export function TopThreePodium({
 								{entry.primary}
 							</span>
 						</span>
+						</m.span>
 						<span
 							className={cn(
 								"flex w-full flex-col items-center gap-0.5 rounded-t-xl border border-b-0 pt-2.5",

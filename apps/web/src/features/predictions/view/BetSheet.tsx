@@ -102,6 +102,18 @@ export function BetSheet({
 		setAmount(clamp(value));
 		setUntouched(false);
 	};
+	// Dragging the slider ticks like a dial: a light tick every 10 pts (every
+	// point with under 100 to place), a firmer one at either end.
+	const slide = (value: number) => {
+		const next = clamp(value);
+		if (next !== amount) {
+			const notch = balance >= 100 ? 10 : 1;
+			const max = Math.max(balance, 1);
+			if (next === 1 || next === max) haptic("tap");
+			else if (Math.floor(next / notch) !== Math.floor(amount / notch)) haptic("tick");
+		}
+		nudge(next);
+	};
 
 	const clamp = (value: number) => Math.max(1, Math.min(value, Math.max(balance, 1)));
 	const isSwitching = !!myBet && optionId !== myBet.option_id;
@@ -308,7 +320,7 @@ export function BetSheet({
 							max={Math.max(balance, 1)}
 							step={1}
 							value={[amount]}
-							onValueChange={(value) => nudge(value[0])}
+							onValueChange={(value) => slide(value[0])}
 							disabled={busy || balance < 1}
 							aria-label='How sure are you?'
 						/>

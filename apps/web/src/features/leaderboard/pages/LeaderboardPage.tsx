@@ -5,6 +5,8 @@ import {
 	useSeriesLeaderboard,
 } from "@/features/leaderboard/hooks/leaderboard";
 import { splitStandings } from "@/features/leaderboard/lib/standings";
+import { useRankReplay } from "@/features/leaderboard/hooks/rankReplay";
+import { RankMoveBanner } from "@/features/leaderboard/components/leaderboard/RankMoveBanner";
 import { LeaderboardList } from "@/features/leaderboard/components/leaderboard/LeaderboardList";
 import {
 	OverallStandingsList,
@@ -45,9 +47,16 @@ export function LeaderboardPage() {
 	const { data: overall = [], isPending: isOverallLoading } =
 		useRoomOverallStandings(room.id, scope === "all");
 
+	// The table and the podium replay how places moved since the last look.
+	const ranked = React.useMemo(
+		() => splitStandings(currentSeriesId ? leaderboard : []).ranked,
+		[currentSeriesId, leaderboard],
+	);
+	const replay = useRankReplay(scope === "series" ? currentSeriesId : null, ranked, player?.id ?? "");
+
 	const podium: PodiumEntry[] =
 		scope === "series"
-			? splitStandings(currentSeriesId ? leaderboard : []).ranked.slice(0, 3).map((entry) => ({
+			? replay.shown.slice(0, 3).map((entry) => ({
 					player_id: entry.player_id,
 					username: entry.username,
 					rank: entry.rank,
@@ -120,6 +129,10 @@ export function LeaderboardPage() {
 				seriesTitle={currentSeries?.title}
 			/>
 
+			{scope === "series" ? (
+				<RankMoveBanner move={replay.move} onDismiss={replay.dismissMove} />
+			) : null}
+
 			{/* The podium stands on the table: no gap between them. */}
 			<div className='flex flex-col'>
 				<TopThreePodium
@@ -139,7 +152,7 @@ export function LeaderboardPage() {
 						isLoading={!!currentSeriesId && isLeaderboardLoading}
 						onRowClick={openProfile}
 						attachTop={podium.length > 0}
-						seriesId={currentSeriesId}
+						replay={replay}
 					/>
 				) : (
 					<OverallStandingsList

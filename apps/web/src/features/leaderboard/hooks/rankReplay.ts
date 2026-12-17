@@ -41,6 +41,8 @@ function saveSeen(seriesId: string, rows: SeenRow[]) {
 // then every row slides to where it is now. Also reports their own move,
 // for a line above the table, and buzzes. Changes while the page is open
 // (a result lands) slide straight away and report the move the same way.
+export type RankReplay = ReturnType<typeof useRankReplay>;
+
 export function useRankReplay(
 	seriesId: string | null | undefined,
 	ranked: RankedEntry[],
@@ -56,7 +58,8 @@ export function useRankReplay(
 	const signature = current.map((row) => `${row.id}:${row.rank}:${row.net}`).join("|");
 
 	useEffect(() => {
-		if (!seriesId || current.length === 0) return;
+		// Wait for the player too: without them their move can't be worked out.
+		if (!seriesId || !currentPlayerId || current.length === 0) return;
 		const previous = readSeen(seriesId);
 		saveSeen(seriesId, current);
 		const firstLook = !replayedThisSession.has(seriesId);

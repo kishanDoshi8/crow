@@ -1,8 +1,7 @@
 import { m } from "framer-motion";
 import { useMemo } from "react";
 import { cn } from "@/shared/lib/utils";
-import { useRankReplay } from "@/features/leaderboard/hooks/rankReplay";
-import { RankMoveBanner } from "./RankMoveBanner";
+import type { RankReplay } from "@/features/leaderboard/hooks/rankReplay";
 import type { LeaderboardEntry } from "@/features/leaderboard/types/types";
 import { rankingRuleLabel, splitStandings } from "@/features/leaderboard/lib/standings";
 import {
@@ -19,9 +18,10 @@ type Props = {
 	onRowClick?: (playerId: string) => void;
 	// The podium stands directly on the table: square off its top corners.
 	attachTop?: boolean;
-	// The series shown: with it, the table replays how places moved since the
-	// player last looked. Left out on public pages.
-	seriesId?: string | null;
+	// The standings replay (useRankReplay), shared with the podium: the table
+	// shows its order and the player's row glows when it lands. Left out on
+	// public pages, which just show the standings.
+	replay?: RankReplay;
 };
 
 // Rows slide to their new place when the order changes.
@@ -35,10 +35,11 @@ export function LeaderboardList({
 	isLoading,
 	onRowClick,
 	attachTop = false,
-	seriesId,
+	replay,
 }: Readonly<Props>) {
 	const { ranked, unranked } = useMemo(() => splitStandings(entries), [entries]);
-	const { shown, move, dismissMove } = useRankReplay(seriesId, ranked, currentPlayerId);
+	const shown = replay?.shown ?? ranked;
+	const move = replay?.move ?? null;
 
 	if (isLoading) {
 		return <StandingsListSkeleton />;
@@ -54,7 +55,6 @@ export function LeaderboardList({
 
 	return (
 		<div className='flex flex-col gap-5'>
-			{seriesId ? <RankMoveBanner move={move} onDismiss={dismissMove} /> : null}
 			{ranked.length > 0 ? (
 				<div className={cn(STANDINGS_TABLE, attachTop && "rounded-t-none")}>
 					<StandingsHeading right='Net points' />
