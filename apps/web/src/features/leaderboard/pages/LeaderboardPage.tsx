@@ -139,6 +139,7 @@ export function LeaderboardPage() {
 						isLoading={!!currentSeriesId && isLeaderboardLoading}
 						onRowClick={openProfile}
 						attachTop={podium.length > 0}
+						seriesId={currentSeriesId}
 					/>
 				) : (
 					<OverallStandingsList

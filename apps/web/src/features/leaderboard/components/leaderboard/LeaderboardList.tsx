@@ -1,4 +1,8 @@
+import { m } from "framer-motion";
+import { useMemo } from "react";
 import { cn } from "@/shared/lib/utils";
+import { useRankReplay } from "@/features/leaderboard/hooks/rankReplay";
+import { RankMoveBanner } from "./RankMoveBanner";
 import type { LeaderboardEntry } from "@/features/leaderboard/types/types";
 import { rankingRuleLabel, splitStandings } from "@/features/leaderboard/lib/standings";
 import {
@@ -15,7 +19,13 @@ type Props = {
 	onRowClick?: (playerId: string) => void;
 	// The podium stands directly on the table: square off its top corners.
 	attachTop?: boolean;
+	// The series shown: with it, the table replays how places moved since the
+	// player last looked. Left out on public pages.
+	seriesId?: string | null;
 };
+
+// Rows slide to their new place when the order changes.
+const ROW_LAYOUT = { type: "spring", stiffness: 260, damping: 30 } as const;
 
 // One series' table: everyone ranked (the podium's three included, so the
 // list is complete), then the players still short of the minimum bets.
@@ -25,12 +35,14 @@ export function LeaderboardList({
 	isLoading,
 	onRowClick,
 	attachTop = false,
+	seriesId,
 }: Readonly<Props>) {
+	const { ranked, unranked } = useMemo(() => splitStandings(entries), [entries]);
+	const { shown, move, dismissMove } = useRankReplay(seriesId, ranked, currentPlayerId);
+
 	if (isLoading) {
 		return <StandingsListSkeleton />;
 	}
-
-	const { ranked, unranked } = splitStandings(entries);
 
 	if (entries.length === 0) {
 		return (
@@ -42,19 +54,42 @@ export function LeaderboardList({
 
 	return (
 		<div className='flex flex-col gap-5'>
+			{seriesId ? <RankMoveBanner move={move} onDismiss={dismissMove} /> : null}
 			{ranked.length > 0 ? (
 				<div className={cn(STANDINGS_TABLE, attachTop && "rounded-t-none")}>
 					<StandingsHeading right='Net points' />
 					<ol>
-						{ranked.map((entry) => (
-							<li key={entry.player_id}>
-								<LeaderboardRow
-									entry={entry}
-									currentPlayerId={currentPlayerId}
-									onClick={onRowClick}
-								/>
-							</li>
-						))}
+						{shown.map((entry) => {
+							const isSelf = entry.player_id === currentPlayerId;
+							return (
+								<m.li
+									key={entry.player_id}
+									layout='position'
+									transition={{ layout: ROW_LAYOUT }}
+									className={cn("relative", isSelf && "z-10")}
+								>
+									<LeaderboardRow
+										entry={entry}
+										currentPlayerId={currentPlayerId}
+										onClick={onRowClick}
+									/>
+									{/* Your row glows as it lands in its new place. */}
+									{isSelf && move ? (
+										<m.span
+											key={`${move.from}-${move.to}`}
+											aria-hidden='true'
+											className={cn(
+												"pointer-events-none absolute inset-0",
+												move.to < move.from ? "bg-win/25" : "bg-primary/20",
+											)}
+											initial={{ opacity: 0 }}
+											animate={{ opacity: [0, 1, 0, 0.7, 0] }}
+											transition={{ duration: 1.4, ease: "easeInOut" }}
+										/>
+									) : null}
+								</m.li>
+							);
+						})}
 					</ol>
 				</div>
 			) : (

@@ -164,6 +164,9 @@ export const localStorageKeys = {
     knownSeries: "knownSeries",
     // This device's effects: "off" turns vibration off.
     haptics: "haptics",
+    // Suffixed with the series id: the standings as this player last saw
+    // them, to replay how places moved since.
+    standingsSeen: "standingsSeen",
     // "off": don't open the results recap when the app opens.
     resultsRecap: "resultsRecap",
   }
