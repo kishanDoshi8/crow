@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { m } from "framer-motion";
 import { CheckIcon, MinusIcon, PlusIcon } from "lucide-react";
 import { toast } from "sonner";
 import {
 	AnimatedNumber,
+	Burst,
 	Button,
 	Drawer,
 	DrawerContent,
@@ -24,10 +26,11 @@ import { usePrefetchPrediction } from "@/features/predictions/hooks/prefetch";
 import { useRoomContext } from "@/shared/lib/roomContext";
 import { useAppNavigation } from "@/shared/lib/navigation";
 import { describeDeadline } from "@/shared/lib/deadline";
+import { haptic } from "@/shared/lib/effects";
 
 const NOTIFICATIONS_OFFERED_KEY = "notifications-offered-after-bet";
 const HOME_SCREEN_OFFERED_KEY = "home-screen-offered-after-bet";
-const QUICK_ADDS = [5, 20, 50, 100] as const;
+const QUICK_ADDS = [5, 10, 20, 50] as const;
 
 type Props = {
 	open: boolean;
@@ -78,11 +81,39 @@ export function BetSheet({
 	// The existing bet's stake can be moved, so it counts as available here.
 	const balance = available + (myBet?.amount ?? 0);
 	const [amount, setAmount] = useState(1);
+	// A new pick starts at 1 pt, and the first quick add sets the amount to
+	// that number (5, not 6) so it stays round. Once the player has nudged it
+	// with +1/−1 or the slider, quick adds simply add.
+	const [untouched, setUntouched] = useState(true);
 
-	// Each time the sheet opens, start from the saved stake or a suggestion.
+	// Each time the sheet opens, start from the saved stake or 1 pt.
 	useEffect(() => {
-		if (open) setAmount(myBet ? myBet.amount : defaultStake(balance));
+		if (!open) return;
+		setAmount(myBet ? myBet.amount : 1);
+		setUntouched(!myBet);
 	}, [open]);
+
+	const quickAdd = (step: number) => {
+		haptic("tap");
+		setAmount((current) => clamp(untouched ? step : current + step));
+		setUntouched(false);
+	};
+	const nudge = (value: number) => {
+		setAmount(clamp(value));
+		setUntouched(false);
+	};
+	// Dragging the slider ticks like a dial: a light tick every 10 pts (every
+	// point with under 100 to place), a firmer one at either end.
+	const slide = (value: number) => {
+		const next = clamp(value);
+		if (next !== amount) {
+			const notch = balance >= 100 ? 10 : 1;
+			const max = Math.max(balance, 1);
+			if (next === 1 || next === max) haptic("tap");
+			else if (Math.floor(next / notch) !== Math.floor(amount / notch)) haptic("tick");
+		}
+		nudge(next);
+	};
 
 	const clamp = (value: number) => Math.max(1, Math.min(value, Math.max(balance, 1)));
 	const isSwitching = !!myBet && optionId !== myBet.option_id;
@@ -119,8 +150,10 @@ export function BetSheet({
 			{ roomId, playerId, predictionId, seriesId, optionId, amount },
 			{
 				onSuccess: () => {
+					haptic("confirm");
 					if (myBet) {
 						close();
+						toast.success(isSwitching ? "Pick switched." : "Pick changed.", { position: "top-center" });
 						return;
 					}
 					if (next) {
@@ -133,6 +166,8 @@ export function BetSheet({
 							description: "Results land on Home as they come in.",
 							position: "top-center",
 						});
+					} else {
+						toast.success("Pick locked in.", { position: "top-center" });
 					}
 					offerNotifications(openNotifications);
 				},
@@ -175,9 +210,7 @@ export function BetSheet({
 				<DrawerContent className='mx-auto sm:max-w-md'>
 					<DrawerHeader className='text-left group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left'>
 						<div className='flex items-center gap-3'>
-							<span className='flex size-10 shrink-0 items-center justify-center rounded-full bg-win/15 text-win motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:duration-300'>
-								<CheckIcon aria-hidden='true' className='size-5' />
-							</span>
+							<LockedInMark />
 							<div>
 								<DrawerTitle>Pick locked in</DrawerTitle>
 								<DrawerDescription>
@@ -264,7 +297,7 @@ export function BetSheet({
 								key={step}
 								variant='outline'
 								className='h-11'
-								onClick={() => setAmount((current) => clamp(current + step))}
+								onClick={() => quickAdd(step)}
 								disabled={amount >= balance || busy}
 							>
 								+{step}
@@ -277,7 +310,7 @@ export function BetSheet({
 							size='icon'
 							className='size-11'
 							aria-label='One point less'
-							onClick={() => setAmount((current) => clamp(current - 1))}
+							onClick={() => nudge(amount - 1)}
 							disabled={amount <= 1 || busy}
 						>
 							<MinusIcon />
@@ -287,7 +320,7 @@ export function BetSheet({
 							max={Math.max(balance, 1)}
 							step={1}
 							value={[amount]}
-							onValueChange={(value) => setAmount(clamp(value[0]))}
+							onValueChange={(value) => slide(value[0])}
 							disabled={busy || balance < 1}
 							aria-label='How sure are you?'
 						/>
@@ -296,7 +329,7 @@ export function BetSheet({
 							size='icon'
 							className='size-11'
 							aria-label='One point more'
-							onClick={() => setAmount((current) => clamp(current + 1))}
+							onClick={() => nudge(amount + 1)}
 							disabled={amount >= balance || busy}
 						>
 							<PlusIcon />
@@ -342,12 +375,29 @@ export function BetSheet({
 	);
 }
 
-// A tenth of the wallet, rounded to a clean multiple of 10: at least 10 and
-// never more than the player has.
-function defaultStake(available: number) {
-	if (available <= 0) return 1;
-	const tenth = Math.round((available * 0.1) / 10) * 10;
-	return Math.min(Math.max(tenth, 10), available);
+// The tick on "Pick locked in": it springs in, a ring ripples out and a
+// few pieces of confetti pop (none with "reduce motion").
+function LockedInMark() {
+	return (
+		<span className='relative flex size-10 shrink-0 items-center justify-center'>
+			<m.span
+				aria-hidden='true'
+				className='absolute inset-0 rounded-full border-2 border-win'
+				initial={{ scale: 1, opacity: 0.8 }}
+				animate={{ scale: 2.2, opacity: 0 }}
+				transition={{ duration: 0.7, ease: "easeOut", delay: 0.1 }}
+			/>
+			<m.span
+				className='flex size-10 items-center justify-center rounded-full bg-win/15 text-win'
+				initial={{ scale: 0.3, rotate: -30 }}
+				animate={{ scale: 1, rotate: 0 }}
+				transition={{ type: "spring", stiffness: 500, damping: 15 }}
+			>
+				<CheckIcon aria-hidden='true' className='size-5' strokeWidth={3} />
+			</m.span>
+			<Burst count={14} spread={46} delay={0.05} />
+		</span>
+	);
 }
 
 // Right after a first bet is when hearing about the result matters, so

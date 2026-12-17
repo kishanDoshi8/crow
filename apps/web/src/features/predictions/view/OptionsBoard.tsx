@@ -1,4 +1,6 @@
+import { AnimatePresence, m } from "framer-motion";
 import { CheckIcon } from "lucide-react";
+import { haptic } from "@/shared/lib/effects";
 import type { PredictionStatus } from "@/features/predictions/types/types";
 import {
 	formatPoints,
@@ -97,8 +99,15 @@ export function OptionsBoard({
 										Won
 									</span>
 								) : null}
+								<AnimatePresence initial={false}>
 								{isMine ? (
-									<span
+									<m.span
+										key='mine'
+										// Pops in when a pick lands; no pop on page load.
+										initial={{ scale: 0.4, opacity: 0 }}
+										animate={{ scale: 1, opacity: 1 }}
+										exit={{ scale: 0.6, opacity: 0 }}
+										transition={{ type: "spring", stiffness: 520, damping: 18 }}
 										className={cn(
 											"shrink-0 rounded-full px-2 py-px text-[11px] font-semibold",
 											open
@@ -107,8 +116,9 @@ export function OptionsBoard({
 										)}
 									>
 										{open ? "Your pick" : "You"}
-									</span>
+									</m.span>
 								) : null}
+								</AnimatePresence>
 							</span>
 							{hideSplit ? null : (
 								<span className='shrink-0 text-base font-semibold tabular-nums'>
@@ -135,17 +145,21 @@ export function OptionsBoard({
 				if (open) {
 					return (
 						<li key={option.id}>
-							<button
+							<m.button
 								type='button'
+								whileTap={{ scale: 0.98 }}
 								className={cn(
 									"flex w-full flex-col gap-2 rounded-xl border bg-card px-3.5 py-3 text-left transition-colors hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
 									isSelected && "border-2 border-primary bg-primary/5 px-[13px] py-[11px]",
 								)}
 								aria-pressed={isSelected}
-								onClick={() => onPick?.(option.id)}
+								onClick={() => {
+									haptic("tap");
+									onPick?.(option.id);
+								}}
 							>
 								{body}
-							</button>
+							</m.button>
 						</li>
 					);
 				}

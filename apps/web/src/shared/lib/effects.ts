@@ -48,9 +48,9 @@ export function useEffectSetting(setting: EffectSetting) {
 // (iPhone Safari) and the Vibration setting off simply skip them.
 const PATTERNS = {
 	// A button press or a step forward.
-	tap: 8,
+	tap: 12,
 	// A tick while a result is about to show.
-	tick: 4,
+	tick: 7,
 	// A pick locked in.
 	confirm: [12, 40, 18],
 	// You called it.
