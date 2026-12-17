@@ -1,0 +1,274 @@
+import { AnimatePresence, m, type PanInfo } from "framer-motion";
+import { Share2Icon } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import type { RecapResult } from "@/shared/lib/api";
+import { haptic } from "@/shared/lib/effects";
+import { cn } from "@/shared/lib/utils";
+import { Button } from "@/shared/ui";
+import { CrowTile } from "@/shared/ui/crow-mark";
+import { summarize } from "@/features/recap/lib/recap";
+import { RecapResultCard } from "@/features/recap/components/RecapResultCard";
+import { RecapSummary } from "@/features/recap/components/RecapSummary";
+
+const INTRO = -1;
+const SWIPE_PX = 60;
+
+const cardVariants = {
+	enter: (direction: number) => ({ opacity: 0, x: direction * 90, rotate: direction * 5, scale: 0.96 }),
+	center: { opacity: 1, x: 0, rotate: 0, scale: 1 },
+	exit: (direction: number) => ({ opacity: 0, x: direction * -120, rotate: direction * -7, scale: 0.96 }),
+};
+
+type Props = {
+	results: RecapResult[];
+	// shareBest: the player tapped "Crow about it" on their best call.
+	onClose: (shareBest?: RecapResult) => void;
+};
+
+// The recap that opens with the app: an intro, one card per result (tap or
+// swipe to go on), then a summary. Skip closes it at any point.
+export default function RecapOverlay({ results, onClose }: Readonly<Props>) {
+	const summary = useMemo(() => summarize(results), [results]);
+	const last = results.length; // the summary's step
+	const [step, setStep] = useState(INTRO);
+	const [direction, setDirection] = useState(1);
+	const [revealed, setRevealed] = useState<Set<number>>(() => new Set());
+	const [revealNow, setRevealNow] = useState(false);
+	const dialogRef = useRef<HTMLDivElement>(null);
+	// A swipe ends with a click too; don't count it as a tap.
+	const draggedRef = useRef(false);
+
+	const isCard = step >= 0 && step < last;
+	const currentRevealed = revealed.has(step);
+
+	const go = useCallback(
+		(next: number) => {
+			const clamped = Math.max(INTRO, Math.min(last, next));
+			if (clamped === step) return;
+			setDirection(clamped > step ? 1 : -1);
+			setRevealNow(false);
+			setStep(clamped);
+			haptic("tap");
+		},
+		[last, step],
+	);
+
+	// Forward: show the result if it's still holding back, else the next card.
+	const forward = useCallback(() => {
+		if (isCard && !currentRevealed) {
+			setRevealNow(true);
+			return;
+		}
+		if (step < last) go(step + 1);
+	}, [currentRevealed, go, isCard, last, step]);
+
+	const markRevealed = useCallback(() => {
+		setRevealed((prev) => (prev.has(step) ? prev : new Set(prev).add(step)));
+	}, [step]);
+
+	// Keep the page behind still, and put focus in the recap.
+	useEffect(() => {
+		const previousFocus = document.activeElement as HTMLElement | null;
+		const { overflow } = document.body.style;
+		document.body.style.overflow = "hidden";
+		dialogRef.current?.focus();
+		return () => {
+			document.body.style.overflow = overflow;
+			previousFocus?.focus?.();
+		};
+	}, []);
+
+	const onKeyDown = (event: React.KeyboardEvent) => {
+		if (event.key === "Escape") onClose();
+		else if (event.key === "ArrowRight" || event.key === " " || event.key === "Enter") {
+			if ((event.target as HTMLElement).closest("button")) return;
+			event.preventDefault();
+			forward();
+		} else if (event.key === "ArrowLeft") go(step - 1);
+	};
+
+	const onStageClick = () => {
+		if (draggedRef.current) {
+			draggedRef.current = false;
+			return;
+		}
+		forward();
+	};
+
+	const onDragEnd = (_: unknown, info: PanInfo) => {
+		window.setTimeout(() => {
+			draggedRef.current = false;
+		}, 0);
+		if (info.offset.x < -SWIPE_PX) forward();
+		else if (info.offset.x > SWIPE_PX) go(step - 1);
+	};
+
+	const roomCount = summary.rooms.length;
+	const introLine =
+		roomCount > 1
+			? `${results.length} results from ${roomCount} rooms`
+			: `${results.length} ${results.length === 1 ? "result" : "results"} from ${summary.rooms[0]?.name}`;
+
+	return createPortal(
+		<m.div
+			ref={dialogRef}
+			role='dialog'
+			aria-modal='true'
+			aria-label='Your results'
+			tabIndex={-1}
+			onKeyDown={onKeyDown}
+			className='fixed inset-0 z-[70] flex flex-col bg-background outline-none'
+			initial={{ opacity: 0 }}
+			animate={{ opacity: 1 }}
+			exit={{ opacity: 0, transition: { duration: 0.2 } }}
+		>
+			{/* Stories-style progress, and Skip. */}
+			<div className='mx-auto flex w-full max-w-md items-center gap-3 px-4 pt-[max(env(safe-area-inset-top),1rem)]'>
+				<div className='flex flex-1 gap-1' aria-hidden='true'>
+					{[...results, null].map((_, i) => (
+						<span key={i} className='h-1 flex-1 overflow-hidden rounded-full bg-muted'>
+							<m.span
+								className='block h-full rounded-full bg-foreground'
+								initial={false}
+								animate={{ width: i < step || (i === step && (i === last || revealed.has(i))) ? "100%" : i === step ? "35%" : "0%" }}
+								transition={{ duration: 0.3 }}
+							/>
+						</span>
+					))}
+				</div>
+				<Button variant='ghost' size='sm' onClick={() => onClose()} className='-mr-2 shrink-0'>
+					{step === last ? "Close" : "Skip"}
+				</Button>
+			</div>
+
+			{/* The stage: tap or swipe to move through. */}
+			<div
+				className='relative mx-auto flex w-full max-w-md flex-1 items-center px-4'
+				onClick={step === INTRO || step === last ? undefined : onStageClick}
+			>
+				{/* Cards still to come peek out behind the current one. */}
+				{isCard && last - step > 1 ? (
+					<div aria-hidden='true' className='pointer-events-none absolute inset-x-4 top-1/2 -translate-y-1/2'>
+						<div className='mx-auto h-[min(66dvh,560px)] w-[92%] translate-y-4 rounded-3xl border bg-card/60' />
+					</div>
+				) : null}
+
+				<AnimatePresence mode='wait' custom={direction} initial={false}>
+					<m.div
+						key={step}
+						custom={direction}
+						variants={cardVariants}
+						initial='enter'
+						animate='center'
+						exit='exit'
+						transition={{ type: "spring", stiffness: 420, damping: 34 }}
+						drag={step === INTRO ? false : "x"}
+						dragConstraints={{ left: 0, right: 0 }}
+						dragElastic={0.6}
+						onDragStart={() => {
+							draggedRef.current = true;
+						}}
+						onDragEnd={onDragEnd}
+						className='relative w-full touch-pan-y'
+					>
+						{step === INTRO ? (
+							<Intro line={introLine} onStart={() => go(0)} />
+						) : step === last ? (
+							<RecapSummary summary={summary} />
+						) : (
+							<RecapResultCard
+								result={results[step]}
+								revealNow={revealNow || revealed.has(step)}
+								onRevealed={markRevealed}
+							/>
+						)}
+					</m.div>
+				</AnimatePresence>
+			</div>
+
+			<div className='mx-auto flex w-full max-w-md flex-col items-center gap-2 px-4 pb-[max(env(safe-area-inset-bottom),1.25rem)] pt-3'>
+				{step === last ? (
+					<div className='flex w-full gap-2'>
+						{summary.best ? (
+							<Button variant='linear' size='lg' className='flex-1' onClick={() => onClose(summary.best ?? undefined)}>
+								<Share2Icon />
+								Crow about it
+							</Button>
+						) : null}
+						<Button
+							variant={summary.best ? "outline" : "default"}
+							size='lg'
+							className='flex-1'
+							onClick={() => onClose()}
+						>
+							Done
+						</Button>
+					</div>
+				) : (
+					<p
+						className={cn(
+							"h-5 text-xs text-muted-foreground transition-opacity",
+							step === INTRO && "opacity-0",
+						)}
+					>
+						{isCard && !currentRevealed ? "Tap to show it now" : "Tap or swipe for the next one"}
+					</p>
+				)}
+			</div>
+		</m.div>,
+		document.body,
+	);
+}
+
+function Intro({ line, onStart }: Readonly<{ line: string; onStart: () => void }>) {
+	return (
+		<div className='flex h-[min(66dvh,560px)] flex-col items-center justify-center text-center'>
+			<div className='relative'>
+				{/* Rings ripple out from the crow. */}
+				{[0, 1, 2].map((i) => (
+					<m.span
+						key={i}
+						aria-hidden='true'
+						className='absolute inset-0 rounded-[30%] border-2 border-primary/50'
+						animate={{ scale: [1, 2.2], opacity: [0.6, 0] }}
+						transition={{ duration: 2, repeat: Infinity, delay: i * 0.6, ease: "easeOut" }}
+					/>
+				))}
+				<m.div
+					initial={{ scale: 0.3, rotate: -20, opacity: 0 }}
+					animate={{ scale: 1, rotate: 0, opacity: 1 }}
+					transition={{ type: "spring", stiffness: 260, damping: 14 }}
+				>
+					<CrowTile size={88} />
+				</m.div>
+			</div>
+			<m.h2
+				className='mt-10 text-4xl font-black tracking-tight'
+				initial={{ opacity: 0, y: 12 }}
+				animate={{ opacity: 1, y: 0 }}
+				transition={{ delay: 0.25 }}
+			>
+				Results are in
+			</m.h2>
+			<m.p
+				className='mt-2 text-muted-foreground'
+				initial={{ opacity: 0, y: 8 }}
+				animate={{ opacity: 1, y: 0 }}
+				transition={{ delay: 0.4 }}
+			>
+				{line}
+			</m.p>
+			<m.div
+				initial={{ opacity: 0, y: 8 }}
+				animate={{ opacity: 1, y: 0 }}
+				transition={{ delay: 0.6 }}
+				className='mt-8'
+			>
+				<Button size='lg' variant='linear' onClick={onStart} className='min-w-40'>
+					Let's see
+				</Button>
+			</m.div>
+		</div>
+	);
+}

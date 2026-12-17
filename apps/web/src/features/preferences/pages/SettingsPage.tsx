@@ -4,8 +4,9 @@ import { ChevronLeftIcon } from "lucide-react";
 import { Button } from "@/shared/ui";
 import { ThemePicker } from "@/features/preferences/components/ThemePicker";
 import { NotificationSettings } from "@/features/preferences/components/NotificationSettings";
+import { EffectsSettings } from "@/features/preferences/components/EffectsSettings";
 
-// Settings: the theme and notifications. Reached from Home's account
+// Settings: the theme, effects and notifications. Reached from Home's account
 // menu and a room's menu (which opens it on that room's notifications:
 // /settings?room=CODE#notifications).
 export default function SettingsPage() {
@@ -55,6 +56,18 @@ export default function SettingsPage() {
 						</p>
 					</div>
 					<ThemePicker />
+				</section>
+
+				<section aria-labelledby='effects' className='space-y-4'>
+					<div>
+						<h2 id='effects' className='text-xl font-semibold'>
+							Effects
+						</h2>
+						<p className='text-sm text-muted-foreground'>
+							Saved on this device.
+						</p>
+					</div>
+					<EffectsSettings />
 				</section>
 
 				<section

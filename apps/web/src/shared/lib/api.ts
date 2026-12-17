@@ -2213,6 +2213,24 @@ export async function getMyUnseenResults(roomId: string, seriesId: string) {
   return assertOk(data, error) as UnseenResult[]
 }
 
+// The recap shown when the app opens: unseen results from every room,
+// oldest first. pickers / same_pick: how many picked, and how many picked
+// the same as you.
+export type RecapResult = UnseenResult & {
+  room_id: string
+  room_code: string
+  room_name: string
+  series_id: string | null
+  series_title: string | null
+  pickers: number
+  same_pick: number
+}
+
+export async function getMyResultsRecap() {
+  const { data, error } = await untypedSupabase.rpc('get_my_results_recap')
+  return assertOk(data, error) as RecapResult[]
+}
+
 export async function markResultsSeen(predictionIds: string[]) {
   const { error } = await untypedSupabase.rpc('mark_results_seen', {
     p_prediction_ids: predictionIds,
