@@ -2,17 +2,24 @@ import { AnimatePresence, m, type PanInfo } from "framer-motion";
 import { Share2Icon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { RecapMilestone, RecapResult, RecapStanding, TopCrow } from "@/shared/lib/api";
+import type { RecapMilestone, RecapResult, RecapStanding, Rival, TopCrow, TopUp } from "@/shared/lib/api";
 import { haptic } from "@/shared/lib/effects";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui";
 import { CrowTile } from "@/shared/ui/crow-mark";
-import { recapItems, summarize, type PlaceMove, type RivalBySeries } from "@/features/recap/lib/recap";
+import {
+	recapItems,
+	rivalryLines,
+	summarize,
+	type PlaceMove,
+	type RivalBySeries,
+} from "@/features/recap/lib/recap";
 import {
 	CalledOffCard,
 	MilestoneCard,
 	StreakCard,
 	TopCrowCard,
+	TopUpCard,
 } from "@/features/recap/components/RecapMomentCard";
 import { RecapResultCard } from "@/features/recap/components/RecapResultCard";
 import { RecapSummary } from "@/features/recap/components/RecapSummary";
@@ -31,8 +38,12 @@ type Props = {
 	milestones: RecapMilestone[];
 	// Last week's top crow per series, as the recap's last cards.
 	topCrows?: TopCrow[];
+	// This week's top-ups, as the recap's first card.
+	topUps?: TopUp[];
 	// Where you stand per series, for card lines and the summary.
 	standings?: RecapStanding[];
+	// Your head-to-head records, for a line where a result changed one.
+	records?: Rival[];
 	// A replay of the last week rather than what's new.
 	replay?: boolean;
 	// "Call it" on the summary: close and go to the room.
@@ -48,7 +59,9 @@ export default function RecapOverlay({
 	results,
 	milestones,
 	topCrows = [],
+	topUps = [],
 	standings = [],
+	records = [],
 	replay = false,
 	onClose,
 	onOpenRoom,
@@ -66,9 +79,11 @@ export default function RecapOverlay({
 	// A new mix of sub-lines each time the recap opens.
 	const [seed] = useState(() => Math.floor(Math.random() * 60));
 	const items = useMemo(
-		() => recapItems(results, milestones, seed, topCrows),
-		[results, milestones, seed, topCrows],
+		() => recapItems(results, milestones, seed, topCrows, topUps),
+		[results, milestones, seed, topCrows, topUps],
 	);
+	// Head-to-head lines, by step.
+	const rivalry = useMemo(() => rivalryLines(items, records, rivals), [items, records, rivals]);
 	// The summary closes the recap, unless there's only a top crow to show.
 	const hasSummary = results.length + milestones.length > 0;
 	const last = hasSummary ? items.length : items.length - 1; // the final step
@@ -181,6 +196,9 @@ export default function RecapOverlay({
 	if (results.length + milestones.length === 0 && topCrows.length > 0) {
 		introLine = topCrows.length === 1 ? `Week ${topCrows[0].week_number} in ${topCrows[0].room_name}` : "Last week in your rooms";
 	}
+	if (results.length + milestones.length + topCrows.length === 0 && topUps.length > 0) {
+		introLine = "A new week, fresh points";
+	}
 	if (replay && results.length > 0) {
 		introLine = `${results.length} ${results.length === 1 ? "result" : "results"} in the last 7 days`;
 	}
@@ -278,12 +296,15 @@ export default function RecapOverlay({
 							<CalledOffCard results={item.results} />
 						) : item.kind === "topCrow" ? (
 							<TopCrowCard crow={item.crow} />
+						) : item.kind === "topUp" ? (
+							<TopUpCard topUps={item.topUps} />
 						) : (
 							<RecapResultCard
 								result={item.result}
 								index={item.index}
 								variant={item.variant}
 								placeMove={placeMoves.get(step)}
+								rivalryLine={rivalry.get(step)}
 								rivals={rivals}
 								revealNow={revealNow || revealed.has(step)}
 								onRevealed={markRevealed}

@@ -1,7 +1,7 @@
 import { m } from "framer-motion";
-import { CircleSlashIcon, CrownIcon, FlameIcon } from "lucide-react";
+import { CircleSlashIcon, CrownIcon, FlameIcon, PlusIcon } from "lucide-react";
 import { useEffect } from "react";
-import type { RecapMilestone, RecapResult, TopCrow } from "@/shared/lib/api";
+import type { RecapMilestone, RecapResult, TopCrow, TopUp } from "@/shared/lib/api";
 import { haptic } from "@/shared/lib/effects";
 import { isMilestoneType } from "@/shared/lib/milestones";
 import { getMilestoneVisual } from "@/shared/lib/seriesRecognitionVisuals";
@@ -14,6 +14,7 @@ const CARD =
 	"relative flex h-[min(66dvh,560px)] [@media(max-height:700px)]:h-[76dvh] w-full flex-col items-center justify-center rounded-3xl border bg-card p-6 text-center text-card-foreground shadow-2xl";
 
 const STREAK_COLORS = ["var(--accent)", "var(--hot)", "var(--primary)"];
+const TOP_UP_COLORS = ["var(--win)", "var(--accent)", "var(--primary)"];
 const MILESTONE_COLORS = ["var(--rank-1)", "var(--accent)", "var(--win)", "var(--primary)"];
 
 // A run of called results in one room.
@@ -255,5 +256,113 @@ export function TopCrowCard({ crow }: Readonly<{ crow: TopCrow }>) {
 				</m.p>
 			) : null}
 		</article>
+	);
+}
+
+// Bits of "+" that float up into the total.
+const RISERS = [-96, -60, -28, 4, 36, 70, 100];
+
+// This week's top-ups: fresh points in one or more series. The total counts
+// up, little pluses float into it, and each series' balance fills to now.
+export function TopUpCard({ topUps }: Readonly<{ topUps: TopUp[] }>) {
+	useEffect(() => {
+		haptic("confirm");
+	}, []);
+	const total = topUps.reduce((sum, topUp) => sum + topUp.amount, 0);
+	const single = topUps.length === 1 ? topUps[0] : null;
+
+	return (
+		<article className={cn(CARD, "border-win/50")}>
+			<div
+				aria-hidden='true'
+				className='pointer-events-none absolute inset-0 rounded-[inherit]'
+				style={{
+					background:
+						"radial-gradient(90% 60% at 50% 34%, color-mix(in oklch, var(--win) 22%, transparent), transparent 70%)",
+				}}
+			/>
+			<p className='absolute inset-x-6 top-6 truncate text-xs font-medium text-muted-foreground'>
+				{single ? `${single.room_name} · ${single.series_title}` : `${topUps.length} series`}
+			</p>
+
+			<div className='relative flex flex-col items-center'>
+				<Burst count={40} spread={170} delay={0.9} colors={TOP_UP_COLORS} />
+				{RISERS.map((x, i) => (
+					<m.span
+						key={x}
+						aria-hidden='true'
+						className='absolute top-full text-win'
+						style={{ left: `calc(50% + ${x}px)` }}
+						initial={{ opacity: 0, y: 40, scale: 0.6 }}
+						animate={{ opacity: [0, 1, 1, 0], y: [40, -20, -70, -110], scale: [0.6, 1, 1, 0.3] }}
+						transition={{ duration: 0.9, delay: 0.15 + i * 0.07, ease: "easeOut" }}
+					>
+						<PlusIcon className='size-4' strokeWidth={3} />
+					</m.span>
+				))}
+				<m.p
+					className='text-sm font-semibold text-win'
+					initial={{ opacity: 0, y: 6 }}
+					animate={{ opacity: 1, y: 0 }}
+					transition={{ delay: 0.1 }}
+				>
+					Weekly top-up
+				</m.p>
+				<m.h2
+					className='mt-2 text-6xl font-black tabular-nums tracking-tight text-win'
+					initial={{ scale: 0.6, opacity: 0 }}
+					animate={{ scale: [0.6, 1.12, 1], opacity: 1 }}
+					transition={{ duration: 0.9, times: [0, 0.8, 1], ease: "easeOut", delay: 0.15 }}
+				>
+					<CountTo value={total} format={(value) => `+${Math.round(value).toLocaleString()}`} delay={0.2} duration={0.8} />
+				</m.h2>
+				<p className='mt-1 text-sm text-muted-foreground'>points to play with</p>
+			</div>
+
+			<ul className='relative mt-10 flex w-full max-w-xs flex-col gap-3 text-left'>
+				{topUps.map((topUp, i) => (
+					<TopUpRow key={topUp.series_id} topUp={topUp} showName={!single} delay={1 + i * 0.15} />
+				))}
+			</ul>
+		</article>
+	);
+}
+
+// One series: its balance bar fills from before the top-up to now.
+function TopUpRow({ topUp, showName, delay }: Readonly<{ topUp: TopUp; showName: boolean; delay: number }>) {
+	const balance = topUp.balance ?? topUp.amount;
+	const before = Math.max(0, balance - topUp.amount);
+	const from = balance > 0 ? (before / balance) * 100 : 0;
+
+	return (
+		<m.li initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay }}>
+			<div className='flex items-baseline justify-between gap-3 text-xs'>
+				<span className='min-w-0 truncate text-muted-foreground'>
+					{showName ? topUp.series_title : "Your points now"}
+				</span>
+				<span className='shrink-0 tabular-nums'>
+					{showName ? (
+						<>
+							<span className='font-semibold text-win'>+{topUp.amount.toLocaleString()}</span>
+							<span aria-hidden='true' className='mx-1.5 text-muted-foreground'>
+								·
+							</span>
+						</>
+					) : null}
+					<span className='font-semibold'>{balance.toLocaleString()} pts</span>
+				</span>
+			</div>
+			{/* What you had in grey, the top-up filling in after it. */}
+			<div aria-hidden='true' className='relative mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted'>
+				<div className='absolute inset-y-0 left-0 bg-muted-foreground/50' style={{ width: `${from}%` }} />
+				<m.div
+					className='absolute inset-y-0 rounded-r-full bg-win'
+					style={{ left: `${from}%` }}
+					initial={{ width: "0%" }}
+					animate={{ width: `${100 - from}%` }}
+					transition={{ duration: 0.8, delay: delay + 0.15, ease: "easeOut" }}
+				/>
+			</div>
+		</m.li>
 	);
 }

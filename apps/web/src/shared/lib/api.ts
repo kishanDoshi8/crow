@@ -246,6 +246,20 @@ export type HeadToHead = {
     both_called: number
     both_missed: number
   }>
+  // The last five questions only one of you called, newest first.
+  recent: Array<{ you: boolean; title: string; resolved_at: string }>
+  // Who has called the latest run of those, and how many in a row.
+  run: { you: boolean; length: number } | null
+}
+
+// get_my_rivals: your record against everyone you share a room with, most
+// meetings first.
+export type Rival = {
+  player_id: string
+  username: string
+  questions: number
+  you: number
+  them: number
 }
 
 // get_people_you_play_with: everyone you share a room with right now.
@@ -2116,6 +2130,11 @@ export async function getHeadToHead(playerId: string) {
   return assertOk(data, error) as HeadToHead
 }
 
+export async function getMyRivals() {
+  const { data, error } = await untypedSupabase.rpc('get_my_rivals')
+  return assertOk(data, error) as Rival[]
+}
+
 // #endregion Leaderboard
 // #region People and room invites
 export async function getPeopleYouPlayWith() {
@@ -2282,6 +2301,24 @@ export type TopCrow = {
 export async function getMyTopCrows() {
   const { data, error } = await untypedSupabase.rpc('get_my_top_crows')
   return assertOk(data, error) as TopCrow[]
+}
+
+// A weekly top-up paid to you this week, for a card when the app opens.
+export type TopUp = {
+  series_id: string
+  series_title: string
+  room_name: string
+  room_code: string
+  week_key: string
+  amount: number
+  // Your balance in that series now (null if the wallet is gone).
+  balance: number | null
+  paid_at: string
+}
+
+export async function getMyTopUps() {
+  const { data, error } = await untypedSupabase.rpc('get_my_topups')
+  return assertOk(data, error) as TopUp[]
 }
 
 // A milestone you cleared and haven't been shown yet.

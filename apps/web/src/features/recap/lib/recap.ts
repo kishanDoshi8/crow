@@ -1,4 +1,5 @@
-import type { RecapMilestone, RecapOption, RecapResult, TopCrow } from "@/shared/lib/api";
+import { findNemesis } from "@/features/profile";
+import type { RecapMilestone, RecapOption, RecapResult, Rival, TopCrow, TopUp } from "@/shared/lib/api";
 import { ordinal } from "@/shared/lib/utils";
 
 export type RecapOutcome = "bigWin" | "win" | "loss" | "neutral";
@@ -143,6 +144,7 @@ export const STREAK_MIN = 3;
 export type RecapItem =
 	| { kind: "result"; key: string; result: RecapResult; index: number; variant: number }
 	| { kind: "topCrow"; key: string; crow: TopCrow }
+	| { kind: "topUp"; key: string; topUps: TopUp[] }
 	| { kind: "calledOff"; key: string; results: RecapResult[] }
 	| { kind: "streak"; key: string; roomName: string; streak: number }
 	| { kind: "milestone"; key: string; milestone: RecapMilestone };
@@ -156,6 +158,7 @@ export function recapItems(
 	milestones: RecapMilestone[],
 	seed = 0,
 	topCrows: TopCrow[] = [],
+	topUps: TopUp[] = [],
 ): RecapItem[] {
 	const settled = results.filter((result) => result.status === "revealed");
 	const calledOff = results.filter((result) => result.status !== "revealed");
@@ -168,6 +171,8 @@ export function recapItems(
 		index,
 		variant: isCalled(result) ? wins++ : misses++,
 	}));
+	// The week's top-ups open the recap, all on one card.
+	if (topUps.length > 0) items.unshift({ kind: "topUp", key: "topUp", topUps });
 	if (calledOff.length > 0) {
 		items.push({ kind: "calledOff", key: "calledOff", results: calledOff });
 	}
@@ -188,6 +193,27 @@ export function recapItems(
 		items.push({ kind: "topCrow", key: topCrowKey(crow), crow });
 	}
 	return items;
+}
+
+// A top-up is celebrated once per series and week, on this device.
+function topUpKey(topUp: TopUp) {
+	return `topUpSeen:${topUp.series_id}:${topUp.week_key}`;
+}
+
+export function isTopUpSeen(topUp: TopUp) {
+	try {
+		return localStorage.getItem(topUpKey(topUp)) !== null;
+	} catch {
+		return false;
+	}
+}
+
+export function markTopUpsSeen(topUps: TopUp[]) {
+	try {
+		for (const topUp of topUps) localStorage.setItem(topUpKey(topUp), "1");
+	} catch {
+		// Storage full or blocked: it shows again next time, no harm.
+	}
 }
 
 // A top crow is celebrated once per series and week, on this device.
@@ -253,4 +279,58 @@ export function splitRows(result: RecapResult): SplitRow[] | null {
 // "62%", or a count in a small group, where percentages look odd ("2 of 3").
 export function shareLabel(row: SplitRow, total: number) {
 	return total <= 3 ? `${row.picks} of ${total}` : `${Math.round(row.share * 100)}%`;
+}
+
+// At most this many head-to-head lines in one recap.
+const RIVALRY_LINES = 2;
+
+// Where a result changed a head to head (one of you called it, the other
+// didn't), a line with the record as it stands now: "That's 5–4 to you
+// against Maya". Your nemesis first, then the player you're chasing in each
+// series; each on the last card in the recap where you split, by step.
+export function rivalryLines(
+	items: readonly RecapItem[],
+	records: readonly Rival[],
+	chase?: RivalBySeries,
+): Map<number, string> {
+	const lines = new Map<number, string>();
+	if (records.length === 0) return lines;
+	const nemesis = findNemesis(records);
+	const names = [
+		...(nemesis ? [nemesis.username] : []),
+		...[...(chase?.values() ?? [])].map((rival) => rival.username),
+	];
+	const seen = new Set<string>();
+	for (const username of names) {
+		if (lines.size >= RIVALRY_LINES || seen.has(username)) continue;
+		seen.add(username);
+		const record = records.find((row) => row.username === username);
+		if (!record) continue;
+		let step = -1;
+		let youTook = false;
+		items.forEach((entry, index) => {
+			if (entry.kind !== "result" || entry.result.status !== "revealed") return;
+			const other = entry.result.others?.find((row) => row.username === username);
+			const called = isCalled(entry.result);
+			if (other && other.called !== called && !lines.has(index)) {
+				step = index;
+				youTook = called;
+			}
+		});
+		if (step < 0) continue;
+		lines.set(step, rivalryLine(record, record.player_id === nemesis?.player_id, youTook));
+	}
+	return lines;
+}
+
+function rivalryLine(record: Rival, isNemesis: boolean, youTook: boolean) {
+	const { username, you, them } = record;
+	if (isNemesis) {
+		return youTook
+			? `One back on your nemesis. ${username} leads ${them}–${you}.`
+			: `Your nemesis ${username} is up ${them}–${you}.`;
+	}
+	if (you > them) return `That's ${you}–${them} to you against ${username}.`;
+	if (you < them) return `${username}'s up ${them}–${you} on you.`;
+	return `All square with ${username} at ${you}–${them}.`;
 }

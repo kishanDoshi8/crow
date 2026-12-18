@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(25);
+select plan(31);
 
 -- ------------------------------------------------------------
 -- Fixtures: Alice runs Room A with Bob and Carol. Carol also runs Room B
@@ -214,6 +214,47 @@ select is(
 select is((pg_temp.h2h('alice', 'bob')->>'you')::int, 3, 'Alice called all three Bob missed');
 select is((pg_temp.h2h('carol', 'eve')->'rooms'->0->>'name'), 'Room B', 'each room you met in is listed');
 
+select is(
+  (pg_temp.h2h('alice', 'bob')->'run')::jsonb,
+  '{"you": true, "length": 3}'::jsonb,
+  'the run says who took the last ones in a row'
+);
+select is(
+  (select array_agg((r->>'you')::boolean) from json_array_elements(pg_temp.h2h('alice', 'bob')->'recent') r),
+  array[true, true, true],
+  'recent lists the last questions only one of you called'
+);
+select is(
+  (pg_temp.h2h('carol', 'alice')->'run')::jsonb,
+  '{"you": false, "length": 1}'::jsonb,
+  'the run from the other side'
+);
+
+-- ------------------------------------------------------------
+-- 5. Your rivals: your record against everyone, in one go
+-- ------------------------------------------------------------
+create function pg_temp.rivals(p_viewer text)
+returns json
+language plpgsql
+as $$
+begin
+  perform pg_temp.login(p_viewer);
+  return public.get_my_rivals();
+end;
+$$;
+
+select is(
+  (select jsonb_agg(jsonb_build_object('username', r->>'username', 'questions', (r->>'questions')::int, 'you', (r->>'you')::int, 'them', (r->>'them')::int) order by i)
+   from json_array_elements(pg_temp.rivals('alice')) with ordinality as t(r, i)),
+  '[{"username": "bob", "questions": 3, "you": 3, "them": 0}, {"username": "carol", "questions": 3, "you": 1, "them": 0}]'::jsonb,
+  'the same records as head to head, most meetings first'
+);
+select is(
+  (select array_agg(r->>'username' order by i) from json_array_elements(pg_temp.rivals('carol')) with ordinality as t(r, i)),
+  array['alice', 'bob', 'eve'],
+  'everyone you have met, across your rooms'
+);
+
 select pg_temp.login('alice');
 select throws_ok(
   format('select public.get_head_to_head(%L::uuid)', pg_temp.player('eve')),
@@ -225,6 +266,10 @@ select throws_ok(
   'P0001', 'Head to head needs another player',
   'no head to head with yourself'
 );
+
+set local role anon;
+select throws_ok('select public.get_my_rivals()', '42501', NULL, 'signed-out visitors cannot ask for rivals');
+reset role;
 
 select * from finish();
 rollback;

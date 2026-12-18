@@ -145,6 +145,7 @@ export const profileKeys = {
   headToHead: (playerId: string) =>
     [...profileKeys.all, playerId, "headToHead"] as const,
   people: () => [...profileKeys.all, "people"] as const,
+  rivals: () => [...profileKeys.all, "rivals"] as const,
   invitableRooms: (playerId: string) =>
     [...profileKeys.all, playerId, "invitableRooms"] as const,
 };
@@ -156,6 +157,8 @@ export const milestonesRecapKey = ["milestonesRecap"] as const;
 // Where you stand in the series of a recap (sorted series ids).
 export const recapStandingsKey = (seriesIds: string[], since = "") => ["recapStandings", since, ...seriesIds] as const;
 export const topCrowsKey = ["topCrows"] as const;
+// Weekly top-ups paid to you this week.
+export const topUpsKey = ["topUps"] as const;
 
 // Room invites waiting on you.
 export const roomInvitesKey = ["roomInvites"] as const;

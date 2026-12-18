@@ -6,17 +6,21 @@ import { useLocation, useNavigate } from "react-router-dom";
 import {
 	getMyRecapStandings,
 	getMyResultsRecap,
+	getMyRivals,
 	getMyTopCrows,
+	getMyTopUps,
 	getMyUnseenMilestones,
 	type RecapMilestone,
 	type RecapResult,
 	type RecapStanding,
+	type Rival,
 	type TopCrow,
+	type TopUp,
 } from "@/shared/lib/api";
-import { recapStandingsKey } from "@/shared/constants/queryKeys";
+import { profileKeys, recapStandingsKey } from "@/shared/constants/queryKeys";
 import { useEffectSetting } from "@/shared/lib/effects";
-import { useMarkShown, useResultsRecap, useTopCrows, useUnseenMilestones } from "@/features/recap/hooks/recap";
-import { isTopCrowSeen, markTopCrowsSeen } from "@/features/recap/lib/recap";
+import { useMarkShown, useResultsRecap, useTopCrows, useTopUps, useUnseenMilestones } from "@/features/recap/hooks/recap";
+import { isTopCrowSeen, isTopUpSeen, markTopCrowsSeen, markTopUpsSeen } from "@/features/recap/lib/recap";
 import type { LiveCard } from "@/features/recap/components/LiveCards";
 
 // The recap's animations load only when there's something to show.
@@ -41,7 +45,11 @@ type Recap = {
 	milestones: RecapMilestone[];
 	// Last week's top crow per series: only when the app opens (or a replay).
 	topCrows: TopCrow[];
+	// This week's top-ups: also only when the app opens (or a replay).
+	topUps: TopUp[];
 	standings: RecapStanding[];
+	// Your head-to-head records now, for "That's 5–4 to you against Maya".
+	records: Rival[];
 	replay?: boolean;
 };
 
@@ -69,6 +77,7 @@ export function ResultsRecap() {
 	const resultsQuery = useResultsRecap(true);
 	const milestonesQuery = useUnseenMilestones(true);
 	const topCrowsQuery = useTopCrows(true);
+	const topUpsQuery = useTopUps(true);
 	const { mutate: markShown } = useMarkShown();
 	const queryClient = useQueryClient();
 
@@ -91,8 +100,20 @@ export function ResultsRecap() {
 			})
 			.catch(() => [] as RecapStanding[]);
 	};
-	const openRecap = (recap: Omit<Recap, "standings">) => {
-		void fetchStandings(recap.results).then((standings) => setOverlay({ ...recap, standings }));
+	// Fresh, so they count the results in this recap; without them the
+	// recap still plays.
+	const fetchRecords = (results: RecapResult[]) => {
+		if (!results.some((row) => row.status === "revealed" && (row.others?.length ?? 0) > 0)) {
+			return Promise.resolve([] as Rival[]);
+		}
+		return queryClient
+			.fetchQuery({ queryKey: profileKeys.rivals(), queryFn: () => getMyRivals(), staleTime: 0 })
+			.catch(() => [] as Rival[]);
+	};
+	const openRecap = (recap: Omit<Recap, "standings" | "records">) => {
+		void Promise.all([fetchStandings(recap.results), fetchRecords(recap.results)]).then(([standings, records]) =>
+			setOverlay({ ...recap, standings, records }),
+		);
 	};
 
 	const [overlay, setOverlay] = useState<Recap | null>(null);
@@ -108,6 +129,7 @@ export function ResultsRecap() {
 	const { refetch: refetchResults } = resultsQuery;
 	const { refetch: refetchMilestones } = milestonesQuery;
 	const { refetch: refetchTopCrows } = topCrowsQuery;
+	const { refetch: refetchTopUps } = topUpsQuery;
 	useEffect(() => {
 		let hiddenAt = 0;
 		const onVisibility = () => {
@@ -118,23 +140,26 @@ export function ResultsRecap() {
 			if (hiddenAt && Date.now() - hiddenAt > AWAY_MS) {
 				opening.current = true;
 				void refetchTopCrows();
+				void refetchTopUps();
 			}
 			void refetchResults();
 			void refetchMilestones();
 		};
 		document.addEventListener("visibilitychange", onVisibility);
 		return () => document.removeEventListener("visibilitychange", onVisibility);
-	}, [refetchResults, refetchMilestones, refetchTopCrows]);
+	}, [refetchResults, refetchMilestones, refetchTopCrows, refetchTopUps]);
 
 	// Only fresh data counts, never the copy saved from last time.
 	// The top crow doesn't hold the recap up if it fails to load.
 	const ready =
 		resultsQuery.isFetchedAfterMount &&
 		milestonesQuery.isFetchedAfterMount &&
-		(topCrowsQuery.isFetchedAfterMount || topCrowsQuery.isError);
+		(topCrowsQuery.isFetchedAfterMount || topCrowsQuery.isError) &&
+		(topUpsQuery.isFetchedAfterMount || topUpsQuery.isError);
 	const resultRows = resultsQuery.data;
 	const milestoneRows = milestonesQuery.data;
 	const topCrowRows = topCrowsQuery.data;
+	const topUpRows = topUpsQuery.data;
 
 	useEffect(() => {
 		if (!ready || quiet || overlay) return;
@@ -148,15 +173,21 @@ export function ResultsRecap() {
 					(row) => !handled.current.has(`c:${row.series_id}:${row.week_key}`) && !isTopCrowSeen(row),
 				)
 			: [];
-		if (results.length + milestones.length + topCrows.length === 0) return;
+		const topUps = isOpening
+			? (topUpRows ?? []).filter(
+					(row) => !handled.current.has(`u:${row.series_id}:${row.week_key}`) && !isTopUpSeen(row),
+				)
+			: [];
+		if (results.length + milestones.length + topCrows.length + topUps.length === 0) return;
 
 		for (const row of results) handled.current.add(`r:${row.prediction_id}`);
 		for (const row of milestones) handled.current.add(`m:${row.id}`);
 		for (const row of topCrows) handled.current.add(`c:${row.series_id}:${row.week_key}`);
+		for (const row of topUps) handled.current.add(`u:${row.series_id}:${row.week_key}`);
 
 		if (isOpening || results.length + milestones.length >= RECAP_AT) {
 			// Recap turned off: these stay on each room's Home card instead.
-			if (recapOn) openRecap({ results, milestones, topCrows });
+			if (recapOn) openRecap({ results, milestones, topCrows, topUps });
 			return;
 		}
 
@@ -175,7 +206,7 @@ export function ResultsRecap() {
 			milestones: milestones.map((row) => row.id),
 		});
 		// openRecap only reads stable things (the query client).
-	}, [ready, quiet, overlay, resultRows, milestoneRows, topCrowRows, recapOn, openPrediction, markShown]);
+	}, [ready, quiet, overlay, resultRows, milestoneRows, topCrowRows, topUpRows, recapOn, openPrediction, markShown]);
 
 	// A replay of the last week: everything, seen or not, and nothing is
 	// marked seen afterwards.
@@ -187,13 +218,14 @@ export function ResultsRecap() {
 				getMyResultsRecap(since),
 				getMyUnseenMilestones(since),
 				getMyTopCrows().catch(() => [] as TopCrow[]),
+				getMyTopUps().catch(() => [] as TopUp[]),
 			])
-				.then(([results, milestones, topCrows]) => {
-					if (results.length + milestones.length + topCrows.length === 0) {
+				.then(([results, milestones, topCrows, topUps]) => {
+					if (results.length + milestones.length + topCrows.length + topUps.length === 0) {
 						toast("No results in the last 7 days.", { position: "top-center" });
 						return;
 					}
-					openRecap({ results, milestones, topCrows, replay: true });
+					openRecap({ results, milestones, topCrows, topUps, replay: true });
 				})
 				.catch(() => toast.error("Couldn't load your week. Try again.", { position: "top-center" }));
 		};
@@ -211,6 +243,7 @@ export function ResultsRecap() {
 				milestones: overlay.milestones.map((row) => row.id),
 			});
 			markTopCrowsSeen(overlay.topCrows);
+			markTopUpsSeen(overlay.topUps);
 		}
 		setOverlay(null);
 		if (shareBest) {
@@ -237,7 +270,9 @@ export function ResultsRecap() {
 						results={overlay.results}
 						milestones={overlay.milestones}
 						topCrows={overlay.topCrows}
+						topUps={overlay.topUps}
 						standings={overlay.standings}
+						records={overlay.records}
 						replay={overlay.replay}
 						onClose={closeRecap}
 						onOpenRoom={(roomCode) => {

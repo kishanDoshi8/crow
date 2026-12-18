@@ -1,7 +1,8 @@
 -- Pays one series' weekly top-up, at most once per ISO week, to the players
 -- who bet in the series during the week that just ended. Players with nothing
 -- left to bet with are topped up too, so going broke never locks anyone out of
--- a series. Returns whether this call paid the week's round.
+-- a series. Each payment is recorded in public.series_topups. Returns
+-- whether this call paid the week's round.
 create or replace function private.pay_one_series_topup(p_series_id uuid, p_week_key text)
 returns boolean
 language plpgsql
@@ -26,23 +27,33 @@ begin
     return false;
   end if;
 
-  update public.series_wallets w
-  set balance = w.balance + v_series.weekly_topup,
-      granted = w.granted + v_series.weekly_topup,
-      updated_at = now()
-  where w.series_id = v_series.id
-    and (
-      w.balance - w.escrow <= 0
-      or exists (
-        select 1
-        from public.bets b
-        join public.predictions p on p.id = b.prediction_id
-        where p.series_id = v_series.id
-          and b.player_id = w.player_id
-          and greatest(b.placed_at, b.updated_at) >= v_last_week
-          and greatest(b.placed_at, b.updated_at) < v_this_week
+  -- Pay, and record each payment for the player's points card. A week paid
+  -- again (its last_topup_week reset by hand) adds to that week's record.
+  with paid as (
+    update public.series_wallets w
+    set balance = w.balance + v_series.weekly_topup,
+        granted = w.granted + v_series.weekly_topup,
+        updated_at = now()
+    where w.series_id = v_series.id
+      and (
+        w.balance - w.escrow <= 0
+        or exists (
+          select 1
+          from public.bets b
+          join public.predictions p on p.id = b.prediction_id
+          where p.series_id = v_series.id
+            and b.player_id = w.player_id
+            and greatest(b.placed_at, b.updated_at) >= v_last_week
+            and greatest(b.placed_at, b.updated_at) < v_this_week
+        )
       )
-    );
+    returning w.player_id
+  )
+  insert into public.series_topups (series_id, player_id, week_key, amount)
+  select v_series.id, paid.player_id, p_week_key, v_series.weekly_topup
+  from paid
+  on conflict (series_id, player_id, week_key)
+  do update set amount = public.series_topups.amount + excluded.amount, paid_at = now();
   get diagnostics v_paid = row_count;
 
   -- Counts every week a top-up round ran; caps what a late joiner can start with.

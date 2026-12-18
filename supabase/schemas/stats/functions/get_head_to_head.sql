@@ -1,7 +1,9 @@
 -- How the caller and another player compare on the questions they both
 -- picked, in the rooms they share right now. Only questions with a result
 -- count. The record is the questions only one of them called: "you 14, them
--- 9". Both calling it or both missing it is a draw.
+-- 9". Both calling it or both missing it is a draw. Also the last 5
+-- questions only one of you called (recent, newest first: you = you called
+-- it) and the current run of them (run: who's taken the last N in a row).
 create or replace function public.get_head_to_head(p_player_id uuid)
 returns json
 language plpgsql
@@ -40,7 +42,8 @@ begin
     where me.player_id = v_caller_id
   ),
   meetings as (
-    select pred.room_id,
+    select pred.room_id, pred.id, pred.title,
+      coalesce(pred.resolved_at, pred.created_at) as resolved_at,
       mine.option_id = pred.winning_option_id as i_called,
       theirs.option_id = pred.winning_option_id as they_called
     from public.predictions pred
@@ -62,6 +65,22 @@ begin
     from shared_rooms sr
     left join meetings m on m.room_id = sr.room_id
     group by sr.room_id, sr.name
+  ),
+  decided as (
+    select m.title, m.resolved_at, m.i_called as you,
+      row_number() over (order by m.resolved_at desc, m.title, m.id) as n
+    from meetings m
+    where m.i_called <> m.they_called
+  ),
+  -- The newest decided questions, as long as the same player took them.
+  run as (
+    select d.you, count(*)::int as length
+    from decided d
+    where d.n < coalesce(
+      (select min(x.n) from decided x where x.you <> (select y.you from decided y where y.n = 1)),
+      2147483647
+    )
+    group by d.you
   )
   select json_build_object(
     'player_id', p_player_id,
@@ -70,6 +89,11 @@ begin
     'them', coalesce(sum(pr.them), 0)::int,
     'both_called', coalesce(sum(pr.both_called), 0)::int,
     'both_missed', coalesce(sum(pr.both_missed), 0)::int,
+    'recent', coalesce((
+      select json_agg(json_build_object('you', d.you, 'title', d.title, 'resolved_at', d.resolved_at) order by d.n)
+      from decided d where d.n <= 5
+    ), '[]'::json),
+    'run', (select json_build_object('you', r.you, 'length', r.length) from run r),
     -- Rooms where you've met, most meetings first.
     'rooms', coalesce(
       json_agg(row_to_json(pr) order by pr.questions desc, pr.name)

@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(45);
+select plan(52);
 
 -- ------------------------------------------------------------
 -- Fixtures: Alice organizes a room with Bob. Carol joins later.
@@ -183,6 +183,33 @@ select is((pg_temp.wallet('cup', 'bob')).granted, 1100, 'the top-up counts as gr
 select is((pg_temp.wallet('cup', 'alice')).balance, 1200, 'a player who did not bet last week gets no top-up');
 select is((pg_temp.wallet('oscars', 'bob')).balance, 850, 'each series pays its own top-up amount');
 select is((pg_temp.wallet('oscars', 'alice')).balance, 50, 'a broke player still gets the top-up');
+select is((select count(*)::int from public.series_topups), 3, 'each top-up paid is recorded');
+
+-- Each player sees their own top-ups this week, for the points card.
+select pg_temp.login('00000000-0000-0000-0000-000000000b0b');
+set local role authenticated;
+select is(
+  (select jsonb_agg(jsonb_build_object('series', t->>'series_title', 'amount', (t->>'amount')::int, 'balance', (t->>'balance')::int) order by i) from json_array_elements(public.get_my_topups()) with ordinality as x(t, i)),
+  '[{"series": "Oscars", "amount": 50, "balance": 850}, {"series": "World Cup", "amount": 100, "balance": 900}]'::jsonb,
+  'a player gets this week''s top-ups with their balance now'
+);
+select throws_ok('select count(*) from public.series_topups', '42501', null, 'the top-up record is not readable directly');
+reset role;
+select pg_temp.login('00000000-0000-0000-0000-00000000a11c');
+set local role authenticated;
+select is(
+  (select array_agg((t->>'amount')::int) from json_array_elements(public.get_my_topups()) t),
+  array[50],
+  'only the top-ups paid to you'
+);
+reset role;
+select pg_temp.login('00000000-0000-0000-0000-00000000ca01');
+set local role authenticated;
+select is(public.get_my_topups()::text, '[]', 'an outsider gets none');
+reset role;
+set local role anon;
+select throws_ok('select public.get_my_topups()', '42501', null, 'signed-out visitors cannot ask for top-ups');
+reset role;
 
 -- ------------------------------------------------------------
 -- 6. Late joiners catch up on half the top-ups of the most topped-up player
@@ -289,6 +316,11 @@ select is(
 update public.series set last_topup_week = '2000-W02' where id in (pg_temp.setting('cup'), pg_temp.setting('oscars'));
 select is(private.pay_series_topups(), 1, 'closed series get no more top-ups');
 select is((pg_temp.wallet('cup', 'bob')).balance, 900, 'a closed series wallet is frozen');
+select is(
+  (select t.amount from public.series_topups t join public.players p on p.id = t.player_id where t.series_id = pg_temp.setting('oscars') and p.username = 'bob'),
+  100,
+  'a week paid again adds to its top-up record'
+);
 
 -- ------------------------------------------------------------
 -- 8. Standings across all series and History stakes

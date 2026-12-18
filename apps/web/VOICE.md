@@ -31,6 +31,7 @@ pushy, and scrupulously fair about the numbers.
 | **Crow about it** | Sharing a win |
 | **Time to eat crow** | A lost pick |
 | **Top crow** | The weekly leader / #1 |
+| **Nemesis** | The player who's out-called you most, head to head (at least 4 questions that split you, 2 clear) |
 | **Ghost crow** | Deleted account (exists) |
 | **Squawk** | Posting in Room talk (only there) |
 
@@ -87,6 +88,7 @@ When a UI term changes, update this table.
 | Questions planned in a series | **questions** ("12 questions") | games | `series.expected_games`, `final_games` |
 | Minimum picks to be ranked | **picks to rank** | minimum bets | `series.min_bets_to_rank` |
 | Ranking | **standings** | leaderboard, table, ranking | `leaderboard` feature/route, `series_standing_snapshots` |
+| You against one player | **head to head** · record "7–4", yours first · the people you've met are **rivals** | matchup, opponents, versus record | `get_head_to_head`, `get_my_rivals` |
 | #1 at series end | **champion** · title | winner | `series_results` |
 | Group | **room** | league, group, pool | `rooms` |
 | A player without an account | **guest** · actions: **Play as a guest · Save your account** · room setting: **Let guests play** · standings chip: **Guest**. Guests are always Players (never Owner, Host or Ref), so copy never offers them hosting or inviting | anonymous, temporary account, visitor, unregistered; "sign up" or "create account" for a guest saving theirs | `auth.users.is_anonymous`, `players.is_guest`, `rooms.allow_guests`, `guests_welcome` |
