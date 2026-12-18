@@ -7,8 +7,10 @@
 -- Each result also says how many players picked and how many picked the
 -- same as the caller, who the others are and whether they picked the same
 -- (others: username, same, called), so a card can say "You and Maya called
--- it"; picks on settled questions are visible to members already. And the
--- caller's current run of called results in that room (room_streak).
+-- it"; picks on settled questions are visible to members already. How the
+-- picks split across the options (split: label, picks, mine, won), in the
+-- question's own order, with no points. And the caller's current run of
+-- called results in that room (room_streak).
 -- Callers: any signed-in player, for their own picks. Seen results are
 -- dismissed with mark_results_seen, the same as the Home results card.
 create or replace function public.get_my_results_recap(
@@ -66,7 +68,15 @@ begin
         ) order by ob.amount desc, pl.username), '[]'::json)
         from public.bets ob
         join public.players pl on pl.id = ob.player_id
-        where ob.prediction_id = p.id and ob.player_id <> v_player_id) as others
+        where ob.prediction_id = p.id and ob.player_id <> v_player_id) as others,
+      (select coalesce(json_agg(json_build_object(
+          'label', po.label,
+          'picks', (select count(*) from public.bets pb where pb.prediction_id = p.id and pb.option_id = po.id)::int,
+          'mine', po.id = b.option_id,
+          'won', po.id is not distinct from p.winning_option_id
+        ) order by po.display_order, po.created_at, po.id), '[]'::json)
+        from public.prediction_options po
+        where po.prediction_id = p.id) as split
     from public.bets b
     join public.predictions p on p.id = b.prediction_id
     join public.rooms ro on ro.id = p.room_id

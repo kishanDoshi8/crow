@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(25);
+select plan(27);
 
 insert into auth.users (id, aud, role, email)
 values
@@ -107,6 +107,18 @@ select is(
    where e->>'prediction_id' = current_setting('test.ga')),
   '[{"username": "alice", "same": false, "called": true}, {"username": "carol", "same": true, "called": false}]'::jsonb,
   'each result names the others: who picked the same, who called it'
+);
+select is(
+  (select (e->'split')::jsonb from json_array_elements(pg_temp.recap('00000000-0000-0000-0000-000000000b0b')) e
+   where e->>'prediction_id' = current_setting('test.ga')),
+  '[{"label": "Home", "picks": 1, "mine": false, "won": true}, {"label": "Away", "picks": 2, "mine": true, "won": false}]'::jsonb,
+  'each result shows how the picks split, in the question''s order'
+);
+select is(
+  (select (e->'split')::jsonb from json_array_elements(pg_temp.recap('00000000-0000-0000-0000-00000000ca01')) e
+   where e->>'prediction_id' = current_setting('test.gb')),
+  '[{"label": "Home", "picks": 1, "mine": true, "won": true}, {"label": "Away", "picks": 1, "mine": false, "won": false}]'::jsonb,
+  'the split counts only that question''s picks'
 );
 select is(json_array_length(pg_temp.recap('00000000-0000-0000-0000-000000000b0b')), 1, 'only the player''s own picks, in rooms they''re in');
 

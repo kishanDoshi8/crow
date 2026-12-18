@@ -55,7 +55,7 @@ export function RecapSummary({
 	}, [up]);
 
 	return (
-		<article className='relative flex h-[min(66dvh,560px)] w-full flex-col overflow-hidden rounded-3xl border bg-card p-6 text-card-foreground shadow-2xl'>
+		<article className='relative flex h-[min(66dvh,560px)] [@media(max-height:700px)]:h-[76dvh] w-full flex-col overflow-hidden rounded-3xl border bg-card p-6 text-card-foreground shadow-2xl'>
 			<div
 				aria-hidden='true'
 				className='pointer-events-none absolute inset-0'

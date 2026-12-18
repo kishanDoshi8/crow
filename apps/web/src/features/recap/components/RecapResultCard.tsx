@@ -1,6 +1,6 @@
 import { m, useReducedMotion, type TargetAndTransition } from "framer-motion";
 import { CheckIcon, CircleSlashIcon, XIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { RecapResult } from "@/shared/lib/api";
 import { haptic } from "@/shared/lib/effects";
 import { cn, formatSignedPoints } from "@/shared/lib/utils";
@@ -10,7 +10,10 @@ import {
 	calledLine,
 	flavourLine,
 	outcomeOf,
+	shareLabel,
+	splitRows,
 	storyLine,
+	type SplitRow,
 	type RecapOutcome,
 	type RivalBySeries,
 } from "@/features/recap/lib/recap";
@@ -55,9 +58,10 @@ const CARD_MOTION: Record<RecapOutcome, TargetAndTransition> = {
 
 // Under the points: a playful line that changes from card to card, then the
 // story (who called it with you, who saw it coming), else the count.
-function lines(result: RecapResult, outcome: RecapOutcome, variant: number, rivals?: RivalBySeries) {
+function lines(result: RecapResult, outcome: RecapOutcome, variant: number, rivals?: RivalBySeries, countsShown = false) {
 	if (outcome === "neutral") return { main: "Everyone gets their points back.", story: null };
-	const story = storyLine(result, rivals) ?? (outcome === "loss" ? null : calledLine(result));
+	const story =
+		storyLine(result, rivals, countsShown) ?? (outcome === "loss" || countsShown ? null : calledLine(result));
 	return { main: flavourLine(outcome, variant), story };
 }
 
@@ -114,13 +118,16 @@ export function RecapResultCard({
 	}, [revealed, outcome]);
 
 	const pickWasWinner = result.status === "revealed" && result.winning_label === result.my_pick;
-	const { main: line, story } = revealed ? lines(result, outcome, variant, rivals) : { main: null, story: null };
+	const rows = useMemo(() => splitRows(result), [result]);
+	const { main: line, story } = revealed
+		? lines(result, outcome, variant, rivals, rows !== null)
+		: { main: null, story: null };
 
 	return (
 		<m.article
 			animate={revealed ? CARD_MOTION[outcome] : undefined}
 			className={cn(
-				"relative flex h-[min(66dvh,560px)] w-full flex-col rounded-3xl border bg-card p-6 text-card-foreground shadow-2xl transition-colors duration-500",
+				"relative flex h-[min(66dvh,560px)] [@media(max-height:700px)]:h-[76dvh] w-full flex-col rounded-3xl border bg-card p-6 text-card-foreground shadow-2xl transition-colors duration-500",
 				revealed && isWin && "border-win/60",
 				revealed && outcome === "loss" && "border-loss/40",
 			)}
@@ -135,7 +142,7 @@ export function RecapResultCard({
 				transition={{ duration: 0.6 }}
 			/>
 
-			<div className='relative flex min-w-0 items-center gap-2 text-xs font-medium text-muted-foreground'>
+			<div className='relative flex min-w-0 shrink-0 items-center gap-2 text-xs font-medium text-muted-foreground'>
 				<span className='truncate'>{result.room_name}</span>
 				{result.series_title ? (
 					<>
@@ -145,37 +152,55 @@ export function RecapResultCard({
 				) : null}
 			</div>
 
-			<h2 className='relative mt-3 line-clamp-4 text-2xl font-bold leading-tight tracking-tight text-balance'>
+			<h2
+				className={cn(
+					"relative mt-3 shrink-0 text-2xl font-bold leading-tight tracking-tight text-balance",
+					// With the options listed, a shorter title; shorter again on phones with
+					// little height (iPhone SE and the like).
+					!rows ? "line-clamp-4" : rows.length > 2 ? "line-clamp-3 [@media(max-height:700px)]:line-clamp-2" : "line-clamp-3",
+				)}
+			>
 				{result.title}
 			</h2>
 
-			<div className='relative mt-5 flex flex-wrap items-center gap-2'>
-				<span className='text-xs text-muted-foreground'>Your pick</span>
-				<m.span
-					className={cn(
-						"rounded-full border px-3 py-1 text-sm font-semibold",
-						revealed && pickWasWinner ? "border-win/60 bg-win/15 text-win" : "bg-muted",
-						revealed && outcome === "loss" && "line-through decoration-loss/70 decoration-2",
-					)}
-					animate={revealed && pickWasWinner ? { scale: [1, 1.12, 1] } : undefined}
-					transition={{ duration: 0.4, delay: 0.1 }}
-				>
-					{result.my_pick}
-				</m.span>
-			</div>
-			{revealed && outcome === "loss" && result.winning_label ? (
-				<m.p
-					className='relative mt-2 text-sm text-muted-foreground'
-					initial={{ opacity: 0, y: 4 }}
-					animate={{ opacity: 1, y: 0 }}
-					transition={{ delay: 0.25 }}
-				>
-					Winner: <span className='font-semibold text-foreground'>{result.winning_label}</span>
-				</m.p>
-			) : null}
+			{rows ? (
+				<OptionSplit rows={rows} revealed={revealed} missed={outcome === "loss"} />
+			) : (
+				<>
+				<div className='relative mt-5 flex flex-wrap items-center gap-2'>
+					<span className='text-xs text-muted-foreground'>Your pick</span>
+					<m.span
+						className={cn(
+							"rounded-full border px-3 py-1 text-sm font-semibold",
+							revealed && pickWasWinner ? "border-win/60 bg-win/15 text-win" : "bg-muted",
+							revealed && outcome === "loss" && "line-through decoration-loss/70 decoration-2",
+						)}
+						animate={revealed && pickWasWinner ? { scale: [1, 1.12, 1] } : undefined}
+						transition={{ duration: 0.4, delay: 0.1 }}
+					>
+						{result.my_pick}
+					</m.span>
+				</div>
+				{revealed && outcome === "loss" && result.winning_label ? (
+					<m.p
+						className='relative mt-2 text-sm text-muted-foreground'
+						initial={{ opacity: 0, y: 4 }}
+						animate={{ opacity: 1, y: 0 }}
+						transition={{ delay: 0.25 }}
+					>
+						Winner: <span className='font-semibold text-foreground'>{result.winning_label}</span>
+					</m.p>
+				) : null}
+				</>
+			)}
 
 			{/* The result area. */}
-			<div className='relative mt-auto flex min-h-40 flex-col items-center justify-end text-center'>
+			<div
+				className={cn(
+					"relative mt-auto flex flex-col items-center justify-end text-center",
+					rows ? "min-h-0 pt-3" : "min-h-40",
+				)}
+			>
 				{revealed ? (
 					<>
 						{isWin ? (
@@ -191,33 +216,37 @@ export function RecapResultCard({
 							</>
 						) : null}
 
-						{outcome === "loss" ? (
+						{/* With the options listed there's no room above, so the crow lands
+						    beside the stamp instead. */}
+						<div className={cn("flex items-center", rows ? "flex-row gap-2" : "flex-col")}>
+							{outcome === "loss" ? (
+								<m.div
+									aria-hidden='true'
+									className={rows ? undefined : "mb-3"}
+									initial={{ y: rows ? -60 : -140, rotate: -25, opacity: 0 }}
+									animate={{ y: 0, rotate: 0, opacity: 1 }}
+									transition={{ type: "spring", stiffness: 380, damping: 14, delay: 0.15 }}
+								>
+									<CrowTile size={rows ? 34 : 44} />
+								</m.div>
+							) : null}
+
 							<m.div
-								aria-hidden='true'
-								className='mb-3'
-								initial={{ y: -140, rotate: -25, opacity: 0 }}
-								animate={{ y: 0, rotate: 0, opacity: 1 }}
-								transition={{ type: "spring", stiffness: 380, damping: 14, delay: 0.15 }}
+								className={cn(
+									"flex items-center gap-1.5 rounded-full border-2 px-4 py-1.5 text-base font-extrabold tracking-wide",
+									stamp.ring,
+									stamp.tone,
+								)}
+								initial={{ scale: 2.4, opacity: 0, rotate: -14 }}
+								animate={{ scale: 1, opacity: 1, rotate: -4 }}
+								transition={{ type: "spring", stiffness: 520, damping: 22 }}
 							>
-								<CrowTile size={44} />
+								<stamp.Icon className='size-4' strokeWidth={3} />
+								{stamp.label}
 							</m.div>
-						) : null}
+						</div>
 
-						<m.div
-							className={cn(
-								"flex items-center gap-1.5 rounded-full border-2 px-4 py-1.5 text-base font-extrabold tracking-wide",
-								stamp.ring,
-								stamp.tone,
-							)}
-							initial={{ scale: 2.4, opacity: 0, rotate: -14 }}
-							animate={{ scale: 1, opacity: 1, rotate: -4 }}
-							transition={{ type: "spring", stiffness: 520, damping: 22 }}
-						>
-							<stamp.Icon className='size-4' strokeWidth={3} />
-							{stamp.label}
-						</m.div>
-
-						<p className={cn("mt-3 text-5xl font-black tabular-nums", stamp.tone)}>
+						<p className={cn("mt-3 text-5xl font-black tabular-nums", rows && "[@media(max-height:700px)]:mt-2 [@media(max-height:700px)]:text-4xl", stamp.tone)}>
 							{outcome === "neutral" ? (
 								<span className='text-3xl font-bold'>Points back</span>
 							) : (
@@ -276,5 +305,60 @@ function Suspense() {
 			</div>
 			<p className='text-sm text-muted-foreground'>And the result is…</p>
 		</div>
+	);
+}
+
+// The options with how the picks split. Before the result: plain rows, your
+// pick outlined. When it lands: bars fill in behind each row with its share,
+// the winner turns green, and a missed pick is crossed out.
+function OptionSplit({ rows, revealed, missed }: Readonly<{ rows: SplitRow[]; revealed: boolean; missed: boolean }>) {
+	const total = rows.reduce((sum, row) => sum + row.picks, 0);
+	return (
+		<ul className={cn("relative mt-4 flex shrink-0 flex-col gap-1.5", "[@media(max-height:700px)]:mt-3 [@media(max-height:700px)]:gap-1")} aria-label='How everyone picked'>
+			{rows.map((row, i) => (
+				<li
+					key={row.key}
+					className={cn(
+						"relative flex h-9 items-center gap-2 overflow-hidden rounded-lg border px-3 text-sm transition-colors duration-500 [@media(max-height:700px)]:h-8",
+						row.mine ? "border-foreground/40" : "border-border",
+						revealed && row.won && "border-win/60",
+					)}
+				>
+					<m.span
+						aria-hidden='true'
+						className={cn("absolute inset-y-0 left-0", revealed && row.won ? "bg-win/20" : "bg-muted")}
+						initial={{ width: 0 }}
+						animate={{ width: revealed ? `${row.share * 100}%` : 0 }}
+						transition={{ duration: 0.7, ease: "easeOut", delay: 0.1 + i * 0.06 }}
+					/>
+					<span
+						className={cn(
+							"relative min-w-0 truncate",
+							row.mine && "font-semibold",
+							revealed && row.won && "font-semibold text-win",
+							revealed && row.mine && missed && "line-through decoration-loss/70 decoration-2",
+						)}
+					>
+						{row.label}
+						{revealed && row.won ? <span className='sr-only'> (result)</span> : null}
+						{revealed && row.mine && missed ? <span className='sr-only'> (missed it)</span> : null}
+					</span>
+					{revealed && row.won ? <CheckIcon className='relative size-3.5 shrink-0 text-win' strokeWidth={3} /> : null}
+					{row.mine ? (
+						<span className='relative shrink-0 rounded-full bg-foreground/10 px-1.5 py-px text-[11px] font-medium'>
+							You
+						</span>
+					) : null}
+					<m.span
+						className='relative ml-auto shrink-0 text-xs font-semibold tabular-nums text-muted-foreground'
+						initial={{ opacity: 0 }}
+						animate={{ opacity: revealed ? 1 : 0 }}
+						transition={{ delay: 0.3 + i * 0.06 }}
+					>
+						{shareLabel(row, total)}
+					</m.span>
+				</li>
+			))}
+		</ul>
 	);
 }

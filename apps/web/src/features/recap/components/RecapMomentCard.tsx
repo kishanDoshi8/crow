@@ -10,7 +10,7 @@ import { cn } from "@/shared/lib/utils";
 import { CountTo } from "@/features/recap/components/CountTo";
 
 const CARD =
-	"relative flex h-[min(66dvh,560px)] w-full flex-col items-center justify-center rounded-3xl border bg-card p-6 text-center text-card-foreground shadow-2xl";
+	"relative flex h-[min(66dvh,560px)] [@media(max-height:700px)]:h-[76dvh] w-full flex-col items-center justify-center rounded-3xl border bg-card p-6 text-center text-card-foreground shadow-2xl";
 
 const STREAK_COLORS = ["var(--accent)", "var(--hot)", "var(--primary)"];
 const MILESTONE_COLORS = ["var(--rank-1)", "var(--accent)", "var(--win)", "var(--primary)"];

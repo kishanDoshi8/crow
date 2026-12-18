@@ -2228,7 +2228,12 @@ export type RecapResult = UnseenResult & {
   room_streak: number
   // Everyone else who picked: same as you, and whether they called it.
   others: Array<{ username: string; same: boolean; called: boolean }>
+  // How the picks split across the options, in the question's order. Missing
+  // from a server without it (older recap function).
+  split?: RecapOption[]
 }
+
+export type RecapOption = { label: string; picks: number; mine: boolean; won: boolean }
 
 // Per series in a recap: your place, the player to chase (just above, or
 // just behind if you lead) and questions open in that room you haven't picked.

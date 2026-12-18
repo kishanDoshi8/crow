@@ -186,7 +186,7 @@ export default function RecapOverlay({
 				{/* Cards still to come peek out behind the current one. */}
 				{item && last - step > 1 ? (
 					<div aria-hidden='true' className='pointer-events-none absolute inset-x-4 top-1/2 -translate-y-1/2'>
-						<div className='mx-auto h-[min(66dvh,560px)] w-[92%] translate-y-4 rounded-3xl border bg-card/60' />
+						<div className='mx-auto h-[min(66dvh,560px)] [@media(max-height:700px)]:h-[76dvh] w-[92%] translate-y-4 rounded-3xl border bg-card/60' />
 					</div>
 				) : null}
 
@@ -273,7 +273,7 @@ export default function RecapOverlay({
 
 function Intro({ title, line, onStart }: Readonly<{ title: string; line: string; onStart: () => void }>) {
 	return (
-		<div className='flex h-[min(66dvh,560px)] flex-col items-center justify-center text-center'>
+		<div className='flex h-[min(66dvh,560px)] [@media(max-height:700px)]:h-[76dvh] flex-col items-center justify-center text-center'>
 			<div className='relative'>
 				{/* Rings ripple out from the crow. */}
 				{[0, 1, 2].map((i) => (

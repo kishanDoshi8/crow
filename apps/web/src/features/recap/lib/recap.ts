@@ -1,4 +1,4 @@
-import type { RecapMilestone, RecapResult } from "@/shared/lib/api";
+import type { RecapMilestone, RecapOption, RecapResult } from "@/shared/lib/api";
 
 export type RecapOutcome = "bigWin" | "win" | "loss" | "neutral";
 
@@ -34,7 +34,9 @@ export type RivalBySeries = Map<string, { username: string; ahead: boolean }>;
 
 // One short line under a result that tells its story, the most telling one
 // that applies. Friends by name beat counts; never names who else missed.
-export function storyLine(result: RecapResult, rivals?: RivalBySeries): string | null {
+// `countsShown`: the card already shows how many picked what (the split), so
+// leave counts out and stick to names.
+export function storyLine(result: RecapResult, rivals?: RivalBySeries, countsShown = false): string | null {
 	const others = result.others ?? [];
 	if (result.status !== "revealed") return null;
 
@@ -55,7 +57,7 @@ export function storyLine(result: RecapResult, rivals?: RivalBySeries): string |
 	const sawIt = others.filter((other) => other.called).map((other) => other.username);
 	const alsoMissed = others.filter((other) => other.same).length;
 	if (sawIt.length === 1) return `${sawIt[0]} saw it coming.`;
-	if (alsoMissed >= 2 && alsoMissed >= sawIt.length) {
+	if (!countsShown && alsoMissed >= 2 && alsoMissed >= sawIt.length) {
 		return `You and ${alsoMissed} others picked ${result.my_pick}.`;
 	}
 	if (sawIt.length > 0) return `${names(sawIt)} saw it coming.`;
@@ -175,4 +177,39 @@ export function recapItems(results: RecapResult[], milestones: RecapMilestone[],
 		items.push({ kind: "milestone", key: `m:${milestone.id}`, milestone });
 	}
 	return items;
+}
+
+// The most options a recap card lists; past that the rest share one "Other
+// options" row. Your pick and the winner always get their own row.
+const SPLIT_MAX = 4;
+
+export type SplitRow = RecapOption & { key: string; share: number };
+
+// The options to show under a result, in the question's order, with each
+// one's share of the picks. Null when there's nothing to split (no options,
+// or nobody else picked: a bar at 100% says nothing).
+export function splitRows(result: RecapResult): SplitRow[] | null {
+	const split = result.split ?? [];
+	const total = split.reduce((sum, option) => sum + option.picks, 0);
+	if (split.length < 2 || total < 2) return null;
+	const rows = split.map((option, index) => ({ ...option, key: `o:${index}`, share: option.picks / total }));
+	if (rows.length <= SPLIT_MAX) return rows;
+
+	// Keep your pick, the winner, then the most picked, up to SPLIT_MAX - 1.
+	const keep = new Set(rows.filter((row) => row.mine || row.won).map((row) => row.key));
+	for (const row of [...rows].sort((a, b) => b.picks - a.picks)) {
+		if (keep.size >= SPLIT_MAX - 1) break;
+		keep.add(row.key);
+	}
+	const rest = rows.filter((row) => !keep.has(row.key));
+	const picks = rest.reduce((sum, row) => sum + row.picks, 0);
+	return [
+		...rows.filter((row) => keep.has(row.key)),
+		{ key: "other", label: "Other options", picks, mine: false, won: false, share: picks / total },
+	];
+}
+
+// "62%", or a count in a small group, where percentages look odd ("2 of 3").
+export function shareLabel(row: SplitRow, total: number) {
+	return total <= 3 ? `${row.picks} of ${total}` : `${Math.round(row.share * 100)}%`;
 }
