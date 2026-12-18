@@ -2372,13 +2372,6 @@ export async function getMyWeeklyRecap(roomId: string, seriesId: string) {
   return (data ?? null) as MyWeeklyRecap | null
 }
 
-export async function dismissWeeklyRecap(seriesId: string, weekKey: string) {
-  const { error } = await untypedSupabase.rpc('dismiss_weekly_recap', {
-    p_series_id: seriesId,
-    p_week_key: weekKey,
-  })
-  if (error) throw error
-}
 // #endregion Home
 
 // #region Up next

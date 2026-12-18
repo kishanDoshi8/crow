@@ -1,11 +1,12 @@
 import { m } from "framer-motion";
-import { CircleSlashIcon, CrownIcon, FlameIcon, PlusIcon } from "lucide-react";
+import { CalendarDaysIcon, CheckIcon, CircleSlashIcon, CrownIcon, FlameIcon, PlusIcon, XIcon } from "lucide-react";
 import { useEffect } from "react";
 import type { RecapMilestone, RecapResult, TopCrow, TopUp } from "@/shared/lib/api";
+import { isCalled, type WeekRecap } from "@/features/recap/lib/recap";
 import { haptic } from "@/shared/lib/effects";
 import { isMilestoneType } from "@/shared/lib/milestones";
 import { getMilestoneVisual } from "@/shared/lib/seriesRecognitionVisuals";
-import { Burst } from "@/shared/ui";
+import { Burst, StatStrip } from "@/shared/ui";
 import { cn, formatSignedPoints, ordinal } from "@/shared/lib/utils";
 import { CrowTile } from "@/shared/ui/crow-mark";
 import { CountTo } from "@/features/recap/components/CountTo";
@@ -364,5 +365,175 @@ function TopUpRow({ topUp, showName, delay }: Readonly<{ topUp: TopUp; showName:
 				/>
 			</div>
 		</m.li>
+	);
+}
+
+function netTone(net: number) {
+	if (net > 0) return "text-win";
+	if (net < 0) return "text-loss";
+	return "text-muted-foreground";
+}
+
+// The results past the recap's cap, together: how they went overall, then
+// each one in a line.
+export function RestCard({ results }: Readonly<{ results: RecapResult[] }>) {
+	const called = results.filter(isCalled).length;
+	const net = results.reduce((sum, result) => sum + result.net, 0);
+	useEffect(() => {
+		haptic("tap");
+	}, []);
+
+	return (
+		<article className={cn(CARD, "justify-start")}>
+			<m.h2
+				className='mt-6 text-3xl font-black tracking-tight'
+				initial={{ opacity: 0, y: 8 }}
+				animate={{ opacity: 1, y: 0 }}
+			>
+				And the rest
+			</m.h2>
+			<p className='mt-1 text-sm text-muted-foreground'>
+				{results.length} more {results.length === 1 ? "result" : "results"}
+			</p>
+			<StatStrip
+				className='mt-5 w-full text-left'
+				size='lg'
+				stats={[
+					{ label: "Called", value: `${called} of ${results.length}` },
+					{
+						label: "Points",
+						value: <CountTo value={net} format={(value) => formatSignedPoints(Math.round(value))} delay={0.2} />,
+						tone: netTone(net),
+					},
+				]}
+			/>
+			<ul className='mt-4 flex w-full min-h-0 flex-col divide-y overflow-y-auto rounded-2xl border text-left'>
+				{results.map((result, i) => {
+					const won = isCalled(result);
+					return (
+						<m.li
+							key={result.prediction_id}
+							className='flex items-center gap-3 px-3.5 py-2.5'
+							initial={{ opacity: 0, x: -10 }}
+							animate={{ opacity: 1, x: 0 }}
+							transition={{ delay: 0.25 + Math.min(i, 8) * 0.06 }}
+						>
+							<span
+								className={cn(
+									"flex size-6 shrink-0 items-center justify-center rounded-full",
+									won ? "bg-win/15 text-win" : "bg-loss/15 text-loss",
+								)}
+								aria-label={won ? "Called it" : "Missed it"}
+							>
+								{won ? <CheckIcon className='size-3.5' strokeWidth={3} /> : <XIcon className='size-3.5' strokeWidth={3} />}
+							</span>
+							<span className='min-w-0 flex-1 truncate text-sm font-medium'>{result.title}</span>
+							<span className={cn("shrink-0 text-sm font-semibold tabular-nums", netTone(result.net))}>
+								{formatSignedPoints(result.net)}
+							</span>
+						</m.li>
+					);
+				})}
+			</ul>
+		</article>
+	);
+}
+
+// Your week in one series, on Monday: how many you called, where your place
+// went, your best call and the player to chase.
+export function WeekCard({ week }: Readonly<{ week: WeekRecap }>) {
+	const up = (week.rank_change ?? 0) > 0 || week.newly_ranked;
+	useEffect(() => {
+		haptic(up ? "win" : "tap");
+	}, [up]);
+	const stats: { label: string; value: string; tone?: string }[] = [];
+	if (week.rank !== null) {
+		const change = week.rank_change ?? 0;
+		stats.push({
+			label: "Place",
+			value:
+				week.newly_ranked
+					? `Now ${ordinal(week.rank)}`
+					: change === 0
+						? ordinal(week.rank)
+						: `${change > 0 ? "Up" : "Down"} to ${ordinal(week.rank)}`,
+			tone: week.newly_ranked || change > 0 ? "text-win" : change < 0 ? "text-loss" : undefined,
+		});
+	}
+	stats.push({ label: "Points", value: formatSignedPoints(week.balance_change), tone: netTone(week.balance_change) });
+	const rival = week.rival;
+
+	return (
+		<article className={cn(CARD, "border-accent/40")}>
+			<div
+				aria-hidden='true'
+				className='pointer-events-none absolute inset-0 rounded-[inherit]'
+				style={{
+					background:
+						"radial-gradient(90% 55% at 50% 28%, color-mix(in oklch, var(--accent) 18%, transparent), transparent 70%)",
+				}}
+			/>
+			<p className='absolute inset-x-6 top-6 truncate text-xs font-medium text-muted-foreground'>{week.series_title}</p>
+			<m.div
+				className='relative flex size-14 items-center justify-center rounded-2xl bg-accent/15 text-accent'
+				initial={{ scale: 0.4, rotate: -20, opacity: 0 }}
+				animate={{ scale: 1, rotate: 0, opacity: 1 }}
+				transition={{ type: "spring", stiffness: 320, damping: 14 }}
+			>
+				<CalendarDaysIcon className='size-7' aria-hidden='true' />
+			</m.div>
+			<m.p
+				className='relative mt-4 text-sm font-semibold text-accent'
+				initial={{ opacity: 0, y: 6 }}
+				animate={{ opacity: 1, y: 0 }}
+				transition={{ delay: 0.15 }}
+			>
+				Your week
+			</m.p>
+			<m.h2
+				className='relative mt-1 text-3xl font-black tracking-tight'
+				initial={{ opacity: 0, y: 8 }}
+				animate={{ opacity: 1, y: 0 }}
+				transition={{ delay: 0.25 }}
+			>
+				{week.week && week.week.picks > 0 ? `You called ${week.week.called} of ${week.week.picks}` : "A quiet week"}
+			</m.h2>
+			<m.div
+				className='relative mt-5 w-full text-left'
+				initial={{ opacity: 0, y: 8 }}
+				animate={{ opacity: 1, y: 0 }}
+				transition={{ delay: 0.4 }}
+			>
+				<StatStrip stats={stats} />
+			</m.div>
+			{week.best_call ? (
+				<m.p
+					className='relative mt-4 flex w-full items-baseline justify-between gap-3 text-left text-sm'
+					initial={{ opacity: 0 }}
+					animate={{ opacity: 1 }}
+					transition={{ delay: 0.55 }}
+				>
+					<span className='min-w-0 truncate'>
+						<span className='text-muted-foreground'>Best call: </span>
+						{week.best_call.title}
+					</span>
+					<span className='shrink-0 font-semibold text-win tabular-nums'>{formatSignedPoints(week.best_call.net)}</span>
+				</m.p>
+			) : null}
+			{rival ? (
+				<m.p
+					className='relative mt-2 w-full text-left text-sm text-muted-foreground'
+					initial={{ opacity: 0 }}
+					animate={{ opacity: 1 }}
+					transition={{ delay: 0.65 }}
+				>
+					{rival.gap === 0
+						? `Level with ${rival.username}.`
+						: rival.ahead
+							? `${rival.gap.toLocaleString()} ${rival.gap === 1 ? "point" : "points"} behind ${rival.username}.`
+							: `${rival.gap.toLocaleString()} ${rival.gap === 1 ? "point" : "points"} ahead of ${rival.username}.`}
+				</m.p>
+			) : null}
+		</article>
 	);
 }

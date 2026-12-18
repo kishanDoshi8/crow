@@ -30,10 +30,10 @@ export function EffectsSettings() {
 				<div className='min-w-0'>
 					<span className='block text-sm font-medium'>Replay your week</span>
 					<span className='block text-sm text-muted-foreground'>
-						Your results from the last 7 days, one card at a time.
+						The last 7 days in your busiest room, one card at a time.
 					</span>
 				</div>
-				<Button variant='outline' size='sm' className='shrink-0' onClick={replayRecap}>
+				<Button variant='outline' size='sm' className='shrink-0' onClick={() => replayRecap()}>
 					<PlayIcon className='size-3.5' />
 					Replay
 				</Button>

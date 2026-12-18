@@ -12,14 +12,18 @@ import {
 	rivalryLines,
 	summarize,
 	type PlaceMove,
+	type RecapItem,
 	type RivalBySeries,
+	type WeekRecap,
 } from "@/features/recap/lib/recap";
 import {
 	CalledOffCard,
 	MilestoneCard,
+	RestCard,
 	StreakCard,
 	TopCrowCard,
 	TopUpCard,
+	WeekCard,
 } from "@/features/recap/components/RecapMomentCard";
 import { RecapResultCard } from "@/features/recap/components/RecapResultCard";
 import { RecapSummary } from "@/features/recap/components/RecapSummary";
@@ -44,12 +48,19 @@ type Props = {
 	standings?: RecapStanding[];
 	// Your head-to-head records, for a line where a result changed one.
 	records?: Rival[];
+	// Your week per series, on Monday: just before the top crow.
+	weeks?: WeekRecap[];
+	// The room the recap is for.
+	roomName: string;
+	// At most this many results get a card each; the rest share one.
+	cap?: number;
 	// A replay of the last week rather than what's new.
 	replay?: boolean;
 	// "Call it" on the summary: close and go to the room.
 	onOpenRoom?: (roomCode: string) => void;
-	// shareBest: the player tapped "Crow about it" on their best call.
-	onClose: (shareBest?: RecapResult) => void;
+	// reached: the cards the player got to (the rest stay new for next
+	// time). shareBest: they tapped "Crow about it" on their best call.
+	onClose: (reached: RecapItem[], shareBest?: RecapResult) => void;
 };
 
 // The recap that opens with the app: an intro, one card per result (tap or
@@ -62,8 +73,11 @@ export default function RecapOverlay({
 	topUps = [],
 	standings = [],
 	records = [],
+	weeks = [],
+	roomName,
+	cap,
 	replay = false,
-	onClose,
+	onClose: close,
 	onOpenRoom,
 }: Readonly<Props>) {
 	const summary = useMemo(() => summarize(results), [results]);
@@ -79,8 +93,8 @@ export default function RecapOverlay({
 	// A new mix of sub-lines each time the recap opens.
 	const [seed] = useState(() => Math.floor(Math.random() * 60));
 	const items = useMemo(
-		() => recapItems(results, milestones, seed, topCrows, topUps),
-		[results, milestones, seed, topCrows, topUps],
+		() => recapItems(results, milestones, seed, topCrows, topUps, { cap, weeks }),
+		[results, milestones, seed, topCrows, topUps, cap, weeks],
 	);
 	// Head-to-head lines, by step.
 	const rivalry = useMemo(() => rivalryLines(items, records, rivals), [items, records, rivals]);
@@ -111,6 +125,10 @@ export default function RecapOverlay({
 		return moves;
 	}, [items, standings]);
 	const [step, setStep] = useState(INTRO);
+	// The furthest card reached: everything up to it counts as watched.
+	const furthest = useRef(INTRO);
+	furthest.current = Math.max(furthest.current, step);
+	const onClose = (shareBest?: RecapResult) => close(items.slice(0, furthest.current + 1), shareBest);
 	const [direction, setDirection] = useState(1);
 	const [revealed, setRevealed] = useState<Set<number>>(() => new Set());
 	const [revealNow, setRevealNow] = useState(false);
@@ -185,22 +203,20 @@ export default function RecapOverlay({
 		else if (info.offset.x > SWIPE_PX) go(step - 1);
 	};
 
-	const roomCount = summary.rooms.length;
-	let introLine =
-		roomCount > 1
-			? `${results.length} results from ${roomCount} rooms`
-			: `${results.length} ${results.length === 1 ? "result" : "results"} from ${summary.rooms[0]?.name}`;
-	if (results.length === 0) {
-		introLine = milestones.length === 1 ? "You reached a milestone" : `You reached ${milestones.length} milestones`;
-	}
-	if (results.length + milestones.length === 0 && topCrows.length > 0) {
-		introLine = topCrows.length === 1 ? `Week ${topCrows[0].week_number} in ${topCrows[0].room_name}` : "Last week in your rooms";
-	}
-	if (results.length + milestones.length + topCrows.length === 0 && topUps.length > 0) {
-		introLine = "A new week, fresh points";
-	}
-	if (replay && results.length > 0) {
-		introLine = `${results.length} ${results.length === 1 ? "result" : "results"} in the last 7 days`;
+	const resultCount = results.length;
+	const weekNumber = topCrows[0]?.week_number;
+	let title = "Results are in";
+	let introLine = `${resultCount} ${resultCount === 1 ? "result" : "results"} in ${roomName}`;
+	if (replay) {
+		title = "Last 7 days";
+		introLine = resultCount > 0 ? `${resultCount} ${resultCount === 1 ? "result" : "results"} in ${roomName}` : roomName;
+	} else if (resultCount === 0 && milestones.length > 0) {
+		title = milestones.length === 1 ? "New milestone" : "New milestones";
+		introLine = roomName;
+	} else if (resultCount === 0) {
+		// Only Monday's cards: the top-up, your week, the top crow.
+		title = "A new week";
+		introLine = weekNumber ? `Week ${weekNumber} in ${roomName}` : `Weekly top-up in ${roomName}`;
 	}
 
 	return createPortal(
@@ -267,17 +283,7 @@ export default function RecapOverlay({
 					>
 						{step === INTRO ? (
 							<Intro
-								title={
-									replay
-										? "Your week"
-										: results.length > 0
-											? "Results are in"
-											: milestones.length === 0
-												? "Top crow"
-												: milestones.length === 1
-													? "New milestone"
-													: "New milestones"
-								}
+								title={title}
 								line={introLine}
 								onStart={() => go(0)}
 							/>
@@ -286,7 +292,13 @@ export default function RecapOverlay({
 								summary={summary}
 								milestones={milestones.length}
 								standings={standings}
-								onOpenRoom={onOpenRoom}
+								onOpenRoom={
+									onOpenRoom &&
+									((roomCode) => {
+										onClose();
+										onOpenRoom(roomCode);
+									})
+								}
 							/>
 						) : item.kind === "streak" ? (
 							<StreakCard roomName={item.roomName} streak={item.streak} />
@@ -298,6 +310,10 @@ export default function RecapOverlay({
 							<TopCrowCard crow={item.crow} />
 						) : item.kind === "topUp" ? (
 							<TopUpCard topUps={item.topUps} />
+						) : item.kind === "rest" ? (
+							<RestCard results={item.results} />
+						) : item.kind === "week" ? (
+							<WeekCard week={item.week} />
 						) : (
 							<RecapResultCard
 								result={item.result}

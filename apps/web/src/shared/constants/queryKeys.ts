@@ -118,8 +118,6 @@ export const roomKeys = {
     [...roomKeys.detail(roomId), "memberProfile", playerId, "style"] as const,
   unseenResults: (roomId: string, seriesId: string) =>
     [...roomKeys.detail(roomId), "unseenResults", seriesId] as const,
-  myWeeklyRecap: (roomId: string, seriesId: string) =>
-    [...roomKeys.detail(roomId), "myWeeklyRecap", seriesId] as const,
   roomTags: (roomId: string) =>
     [...roomKeys.detail(roomId), "roomTags"] as const,
 

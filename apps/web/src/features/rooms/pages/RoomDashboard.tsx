@@ -4,7 +4,7 @@ import { NeedsYouCard } from "@/features/rooms/components/NeedsYouCard";
 import { SeriesHeroCard } from "@/features/rooms/components/SeriesHeroCard";
 import { SmallRoomInviteCard } from "@/features/rooms/components/SmallRoomInviteCard";
 import { ResultsCard } from "@/features/rooms/components/ResultsCard";
-import { WeeklyRecapCard } from "@/features/rooms/components/WeeklyRecapCard";
+import { RoomRecapRow } from "@/features/recap";
 import { RoomChecklist } from "@/features/rooms/components/RoomChecklist";
 import { NewSeriesBanner, UpNextBallot, useCurrentSeries } from "@/features/series";
 import { useRoomRole } from "@/features/rooms/hooks/useRoomRole";
@@ -38,7 +38,7 @@ function RoomDashboard() {
 					<InPlayPredictions layout='grid' />
 				</div>
 				<aside aria-label='More in this room' className='flex min-w-0 flex-col gap-1 pt-4'>
-					<WeeklyRecapCard />
+					<RoomRecapRow roomCode={room.code} />
 					<NeedsYouCard />
 					<ResultsCard />
 					<SmallRoomInviteCard />
@@ -61,7 +61,7 @@ function RoomDashboard() {
 				<RoomChecklist room={room} isHost={isHost} />
 				{askNow ? <div className='mt-3'>{upNext("prompt")}</div> : null}
 				<ResultsCard />
-				<WeeklyRecapCard />
+				<RoomRecapRow roomCode={room.code} />
 				<NeedsYouCard />
 				<SmallRoomInviteCard />
 			</div>
