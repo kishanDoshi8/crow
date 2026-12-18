@@ -7,7 +7,8 @@ import {
 import type { UnseenResult } from "@/shared/lib/api";
 import { cn, formatSignedPoints } from "@/shared/lib/utils";
 import { FactTag, Skeleton } from "@/shared/ui";
-import { CheckIcon, CircleSlashIcon, XIcon } from "lucide-react";
+import { CheckIcon, CircleSlashIcon, PlayIcon, XIcon } from "lucide-react";
+import { replayRecap } from "@/features/recap";
 import { AnimatePresence, m } from "framer-motion";
 import { Link } from "react-router-dom";
 
@@ -80,9 +81,20 @@ export function ResultsCard() {
 			</div>
 
 			{results.length === 0 ? (
-				<p className='mt-1 text-sm text-muted-foreground'>
-					All caught up. Results land here.
-				</p>
+				<div className='mt-1 flex items-center justify-between gap-3'>
+					<p className='text-sm text-muted-foreground'>
+						All caught up. Results land here.
+					</p>
+					{/* Nothing new: the room's last 7 days, one card at a time. */}
+					<button
+						type='button'
+						onClick={() => replayRecap(room.code)}
+						className='-my-1 flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-primary hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+					>
+						<PlayIcon className='size-3 fill-current' aria-hidden='true' />
+						Replay week
+					</button>
+				</div>
 			) : (
 				<ul className='mt-1.5 flex flex-col'>
 					<AnimatePresence initial={false}>

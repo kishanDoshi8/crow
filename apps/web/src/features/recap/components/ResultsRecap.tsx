@@ -10,7 +10,9 @@ import {
 	getMyTopCrows,
 	getMyTopUps,
 	getMyUnseenMilestones,
+	getMyMissedWeek,
 	getMyWeeklyRecap,
+	getSeriesWeeklyRecap,
 	type RecapMilestone,
 	type RecapResult,
 	type RecapStanding,
@@ -18,7 +20,8 @@ import {
 	type TopCrow,
 	type TopUp,
 } from "@/shared/lib/api";
-import { profileKeys, recapStandingsKey } from "@/shared/constants/queryKeys";
+import { profileKeys, recapStandingsKey, roomKeys } from "@/shared/constants/queryKeys";
+import { ShareWeeklySheet } from "@/features/share";
 import { useEffectSetting } from "@/shared/lib/effects";
 import {
 	useMarkBookendsSeen,
@@ -37,6 +40,7 @@ import {
 	QUICK_CAP,
 	type RecapItem,
 	type RoomRecap,
+	type MissedRecap,
 	type WeekRecap,
 } from "@/features/recap/lib/recap";
 import type { LiveCard } from "@/features/recap/components/LiveCards";
@@ -69,6 +73,10 @@ type Recap = {
 	topUps: TopUp[];
 	// Your week in each series with a top crow, for the closing card.
 	weeks: WeekRecap[];
+	// What you missed in each series you sat out last week.
+	missed: MissedRecap[];
+	// Last week's standings to offer for sharing, when there are some.
+	shareWeek: TopCrow | null;
 	standings: RecapStanding[];
 	// Your head-to-head records now, for "That's 5–4 to you against Maya".
 	records: Rival[];
@@ -159,13 +167,48 @@ export function ResultsRecap() {
 					.catch(() => null),
 			),
 		).then((weeks) => weeks.filter((week): week is WeekRecap => week !== null));
+	// Last week in each series you picked nothing in; skipped if it fails.
+	const fetchMissed = (crows: TopCrow[]) =>
+		Promise.all(
+			crows.map((crow) =>
+				getMyMissedWeek(crow.series_id)
+					.then((week): MissedRecap | null =>
+						week && week.picked === 0 && week.questions.length > 0
+							? { ...week, series_title: crow.series_title, room_name: crow.room_name }
+							: null,
+					)
+					.catch(() => null),
+			),
+		).then((rows) => rows.filter((row): row is MissedRecap => row !== null));
+	// The first series with last week's standings to share, if any.
+	const fetchShareWeek = (crows: TopCrow[]) =>
+		Promise.all(
+			crows.map((crow) =>
+				queryClient
+					.fetchQuery({
+						queryKey: roomKeys.seriesWeeklyRecap(crow.room_id, crow.series_id),
+						queryFn: () => getSeriesWeeklyRecap(crow.room_id, crow.series_id),
+						staleTime: 60_000,
+					})
+					.then((week) => ((week?.standings.length ?? 0) > 0 ? crow : null))
+					.catch(() => null),
+			),
+		).then((rows) => rows.find((row) => row !== null) ?? null);
 	const openRecap = (room: Pending, options: { cap?: number; replay?: boolean }) => {
-		void Promise.all([fetchStandings(room.results), fetchRecords(room.results), fetchWeeks(room.topCrows)]).then(
-			([standings, records, weeks]) => setOverlay({ ...room, ...options, standings, records, weeks }),
+		void Promise.all([
+			fetchStandings(room.results),
+			fetchRecords(room.results),
+			fetchWeeks(room.topCrows),
+			fetchMissed(room.topCrows),
+			fetchShareWeek(room.topCrows),
+		]).then(([standings, records, weeks, missed, shareWeek]) =>
+			setOverlay({ ...room, ...options, standings, records, weeks, missed, shareWeek }),
 		);
 	};
 
 	const [overlay, setOverlay] = useState<Recap | null>(null);
+	// Last week's standings, shared from the recap's last card.
+	const [sharing, setSharing] = useState<TopCrow | null>(null);
 	const [cards, setCards] = useState<LiveCard[]>([]);
 	// Stays mounted after the first card, so the last one can slide away.
 	const [cardsMounted, setCardsMounted] = useState(false);
@@ -296,7 +339,7 @@ export function ResultsRecap() {
 				const rooms = groupByRoom(results, milestones, topCrows, topUps);
 				const room = roomCode ? rooms.find((entry) => entry.roomCode === roomCode) : rooms[0];
 				if (!room) {
-					toast(roomCode ? "No results in this room in the last 7 days." : "No results in the last 7 days.", {
+					toast(roomCode ? "Nothing to replay from the last 7 days." : "No results in the last 7 days.", {
 						position: "top-center",
 					});
 					return;
@@ -325,7 +368,7 @@ export function ResultsRecap() {
 	});
 
 	// Marks seen only the cards you reached; a replay marks nothing.
-	const closeRecap = (reached: RecapItem[] = [], shareBest?: RecapResult) => {
+	const closeRecap = (reached: RecapItem[] = [], share?: TopCrow) => {
 		if (!overlay) return;
 		if (!overlay.replay) {
 			const results: string[] = [];
@@ -346,9 +389,7 @@ export function ResultsRecap() {
 			markBookendsSeen(topCrows, topUps);
 		}
 		setOverlay(null);
-		if (shareBest) {
-			navigate(`/rooms/${shareBest.room_code}/predictions/${shareBest.prediction_id}?share=1`);
-		}
+		if (share) setSharing(share);
 	};
 
 	const dismissCard = (key: string) => setCards((current) => current.filter((card) => card.key !== key));
@@ -370,6 +411,8 @@ export function ResultsRecap() {
 						results={overlay.results}
 						milestones={overlay.milestones}
 						weeks={overlay.weeks}
+						missed={overlay.missed}
+						shareWeek={overlay.shareWeek}
 						roomName={overlay.roomName}
 						cap={overlay.cap}
 						topCrows={overlay.topCrows}
@@ -382,6 +425,16 @@ export function ResultsRecap() {
 					/>
 				) : null}
 			</AnimatePresence>
+			{sharing ? (
+				<ShareWeeklySheet
+					room={{ id: sharing.room_id, name: sharing.room_name, code: sharing.room_code }}
+					series={{ id: sharing.series_id, title: sharing.series_title }}
+					open
+					onOpenChange={(open) => {
+						if (!open) setSharing(null);
+					}}
+				/>
+			) : null}
 			{cardsMounted ? <LiveCards cards={cards} onDismiss={dismissCard} onOpen={openCard} /> : null}
 		</Suspense>
 	);

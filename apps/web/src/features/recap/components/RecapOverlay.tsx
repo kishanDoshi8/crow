@@ -14,6 +14,7 @@ import {
 	type PlaceMove,
 	type RecapItem,
 	type RivalBySeries,
+	type MissedRecap,
 	type WeekRecap,
 } from "@/features/recap/lib/recap";
 import {
@@ -23,6 +24,7 @@ import {
 	StreakCard,
 	TopCrowCard,
 	TopUpCard,
+	MissedCard,
 	WeekCard,
 } from "@/features/recap/components/RecapMomentCard";
 import { RecapResultCard } from "@/features/recap/components/RecapResultCard";
@@ -50,6 +52,8 @@ type Props = {
 	records?: Rival[];
 	// Your week per series, on Monday: just before the top crow.
 	weeks?: WeekRecap[];
+	// What you missed, per series you sat out last week.
+	missed?: MissedRecap[];
 	// The room the recap is for.
 	roomName: string;
 	// At most this many results get a card each; the rest share one.
@@ -59,8 +63,10 @@ type Props = {
 	// "Call it" on the summary: close and go to the room.
 	onOpenRoom?: (roomCode: string) => void;
 	// reached: the cards the player got to (the rest stay new for next
-	// time). shareBest: they tapped "Crow about it" on their best call.
-	onClose: (reached: RecapItem[], shareBest?: RecapResult) => void;
+	// time). share: they tapped "Share week" on the last card.
+	onClose: (reached: RecapItem[], share?: TopCrow) => void;
+	// The week to offer for sharing on the last card (Monday and replays).
+	shareWeek?: TopCrow | null;
 };
 
 // The recap that opens with the app: an intro, one card per result (tap or
@@ -74,11 +80,13 @@ export default function RecapOverlay({
 	standings = [],
 	records = [],
 	weeks = [],
+	missed = [],
 	roomName,
 	cap,
 	replay = false,
 	onClose: close,
 	onOpenRoom,
+	shareWeek,
 }: Readonly<Props>) {
 	const summary = useMemo(() => summarize(results), [results]);
 	const rivals = useMemo<RivalBySeries>(
@@ -93,8 +101,8 @@ export default function RecapOverlay({
 	// A new mix of sub-lines each time the recap opens.
 	const [seed] = useState(() => Math.floor(Math.random() * 60));
 	const items = useMemo(
-		() => recapItems(results, milestones, seed, topCrows, topUps, { cap, weeks }),
-		[results, milestones, seed, topCrows, topUps, cap, weeks],
+		() => recapItems(results, milestones, seed, topCrows, topUps, { cap, weeks, missed }),
+		[results, milestones, seed, topCrows, topUps, cap, weeks, missed],
 	);
 	// Head-to-head lines, by step.
 	const rivalry = useMemo(() => rivalryLines(items, records, rivals), [items, records, rivals]);
@@ -128,7 +136,7 @@ export default function RecapOverlay({
 	// The furthest card reached: everything up to it counts as watched.
 	const furthest = useRef(INTRO);
 	furthest.current = Math.max(furthest.current, step);
-	const onClose = (shareBest?: RecapResult) => close(items.slice(0, furthest.current + 1), shareBest);
+	const onClose = (share?: TopCrow) => close(items.slice(0, furthest.current + 1), share);
 	const [direction, setDirection] = useState(1);
 	const [revealed, setRevealed] = useState<Set<number>>(() => new Set());
 	const [revealNow, setRevealNow] = useState(false);
@@ -234,17 +242,36 @@ export default function RecapOverlay({
 		>
 			{/* Stories-style progress, and Skip. */}
 			<div className='mx-auto flex w-full max-w-md items-center gap-3 px-4 pt-[max(env(safe-area-inset-top),1rem)]'>
-				<div className='flex flex-1 gap-1' aria-hidden='true'>
-					{(hasSummary ? [...items, null] : items).map((_, i) => (
-						<span key={i} className='h-1 flex-1 overflow-hidden rounded-full bg-muted'>
-							<m.span
-								className='block h-full rounded-full bg-foreground'
-								initial={false}
-								animate={{ width: i < step || (i === step && (i === last || currentRevealed)) ? "100%" : i === step ? "35%" : "0%" }}
-								transition={{ duration: 0.3 }}
-							/>
-						</span>
-					))}
+				{/* A replay can jump straight to any card. */}
+				<div className='flex flex-1 gap-1' aria-hidden={replay ? undefined : true}>
+					{(hasSummary ? [...items, null] : items).map((_, i) => {
+						const bar = (
+							<span className='block h-1 w-full overflow-hidden rounded-full bg-muted'>
+								<m.span
+									className='block h-full rounded-full bg-foreground'
+									initial={false}
+									animate={{ width: i < step || (i === step && (i === last || currentRevealed)) ? "100%" : i === step ? "35%" : "0%" }}
+									transition={{ duration: 0.3 }}
+								/>
+							</span>
+						);
+						return replay ? (
+							<button
+								key={i}
+								type='button'
+								onClick={() => go(i)}
+								aria-label={i === last && hasSummary ? "Go to summary" : `Go to card ${i + 1}`}
+								aria-current={i === step ? "step" : undefined}
+								className='-my-3 flex-1 rounded-sm py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+							>
+								{bar}
+							</button>
+						) : (
+							<span key={i} className='flex-1'>
+								{bar}
+							</span>
+						);
+					})}
 				</div>
 				<Button variant='ghost' size='sm' onClick={() => onClose()} className='-mr-2 shrink-0'>
 					{step === last ? "Close" : "Skip"}
@@ -312,6 +339,8 @@ export default function RecapOverlay({
 							<TopUpCard topUps={item.topUps} />
 						) : item.kind === "rest" ? (
 							<RestCard results={item.results} />
+						) : item.kind === "missed" ? (
+							<MissedCard missed={item.missed} />
 						) : item.kind === "week" ? (
 							<WeekCard week={item.week} />
 						) : (
@@ -333,14 +362,14 @@ export default function RecapOverlay({
 			<div className='mx-auto flex w-full max-w-md flex-col items-center gap-2 px-4 pb-[max(env(safe-area-inset-bottom),1.25rem)] pt-3'>
 				{step === last ? (
 					<div className='flex w-full gap-2'>
-						{summary.best ? (
-							<Button variant='linear' size='lg' className='flex-1' onClick={() => onClose(summary.best ?? undefined)}>
+						{shareWeek ? (
+							<Button variant='linear' size='lg' className='flex-1' onClick={() => onClose(shareWeek)}>
 								<Share2Icon />
-								Crow about it
+								Share week {shareWeek.week_number}
 							</Button>
 						) : null}
 						<Button
-							variant={summary.best ? "outline" : "default"}
+							variant={shareWeek ? "outline" : "default"}
 							size='lg'
 							className='flex-1'
 							onClick={() => onClose()}

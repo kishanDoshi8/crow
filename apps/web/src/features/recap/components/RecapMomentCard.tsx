@@ -1,8 +1,8 @@
 import { m } from "framer-motion";
-import { CalendarDaysIcon, CheckIcon, CircleSlashIcon, CrownIcon, FlameIcon, PlusIcon, XIcon } from "lucide-react";
+import { BinocularsIcon, CalendarDaysIcon, CheckIcon, CircleSlashIcon, CrownIcon, FlameIcon, PlusIcon, XIcon } from "lucide-react";
 import { useEffect } from "react";
 import type { RecapMilestone, RecapResult, TopCrow, TopUp } from "@/shared/lib/api";
-import { isCalled, type WeekRecap } from "@/features/recap/lib/recap";
+import { isCalled, type MissedRecap, type WeekRecap } from "@/features/recap/lib/recap";
 import { haptic } from "@/shared/lib/effects";
 import { isMilestoneType } from "@/shared/lib/milestones";
 import { getMilestoneVisual } from "@/shared/lib/seriesRecognitionVisuals";
@@ -534,6 +534,96 @@ export function WeekCard({ week }: Readonly<{ week: WeekRecap }>) {
 							: `${rival.gap.toLocaleString()} ${rival.gap === 1 ? "point" : "points"} ahead of ${rival.username}.`}
 				</m.p>
 			) : null}
+		</article>
+	);
+}
+
+// Last week in a series you sat out: what settled, the long shots and how
+// many called them, and what's open now. Information, never a telling-off.
+export function MissedCard({ missed }: Readonly<{ missed: MissedRecap }>) {
+	useEffect(() => {
+		haptic("tap");
+	}, []);
+	const { settled, questions, open_now: open } = missed;
+
+	return (
+		<article className={cn(CARD, "justify-start border-primary/30")}>
+			<div
+				aria-hidden='true'
+				className='pointer-events-none absolute inset-0 rounded-[inherit]'
+				style={{
+					background:
+						"radial-gradient(90% 45% at 50% 12%, color-mix(in oklch, var(--primary) 14%, transparent), transparent 70%)",
+				}}
+			/>
+			<p className='relative w-full truncate text-xs font-medium text-muted-foreground'>{missed.series_title}</p>
+			<m.div
+				className='relative mt-4 flex size-12 items-center justify-center rounded-2xl bg-primary/12 text-primary [@media(max-height:600px)]:hidden'
+				initial={{ scale: 0.5, y: 6, opacity: 0 }}
+				animate={{ scale: 1, y: 0, opacity: 1 }}
+				transition={{ type: "spring", stiffness: 320, damping: 16 }}
+			>
+				<BinocularsIcon className='size-6' aria-hidden='true' />
+			</m.div>
+			<m.p
+				className='relative mt-3 text-sm font-semibold text-primary'
+				initial={{ opacity: 0, y: 6 }}
+				animate={{ opacity: 1, y: 0 }}
+				transition={{ delay: 0.1 }}
+			>
+				Meanwhile in {missed.room_name}
+			</m.p>
+			<m.h2
+				className='relative mt-1 text-3xl font-black tracking-tight [@media(max-height:600px)]:text-2xl'
+				initial={{ opacity: 0, y: 8 }}
+				animate={{ opacity: 1, y: 0 }}
+				transition={{ delay: 0.2 }}
+			>
+				{settled === 1 ? "1 result in" : `${settled} results in`}
+			</m.h2>
+			{questions.length > 0 ? (
+				<ul className='relative mt-5 flex w-full min-h-0 [@media(max-height:600px)]:mt-4 flex-col divide-y overflow-y-auto rounded-2xl border bg-card/60 text-left'>
+					{questions.map((question, i) => (
+						<m.li
+							key={question.title + i}
+							className='flex items-center gap-3 px-3.5 py-2.5 [@media(max-height:600px)]:py-2'
+							initial={{ opacity: 0, x: -10 }}
+							animate={{ opacity: 1, x: 0 }}
+							transition={{ delay: 0.35 + i * 0.12 }}
+						>
+							<span className='min-w-0 flex-1'>
+								<span className='block truncate text-sm font-medium'>{question.title}</span>
+								<span className='block truncate text-xs text-muted-foreground'>
+									{question.winning_label} ·{" "}
+									{question.called === 0
+										? "nobody called it"
+										: `${question.called} of ${question.pickers} called it`}
+								</span>
+							</span>
+							{question.multiple ? (
+								<span className='shrink-0 text-sm font-semibold text-muted-foreground tabular-nums'>×{question.multiple}</span>
+							) : null}
+						</m.li>
+					))}
+				</ul>
+			) : null}
+			<m.p
+				className='relative mt-auto pt-4 text-sm text-muted-foreground'
+				initial={{ opacity: 0 }}
+				animate={{ opacity: 1 }}
+				transition={{ delay: 0.8 }}
+			>
+				{open > 0 ? (
+					<>
+						<span className='font-semibold text-foreground'>
+							{open === 1 ? "1 question" : `${open} questions`} open now.
+						</span>{" "}
+						Jump in any time.
+					</>
+				) : (
+					"Nothing open right now. New questions show up in the room."
+				)}
+			</m.p>
 		</article>
 	);
 }
