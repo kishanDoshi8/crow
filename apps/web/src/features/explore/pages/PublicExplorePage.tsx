@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/features/auth";
-import { Loading } from "@/shared/ui";
+import { PageLoader } from "@/shared/ui";
 import { PublicHeader } from "@/features/explore/components/PublicHeader";
 import { PublicRoomList } from "@/features/explore/components/PublicRoomList";
 import { SignInPrompt, type SignInReason } from "@/features/explore/components/SignInPrompt";
@@ -21,9 +21,7 @@ export default function PublicExplorePage() {
 
 	if (isLoading) {
 		return (
-			<div className='flex h-dvh items-center justify-center'>
-				<Loading className='size-10 text-primary' />
-			</div>
+			<PageLoader />
 		);
 	}
 

@@ -4,7 +4,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAdminResults, useIsPlatformAdmin } from "@/features/admin/hooks";
 import { isReady } from "@/features/admin/lib/results";
 import { cn } from "@/shared/lib/utils";
-import { Loading } from "@/shared/ui";
+import { PageLoader } from "@/shared/ui";
 
 const TABS = [
 	{ to: "/admin", label: "Results", end: true, count: true },
@@ -30,9 +30,7 @@ export default function AdminLayout() {
 
 	if (isPending) {
 		return (
-			<div className='flex h-dvh items-center justify-center'>
-				<Loading className='size-10 text-primary' />
-			</div>
+			<PageLoader />
 		);
 	}
 

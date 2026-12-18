@@ -6,8 +6,7 @@ import { useSeriesLeaderboard } from "@/features/leaderboard/hooks/leaderboard";
 import { splitStandings } from "@/features/leaderboard/lib/standings";
 import { useSeriesAwards } from "@/features/series";
 import type { Series } from "@/features/series/types/series";
-import { StandingsCard, type StandingsCardData } from "@/features/share/cards/StandingsCard";
-import { shareHost, shareLink, ShareSheet } from "@/features/share";
+import { shareHost, shareLink, ShareSheet, StandingsCard, type StandingsCardData } from "@/features/share";
 import { getSeriesAwardLabel, getSeriesAwardValue } from "@/shared/lib/seriesRewards";
 
 type Props = {

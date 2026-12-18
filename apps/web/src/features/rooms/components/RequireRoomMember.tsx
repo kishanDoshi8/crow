@@ -1,6 +1,6 @@
 import { usePlayer } from "@/features/home";
 import { useRoom } from "@/features/rooms/hooks/room";
-import { Loading } from "@/shared/ui";
+import { PageLoader } from "@/shared/ui";
 import { Navigate, Outlet, useParams, useLocation } from "react-router-dom";
 import { savePostAuthRedirect } from "@/shared/lib/postAuthRedirect";
 
@@ -12,9 +12,7 @@ export function RequireRoomMember() {
 
 	if (isPlayerLoading || isRoomLoading) {
 		return (
-			<div className='flex items-center justify-center h-dvh'>
-				<Loading className='size-10 text-primary' />
-			</div>
+			<PageLoader />
 		);
 	}
 

@@ -1,6 +1,6 @@
 import { usePlayer } from "@/features/home";
 import { useCancelJoinRequest, useJoinRoom, useJoinScreenRoom } from "@/features/rooms/hooks/room";
-import { Badge, Button, Loading, Spinner } from "@/shared/ui";
+import { Badge, Button, PageLoader, Spinner } from "@/shared/ui";
 import { ChevronLeftIcon, Clock3Icon, UsersIcon } from "lucide-react";
 import { LogoTile } from "@/features/share";
 import { Navigate, useNavigate, useParams, useLocation } from "react-router-dom";
@@ -20,9 +20,7 @@ export function JoinRoomPage() {
 
 	if (isPlayerLoading || isRoomLoading) {
 		return (
-			<div className='flex items-center justify-center h-dvh'>
-				<Loading className='size-10 text-primary' />
-			</div>
+			<PageLoader />
 		);
 	}
 

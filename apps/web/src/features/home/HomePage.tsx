@@ -8,7 +8,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { usePlayer } from "@/features/home/hooks/player";
 import { usePlayerRooms } from "@/features/rooms/hooks/room";
-import { Loading } from "@/shared/ui";
+import { PageLoader } from "@/shared/ui";
 
 export function HomePage() {
 	const navigate = useNavigate();
@@ -108,9 +108,7 @@ export function HomePage() {
 
 	if (isPlayerLoading || willRedirect) {
 		return (
-			<div className='flex items-center justify-center h-dvh'>
-				<Loading className={`size-10 text-primary`} />
-			</div>
+			<PageLoader />
 		);
 	}
 

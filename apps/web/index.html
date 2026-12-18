@@ -31,9 +31,24 @@
                 if (c) {
                     document.documentElement.dataset.theme = t;
                     document.querySelector('meta[name="theme-color"]').setAttribute("content", c);
+                    document.documentElement.style.setProperty("--splash-bg", c);
                 }
             } catch (e) {}
         </script>
+        <!-- The splash below needs to look right before the app's stylesheet
+             arrives (in development it only comes with the scripts), so it
+             carries its own few rules. Colours are literal because the theme
+             tokens aren't loaded yet: the background is the theme-color above
+             (the script sets it per theme) and the glow is --primary. Keep the
+             motion in step with .crow-loader in shared/assets/styles/global.css. -->
+        <style>
+            #splash { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--splash-bg, #080808); }
+            #splash img { display: block; width: 56px; height: 56px; filter: drop-shadow(0 8px 24px rgb(255 32 86 / 0.35)); animation: splash-in 0.25s ease-out 0.15s both, splash-breathe 1.2s ease-in-out 0.4s infinite; }
+            #splash span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+            @keyframes splash-in { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+            @keyframes splash-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+            @media (prefers-reduced-motion: reduce) { #splash img { animation: splash-in 0.25s ease-out 0.15s both; } }
+        </style>
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -41,7 +56,10 @@
     </head>
 
     <body>
-        <div id="root"></div>
+        <!-- Shown until the app's code arrives, then replaced: the same crow
+             loader the app uses (shared/ui/crow-loader.tsx), so the hand-over
+             is seamless. -->
+        <div id="root"><div id="splash" role="status"><img src="/favicon.svg" width="56" height="56" alt="" /><span>Loading</span></div></div>
         <script type="module" src="/src/main.tsx"></script>
     </body>
 

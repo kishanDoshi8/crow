@@ -1,5 +1,5 @@
 import { AnimatePresence, m } from "framer-motion";
-import { CrowTile } from "@/shared/ui/crow-mark";
+import { CrowLoader } from "@/shared/ui";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -449,25 +449,17 @@ export function ResultsRecap() {
 	);
 }
 
-// While a recap someone asked for loads: the page dims and the crow
-// breathes. Shows after a beat, so a quick load never flashes it.
+// While a recap someone asked for loads: the page dims behind the crow
+// loader used everywhere else.
 function RecapLoading({ label }: Readonly<{ label: string }>) {
 	return (
 		<m.div
-			role='status'
-			aria-live='polite'
-			className='fixed inset-0 z-[70] flex flex-col items-center justify-center gap-4 bg-background/80 backdrop-blur-sm'
+			className='fixed inset-0 z-[70] flex items-center justify-center bg-background/80 backdrop-blur-sm'
 			initial={{ opacity: 0 }}
 			animate={{ opacity: 1, transition: { delay: 0.12, duration: 0.2 } }}
 			exit={{ opacity: 0, transition: { duration: 0.15 } }}
 		>
-			<m.div
-				animate={{ scale: [1, 1.08, 1] }}
-				transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut" }}
-			>
-				<CrowTile size={56} />
-			</m.div>
-			<p className='text-sm font-medium text-muted-foreground'>{label}</p>
+			<CrowLoader label={label} />
 		</m.div>
 	);
 }

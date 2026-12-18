@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "@/features/auth/context/AuthContext";
-import { Loading } from "@/shared/ui/spinner";
+import { PageLoader } from "@/shared/ui/crow-loader";
 import { savePostAuthRedirect } from "@/shared/lib/postAuthRedirect";
 
 // A room's Home and its tabs, which have a read-only public version. Invite
@@ -13,9 +13,7 @@ export function ProtectedRoute() {
 
 	if (isLoading) {
 		return (
-			<div className='flex items-center justify-center h-dvh'>
-				<Loading className='size-10 text-primary' />
-			</div>
+			<PageLoader />
 		);
 	}
 

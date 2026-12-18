@@ -23,7 +23,7 @@ import { RoomHeader } from "@/features/predictions";
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { usePlayer, useSetLastVisitedRoom } from "@/features/home";
 import { useMarkHowToPlaySeen } from "@/features/preferences";
-import { Loading } from "@/shared/ui";
+import { PageLoader } from "@/shared/ui";
 import { useAppNavigation } from "@/shared/lib/navigation";
 import { prefetchRoomPages } from "@/app/router/roomPages";
 import { RoomSidebar, SIDEBAR_WIDTH } from "@/app/layouts/RoomSidebar";
@@ -115,9 +115,7 @@ export default function RoomLayout() {
 
 	if (isPending || isPlayerLoading) {
 		return (
-			<div className='flex items-center justify-center h-dvh'>
-				<Loading className={`size-10 text-primary`} />
-			</div>
+			<PageLoader />
 		);
 	}
 
