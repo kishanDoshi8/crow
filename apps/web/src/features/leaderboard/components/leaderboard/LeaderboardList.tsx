@@ -1,6 +1,5 @@
 import { m } from "framer-motion";
 import { useMemo } from "react";
-import type { Rival } from "@/features/profile";
 import { cn } from "@/shared/lib/utils";
 import type { RankReplay } from "@/features/leaderboard/hooks/rankReplay";
 import type { LeaderboardEntry } from "@/features/leaderboard/types/types";
@@ -23,9 +22,6 @@ type Props = {
 	// shows its order and the player's row glows when it lands. Left out on
 	// public pages, which just show the standings.
 	replay?: RankReplay;
-	// Your head-to-head records (useMyRivals): the players just above and
-	// below you show theirs.
-	rivals?: Rival[];
 };
 
 // Rows slide to their new place when the order changes.
@@ -40,13 +36,8 @@ export function LeaderboardList({
 	onRowClick,
 	attachTop = false,
 	replay,
-	rivals,
 }: Readonly<Props>) {
 	const { ranked, unranked } = useMemo(() => splitStandings(entries), [entries]);
-	const records = useMemo(
-		() => neighbourRecords(ranked, currentPlayerId, rivals),
-		[ranked, currentPlayerId, rivals],
-	);
 	const shown = replay?.shown ?? ranked;
 	const move = replay?.move ?? null;
 
@@ -81,7 +72,6 @@ export function LeaderboardList({
 										entry={entry}
 										currentPlayerId={currentPlayerId}
 										onClick={onRowClick}
-										record={records.get(entry.player_id)}
 									/>
 									{/* Your row glows as it lands in its new place. */}
 									{isSelf && move ? (
@@ -131,22 +121,4 @@ export function LeaderboardList({
 			) : null}
 		</div>
 	);
-}
-
-// Your record against the players either side of you in the final order,
-// once you've met (one of you called a question the other missed).
-function neighbourRecords(
-	ranked: LeaderboardEntry[],
-	currentPlayerId: string,
-	rivals: Rival[] | undefined,
-) {
-	const records = new Map<string, Rival>();
-	if (!rivals?.length) return records;
-	const index = ranked.findIndex((entry) => entry.player_id === currentPlayerId);
-	if (index === -1) return records;
-	for (const neighbour of [ranked[index - 1], ranked[index + 1]]) {
-		const rival = neighbour && rivals.find((r) => r.player_id === neighbour.player_id);
-		if (rival && rival.you + rival.them > 0) records.set(rival.player_id, rival);
-	}
-	return records;
 }
