@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	getMyResultsRecap,
+	getMyTopCrows,
 	getMyUnseenMilestones,
 	markMilestonesSeen,
 	markResultsSeen,
 	type RecapMilestone,
 	type RecapResult,
 } from "@/shared/lib/api";
-import { milestonesRecapKey, resultsRecapKey } from "@/shared/constants/queryKeys";
+import { milestonesRecapKey, resultsRecapKey, topCrowsKey } from "@/shared/constants/queryKeys";
 
 // How often to look for new results while the app is in view. Room pages
 // also look straight away when a result lands there (useRoomRealtime).
@@ -33,6 +34,18 @@ export const useUnseenMilestones = (enabled: boolean) =>
 		enabled,
 		staleTime: 0,
 		refetchInterval: POLL_MS,
+		refetchOnWindowFocus: false,
+		refetchOnReconnect: false,
+	});
+
+// Last week's top crow in each of your series. Changes once a week, so
+// it's asked for when the app opens, not polled.
+export const useTopCrows = (enabled: boolean) =>
+	useQuery({
+		queryKey: topCrowsKey,
+		queryFn: () => getMyTopCrows(),
+		enabled,
+		staleTime: 0,
 		refetchOnWindowFocus: false,
 		refetchOnReconnect: false,
 	});

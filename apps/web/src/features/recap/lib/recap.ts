@@ -1,4 +1,5 @@
-import type { RecapMilestone, RecapOption, RecapResult } from "@/shared/lib/api";
+import type { RecapMilestone, RecapOption, RecapResult, TopCrow } from "@/shared/lib/api";
+import { ordinal } from "@/shared/lib/utils";
 
 export type RecapOutcome = "bigWin" | "win" | "loss" | "neutral";
 
@@ -141,6 +142,7 @@ export const STREAK_MIN = 3;
 // One step of the recap, before the summary.
 export type RecapItem =
 	| { kind: "result"; key: string; result: RecapResult; index: number; variant: number }
+	| { kind: "topCrow"; key: string; crow: TopCrow }
 	| { kind: "calledOff"; key: string; results: RecapResult[] }
 	| { kind: "streak"; key: string; roomName: string; streak: number }
 	| { kind: "milestone"; key: string; milestone: RecapMilestone };
@@ -149,7 +151,12 @@ export type RecapItem =
 // together on one quiet card (nothing was at stake, so no build-up); a
 // streak card for each room where the run grew; then milestones.
 // `seed` shifts which sub-lines come up, so each recap reads a bit different.
-export function recapItems(results: RecapResult[], milestones: RecapMilestone[], seed = 0): RecapItem[] {
+export function recapItems(
+	results: RecapResult[],
+	milestones: RecapMilestone[],
+	seed = 0,
+	topCrows: TopCrow[] = [],
+): RecapItem[] {
 	const settled = results.filter((result) => result.status === "revealed");
 	const calledOff = results.filter((result) => result.status !== "revealed");
 	let wins = seed;
@@ -176,7 +183,41 @@ export function recapItems(results: RecapResult[], milestones: RecapMilestone[],
 	for (const milestone of milestones) {
 		items.push({ kind: "milestone", key: `m:${milestone.id}`, milestone });
 	}
+	// Last week's top crow closes the recap.
+	for (const crow of topCrows) {
+		items.push({ kind: "topCrow", key: topCrowKey(crow), crow });
+	}
 	return items;
+}
+
+// A top crow is celebrated once per series and week, on this device.
+function topCrowKey(crow: TopCrow) {
+	return `topCrowSeen:${crow.series_id}:${crow.week_key}`;
+}
+
+export function isTopCrowSeen(crow: TopCrow) {
+	try {
+		return localStorage.getItem(topCrowKey(crow)) !== null;
+	} catch {
+		return false;
+	}
+}
+
+export function markTopCrowsSeen(crows: TopCrow[]) {
+	try {
+		for (const crow of crows) localStorage.setItem(topCrowKey(crow), "1");
+	} catch {
+		// Storage full or blocked: it shows again next time, no harm.
+	}
+}
+
+// "Up to 2nd", "Down to 4th", "Now ranked 3rd": how your place in a series
+// moved across the recap. Null when it didn't move.
+export type PlaceMove = { from: number | null; to: number; seriesTitle: string };
+
+export function placeMoveLine(move: PlaceMove) {
+	if (move.from === null) return `Now ranked ${ordinal(move.to)}`;
+	return `${move.to < move.from ? "Up" : "Down"} to ${ordinal(move.to)}`;
 }
 
 // The most options a recap card lists; past that the rest share one "Other

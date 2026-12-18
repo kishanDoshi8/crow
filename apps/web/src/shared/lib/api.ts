@@ -2244,15 +2244,44 @@ export type RecapStanding = {
   room_code: string
   room_name: string
   rank: number | null
+  // Your place just before the recap's first result (when asked with a
+  // start time); null if you weren't ranked then.
+  rank_before?: number | null
   rival: { username: string; gap: number; ahead: boolean } | null
   open_questions: number
 }
 
-export async function getMyRecapStandings(seriesIds: string[]) {
+export async function getMyRecapStandings(seriesIds: string[], since?: string) {
   const { data, error } = await untypedSupabase.rpc('get_my_recap_standings', {
     p_series_ids: seriesIds,
+    ...(since ? { p_since: since } : {}),
   })
   return assertOk(data, error) as RecapStanding[]
+}
+
+// Top crow: who gained the most points in a series last week (the week the
+// latest Monday snapshot closed), with your own place that week.
+export type TopCrow = {
+  series_id: string
+  series_title: string
+  room_id: string
+  room_code: string
+  room_name: string
+  week_key: string
+  week_number: number
+  username: string
+  net: number
+  called: number
+  picks: number
+  is_me: boolean
+  // Your place and points last week; null if you picked nothing then.
+  my_place: number | null
+  my_net: number | null
+}
+
+export async function getMyTopCrows() {
+  const { data, error } = await untypedSupabase.rpc('get_my_top_crows')
+  return assertOk(data, error) as TopCrow[]
 }
 
 // A milestone you cleared and haven't been shown yet.

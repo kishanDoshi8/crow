@@ -2,13 +2,18 @@ import { AnimatePresence, m, type PanInfo } from "framer-motion";
 import { Share2Icon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { RecapMilestone, RecapResult, RecapStanding } from "@/shared/lib/api";
+import type { RecapMilestone, RecapResult, RecapStanding, TopCrow } from "@/shared/lib/api";
 import { haptic } from "@/shared/lib/effects";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui";
 import { CrowTile } from "@/shared/ui/crow-mark";
-import { recapItems, summarize, type RivalBySeries } from "@/features/recap/lib/recap";
-import { CalledOffCard, MilestoneCard, StreakCard } from "@/features/recap/components/RecapMomentCard";
+import { recapItems, summarize, type PlaceMove, type RivalBySeries } from "@/features/recap/lib/recap";
+import {
+	CalledOffCard,
+	MilestoneCard,
+	StreakCard,
+	TopCrowCard,
+} from "@/features/recap/components/RecapMomentCard";
 import { RecapResultCard } from "@/features/recap/components/RecapResultCard";
 import { RecapSummary } from "@/features/recap/components/RecapSummary";
 
@@ -24,6 +29,8 @@ const cardVariants = {
 type Props = {
 	results: RecapResult[];
 	milestones: RecapMilestone[];
+	// Last week's top crow per series, as the recap's last cards.
+	topCrows?: TopCrow[];
 	// Where you stand per series, for card lines and the summary.
 	standings?: RecapStanding[];
 	// A replay of the last week rather than what's new.
@@ -40,6 +47,7 @@ type Props = {
 export default function RecapOverlay({
 	results,
 	milestones,
+	topCrows = [],
 	standings = [],
 	replay = false,
 	onClose,
@@ -57,8 +65,36 @@ export default function RecapOverlay({
 	);
 	// A new mix of sub-lines each time the recap opens.
 	const [seed] = useState(() => Math.floor(Math.random() * 60));
-	const items = useMemo(() => recapItems(results, milestones, seed), [results, milestones, seed]);
-	const last = items.length; // the summary's step
+	const items = useMemo(
+		() => recapItems(results, milestones, seed, topCrows),
+		[results, milestones, seed, topCrows],
+	);
+	// The summary closes the recap, unless there's only a top crow to show.
+	const hasSummary = results.length + milestones.length > 0;
+	const last = hasSummary ? items.length : items.length - 1; // the final step
+	// Where your place moved in each series, shown on that series' last
+	// result card: from before the recap's first result to now.
+	const placeMoves = useMemo(() => {
+		const moves = new Map<number, PlaceMove>();
+		const seriesCount = new Set(standings.map((standing) => standing.series_id)).size;
+		for (const standing of standings) {
+			if (standing.rank === null || standing.rank_before === undefined || standing.rank === standing.rank_before) {
+				continue;
+			}
+			let lastStep = -1;
+			items.forEach((entry, index) => {
+				if (entry.kind === "result" && entry.result.series_id === standing.series_id) lastStep = index;
+			});
+			if (lastStep < 0) continue;
+			moves.set(lastStep, {
+				from: standing.rank_before,
+				to: standing.rank,
+				// Named only when the recap spans more than one series.
+				seriesTitle: seriesCount > 1 ? standing.series_title : "",
+			});
+		}
+		return moves;
+	}, [items, standings]);
 	const [step, setStep] = useState(INTRO);
 	const [direction, setDirection] = useState(1);
 	const [revealed, setRevealed] = useState<Set<number>>(() => new Set());
@@ -67,7 +103,7 @@ export default function RecapOverlay({
 	// A swipe ends with a click too; don't count it as a tap.
 	const draggedRef = useRef(false);
 
-	const item = step >= 0 && step < last ? items[step] : null;
+	const item = step >= 0 && step < items.length ? items[step] : null;
 	const isCard = item?.kind === "result";
 	// Streak and milestone cards have nothing held back.
 	const currentRevealed = !isCard || revealed.has(step);
@@ -142,6 +178,9 @@ export default function RecapOverlay({
 	if (results.length === 0) {
 		introLine = milestones.length === 1 ? "You reached a milestone" : `You reached ${milestones.length} milestones`;
 	}
+	if (results.length + milestones.length === 0 && topCrows.length > 0) {
+		introLine = topCrows.length === 1 ? `Week ${topCrows[0].week_number} in ${topCrows[0].room_name}` : "Last week in your rooms";
+	}
 	if (replay && results.length > 0) {
 		introLine = `${results.length} ${results.length === 1 ? "result" : "results"} in the last 7 days`;
 	}
@@ -162,7 +201,7 @@ export default function RecapOverlay({
 			{/* Stories-style progress, and Skip. */}
 			<div className='mx-auto flex w-full max-w-md items-center gap-3 px-4 pt-[max(env(safe-area-inset-top),1rem)]'>
 				<div className='flex flex-1 gap-1' aria-hidden='true'>
-					{[...items, null].map((_, i) => (
+					{(hasSummary ? [...items, null] : items).map((_, i) => (
 						<span key={i} className='h-1 flex-1 overflow-hidden rounded-full bg-muted'>
 							<m.span
 								className='block h-full rounded-full bg-foreground'
@@ -209,7 +248,21 @@ export default function RecapOverlay({
 						className='relative w-full touch-pan-y'
 					>
 						{step === INTRO ? (
-							<Intro title={replay ? "Your week" : results.length > 0 ? "Results are in" : milestones.length === 1 ? "New milestone" : "New milestones"} line={introLine} onStart={() => go(0)} />
+							<Intro
+								title={
+									replay
+										? "Your week"
+										: results.length > 0
+											? "Results are in"
+											: milestones.length === 0
+												? "Top crow"
+												: milestones.length === 1
+													? "New milestone"
+													: "New milestones"
+								}
+								line={introLine}
+								onStart={() => go(0)}
+							/>
 						) : !item ? (
 							<RecapSummary
 								summary={summary}
@@ -223,11 +276,14 @@ export default function RecapOverlay({
 							<MilestoneCard milestone={item.milestone} replay={replay} />
 						) : item.kind === "calledOff" ? (
 							<CalledOffCard results={item.results} />
+						) : item.kind === "topCrow" ? (
+							<TopCrowCard crow={item.crow} />
 						) : (
 							<RecapResultCard
 								result={item.result}
 								index={item.index}
 								variant={item.variant}
+								placeMove={placeMoves.get(step)}
 								rivals={rivals}
 								revealNow={revealNow || revealed.has(step)}
 								onRevealed={markRevealed}
