@@ -1,7 +1,17 @@
 import { AnimatePresence } from "framer-motion";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { useLocation, useNavigate } from "react-router-dom";
-import type { RecapMilestone, RecapResult } from "@/shared/lib/api";
+import {
+	getMyRecapStandings,
+	getMyResultsRecap,
+	getMyUnseenMilestones,
+	type RecapMilestone,
+	type RecapResult,
+	type RecapStanding,
+} from "@/shared/lib/api";
+import { recapStandingsKey } from "@/shared/constants/queryKeys";
 import { useEffectSetting } from "@/shared/lib/effects";
 import { useMarkShown, useResultsRecap, useUnseenMilestones } from "@/features/recap/hooks/recap";
 import type { LiveCard } from "@/features/recap/components/LiveCards";
@@ -23,7 +33,20 @@ const MAX_CARDS = 3;
 const QUIET_PAGE = /^\/(?:create-player|admin|account|settings)(?:\/|$)|^\/rooms\/[^/]+\/join(?:\/|$)/;
 const PREDICTION_PAGE = /^\/rooms\/[^/]+\/predictions\/([^/]+)/;
 
-type Recap = { results: RecapResult[]; milestones: RecapMilestone[] };
+type Recap = {
+	results: RecapResult[];
+	milestones: RecapMilestone[];
+	standings: RecapStanding[];
+	replay?: boolean;
+};
+
+// Asking for a replay from anywhere (Home's "Replay your week").
+const replayListeners = new Set<() => void>();
+export function replayRecap() {
+	for (const listener of replayListeners) listener();
+}
+
+const REPLAY_DAYS = 7;
 
 // Celebrates results and milestones once each:
 // - When the app opens (or you come back after a while), the full recap.
@@ -40,6 +63,25 @@ export function ResultsRecap() {
 	const resultsQuery = useResultsRecap(true);
 	const milestonesQuery = useUnseenMilestones(true);
 	const { mutate: markShown } = useMarkShown();
+	const queryClient = useQueryClient();
+
+	// Where you stand in each series of the recap, for card lines and the
+	// summary. Fetched before the recap opens so lines don't change mid-card;
+	// without it the recap still plays.
+	const fetchStandings = (results: RecapResult[]) => {
+		const seriesIds = [...new Set(results.flatMap((row) => (row.series_id ? [row.series_id] : [])))].sort();
+		if (seriesIds.length === 0) return Promise.resolve([] as RecapStanding[]);
+		return queryClient
+			.fetchQuery({
+				queryKey: recapStandingsKey(seriesIds),
+				queryFn: () => getMyRecapStandings(seriesIds),
+				staleTime: 30_000,
+			})
+			.catch(() => [] as RecapStanding[]);
+	};
+	const openRecap = (recap: Omit<Recap, "standings">) => {
+		void fetchStandings(recap.results).then((standings) => setOverlay({ ...recap, standings }));
+	};
 
 	const [overlay, setOverlay] = useState<Recap | null>(null);
 	const [cards, setCards] = useState<LiveCard[]>([]);
@@ -86,7 +128,7 @@ export function ResultsRecap() {
 
 		if (isOpening || results.length + milestones.length >= RECAP_AT) {
 			// Recap turned off: these stay on each room's Home card instead.
-			if (recapOn) setOverlay({ results, milestones });
+			if (recapOn) openRecap({ results, milestones });
 			return;
 		}
 
@@ -104,11 +146,34 @@ export function ResultsRecap() {
 			results: results.map((row) => row.prediction_id),
 			milestones: milestones.map((row) => row.id),
 		});
+		// openRecap only reads stable things (the query client).
 	}, [ready, quiet, overlay, resultRows, milestoneRows, recapOn, openPrediction, markShown]);
+
+	// A replay of the last week: everything, seen or not, and nothing is
+	// marked seen afterwards.
+	useEffect(() => {
+		const onReplay = () => {
+			if (overlay) return;
+			const since = new Date(Date.now() - REPLAY_DAYS * 24 * 60 * 60 * 1000).toISOString();
+			void Promise.all([getMyResultsRecap(since), getMyUnseenMilestones(since)])
+				.then(([results, milestones]) => {
+					if (results.length + milestones.length === 0) {
+						toast("No results in the last 7 days.", { position: "top-center" });
+						return;
+					}
+					openRecap({ results, milestones, replay: true });
+				})
+				.catch(() => toast.error("Couldn't load your week. Try again.", { position: "top-center" }));
+		};
+		replayListeners.add(onReplay);
+		return () => {
+			replayListeners.delete(onReplay);
+		};
+	});
 
 	const closeRecap = (shareBest?: RecapResult) => {
 		if (!overlay) return;
-		markShown({
+		if (!overlay.replay) markShown({
 			results: overlay.results.map((row) => row.prediction_id),
 			milestones: overlay.milestones.map((row) => row.id),
 		});
@@ -136,7 +201,13 @@ export function ResultsRecap() {
 						key='recap'
 						results={overlay.results}
 						milestones={overlay.milestones}
+						standings={overlay.standings}
+						replay={overlay.replay}
 						onClose={closeRecap}
+						onOpenRoom={(roomCode) => {
+							closeRecap();
+							navigate(`/rooms/${roomCode}`);
+						}}
 					/>
 				) : null}
 			</AnimatePresence>

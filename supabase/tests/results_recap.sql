@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(18);
+select plan(25);
 
 insert into auth.users (id, aud, role, email)
 values
@@ -102,6 +102,12 @@ select is(
   -50,
   'a lost pick shows what it cost'
 );
+select is(
+  (select (e->'others')::jsonb from json_array_elements(pg_temp.recap('00000000-0000-0000-0000-000000000b0b')) e
+   where e->>'prediction_id' = current_setting('test.ga')),
+  '[{"username": "alice", "same": false, "called": true}, {"username": "carol", "same": true, "called": false}]'::jsonb,
+  'each result names the others: who picked the same, who called it'
+);
 select is(json_array_length(pg_temp.recap('00000000-0000-0000-0000-000000000b0b')), 1, 'only the player''s own picks, in rooms they''re in');
 
 select pg_temp.login('00000000-0000-0000-0000-00000000a11c');
@@ -109,6 +115,14 @@ set local role authenticated;
 select public.mark_results_seen(array[pg_temp.setting('ga')]);
 reset role;
 select is(json_array_length(pg_temp.recap('00000000-0000-0000-0000-00000000a11c')), 1, 'seen results leave the recap');
+select pg_temp.login('00000000-0000-0000-0000-00000000a11c');
+set local role authenticated;
+select is(
+  json_array_length(public.get_my_results_recap(now() - interval '7 days')),
+  2,
+  'a replay shows the week again, seen or not'
+);
+reset role;
 select is(json_array_length(pg_temp.recap('00000000-0000-0000-0000-000000000b0b')), 1, 'seeing is per player');
 
 -- A pick still waiting on its result isn't in the recap.
@@ -117,6 +131,26 @@ select set_config('test.gc', (public.create_prediction(pg_temp.setting('room_a')
 select public.place_bet(pg_temp.setting('gc'), pg_temp.option_id('gc', 'Home'), 10);
 update public.predictions set status = 'locked' where id = pg_temp.setting('gc');
 select is(json_array_length(pg_temp.recap('00000000-0000-0000-0000-00000000a11c')), 1, 'locked picks wait for their result');
+
+-- The summary: your place, the player to chase, what's open to pick.
+select pg_temp.login('00000000-0000-0000-0000-00000000a11c');
+select public.create_prediction(pg_temp.setting('room_a'), 'Game D', array['Home', 'Away'], now() + interval '1 day', pg_temp.setting('cup_a'));
+set local role authenticated;
+select is(
+  (select jsonb_build_object('rank', (e->>'rank')::int, 'ahead', (e->'rival'->>'ahead')::boolean, 'open_questions', (e->>'open_questions')::int)
+   from json_array_elements(public.get_my_recap_standings(array[pg_temp.setting('cup_a')])) e),
+  '{"rank": 1, "ahead": false, "open_questions": 1}'::jsonb,
+  'the leader sees who is behind them and the one open question they have not picked'
+);
+reset role;
+select pg_temp.login('00000000-0000-0000-0000-000000000b0b');
+set local role authenticated;
+select is(
+  json_array_length(public.get_my_recap_standings(array[pg_temp.setting('cup_b')])),
+  0,
+  'nothing for a series in a room you are not in'
+);
+reset role;
 
 -- A player who is no longer in a room stops seeing its results.
 select is(json_array_length(pg_temp.recap('00000000-0000-0000-0000-00000000ca01')), 2, 'carol sees both rooms');
@@ -172,6 +206,21 @@ select public.mark_milestones_seen(array[pg_temp.setting('century')]);
 reset role;
 select is(json_array_length(pg_temp.milestones('00000000-0000-0000-0000-00000000a11c')), 0, 'a celebrated milestone is not shown again');
 
+-- A replay shows celebrated milestones again, at most 31 days back, and only your own.
+select pg_temp.login('00000000-0000-0000-0000-00000000a11c');
+set local role authenticated;
+select is(
+  (select array_agg(e->>'milestone_type' order by e->>'milestone_type')
+     from json_array_elements(public.get_my_unseen_milestones(now() - interval '60 days')) e),
+  array['CENTURY', 'MOONSHOT'],
+  'a replay shows celebrated milestones again, at most 31 days back'
+);
+reset role;
+select pg_temp.login('00000000-0000-0000-0000-000000000b0b');
+set local role authenticated;
+select is(json_array_length(public.get_my_unseen_milestones(now() - interval '60 days')), 0, 'a replay only shows your own milestones');
+reset role;
+
 set local role anon;
 select throws_ok($$ select public.get_my_unseen_milestones() $$, '42501', NULL, 'signed-out visitors cannot ask for milestones');
 select throws_ok($$ select public.mark_milestones_seen(array[]::uuid[]) $$, '42501', NULL, 'or mark them seen');
@@ -182,9 +231,7 @@ select is(
   'when a player saw a milestone stays private'
 );
 set local role anon;
-reset role;
-
-set local role anon;
+select throws_ok($$ select public.get_my_recap_standings(array[]::uuid[]) $$, '42501', NULL, 'signed-out visitors cannot ask for standings');
 select throws_ok($$ select public.get_my_results_recap() $$, '42501', NULL, 'signed-out visitors cannot call it');
 reset role;
 

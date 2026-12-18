@@ -1,7 +1,11 @@
 -- Milestones the caller cleared in the last 14 days and hasn't been shown
 -- yet, in rooms they're still in, oldest first: the recap and the in-app
--- cards celebrate them once. Callers: any signed-in player, for their own.
-create or replace function public.get_my_unseen_milestones()
+-- cards celebrate them once. With p_since (a replay): every milestone
+-- cleared since then (at most 31 days back), shown or not.
+-- Callers: any signed-in player, for their own.
+create or replace function public.get_my_unseen_milestones(
+  p_since timestamptz default null
+)
 returns json
 language plpgsql
 stable
@@ -32,8 +36,11 @@ begin
     join public.rooms ro on ro.id = m.room_id
     join public.room_members rm on rm.room_id = m.room_id and rm.player_id = v_player_id
     where m.player_id = v_player_id
-      and m.celebrated_at is null
-      and m.created_at >= now() - interval '14 days'
+      and (p_since is not null or m.celebrated_at is null)
+      and m.created_at >= case
+        when p_since is null then now() - interval '14 days'
+        else greatest(p_since, now() - interval '31 days')
+      end
   ) r;
 
   return v_result;

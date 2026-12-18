@@ -17,7 +17,7 @@ const POLL_MS = 90_000;
 export const useResultsRecap = (enabled: boolean) =>
 	useQuery({
 		queryKey: resultsRecapKey,
-		queryFn: getMyResultsRecap,
+		queryFn: () => getMyResultsRecap(),
 		enabled,
 		staleTime: 0,
 		refetchInterval: POLL_MS,
@@ -29,7 +29,7 @@ export const useResultsRecap = (enabled: boolean) =>
 export const useUnseenMilestones = (enabled: boolean) =>
 	useQuery({
 		queryKey: milestonesRecapKey,
-		queryFn: getMyUnseenMilestones,
+		queryFn: () => getMyUnseenMilestones(),
 		enabled,
 		staleTime: 0,
 		refetchInterval: POLL_MS,

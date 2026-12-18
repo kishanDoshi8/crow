@@ -6,12 +6,21 @@ import { haptic } from "@/shared/lib/effects";
 import { cn, formatSignedPoints } from "@/shared/lib/utils";
 import { Burst } from "@/shared/ui";
 import { CrowTile } from "@/shared/ui/crow-mark";
-import { calledLine, outcomeOf, type RecapOutcome } from "@/features/recap/lib/recap";
+import {
+	calledLine,
+	outcomeOf,
+	storyLine,
+	type RecapOutcome,
+	type RivalBySeries,
+} from "@/features/recap/lib/recap";
 import { CountTo } from "@/features/recap/components/CountTo";
 
 // How long the result holds back before it shows, in ms. Long enough to
 // lean in, short enough not to drag over ten cards.
 const SUSPENSE_MS = 1100;
+// After the first few cards the pause gets shorter, so a long recap moves.
+const QUICK_AFTER = 5;
+const QUICK_SUSPENSE_MS = 550;
 const TICKS = 3;
 
 const STAMP: Record<RecapOutcome, { label: string; Icon: typeof CheckIcon; tone: string; ring: string }> = {
@@ -43,10 +52,13 @@ const CARD_MOTION: Record<RecapOutcome, TargetAndTransition> = {
 	neutral: { opacity: [0.85, 1], transition: { duration: 0.3 } },
 };
 
-function subline(result: RecapResult, outcome: RecapOutcome) {
-	if (outcome === "neutral") return "Everyone gets their points back.";
-	if (outcome === "loss") return "Time to eat crow.";
-	return calledLine(result);
+// Under the points: the crow line for a miss, and the story (who called it
+// with you, who saw it coming), else the count.
+function lines(result: RecapResult, outcome: RecapOutcome, rivals?: RivalBySeries) {
+	if (outcome === "neutral") return { main: "Everyone gets their points back.", story: null };
+	const story = storyLine(result, rivals);
+	if (outcome === "loss") return { main: "Time to eat crow.", story };
+	return { main: story ?? calledLine(result), story: null };
 }
 
 // One result in the recap: the question and your pick, a short pause, then
@@ -54,9 +66,18 @@ function subline(result: RecapResult, outcome: RecapOutcome) {
 // straight away (`revealNow`).
 export function RecapResultCard({
 	result,
+	index = 0,
+	rivals,
 	revealNow,
 	onRevealed,
-}: Readonly<{ result: RecapResult; revealNow: boolean; onRevealed: () => void }>) {
+}: Readonly<{
+	result: RecapResult;
+	// Its place among the results, for the pause length.
+	index?: number;
+	rivals?: RivalBySeries;
+	revealNow: boolean;
+	onRevealed: () => void;
+}>) {
 	const reduceMotion = useReducedMotion();
 	const [revealed, setRevealed] = useState(false);
 	const outcome = outcomeOf(result);
@@ -66,7 +87,8 @@ export function RecapResultCard({
 	// The lead-up: a few light ticks, then the result.
 	useEffect(() => {
 		if (revealed) return;
-		const wait = revealNow ? 0 : reduceMotion ? 350 : SUSPENSE_MS;
+		const pause = index >= QUICK_AFTER ? QUICK_SUSPENSE_MS : SUSPENSE_MS;
+		const wait = revealNow ? 0 : reduceMotion ? 350 : pause;
 		const ticks = revealNow
 			? []
 			: Array.from({ length: TICKS }, (_, i) =>
@@ -77,7 +99,7 @@ export function RecapResultCard({
 			ticks.forEach((id) => window.clearTimeout(id));
 			window.clearTimeout(done);
 		};
-	}, [revealNow, revealed, reduceMotion]);
+	}, [revealNow, revealed, reduceMotion, index]);
 
 	// Once per card: the buzz, and tell the recap it's been seen.
 	const onRevealedRef = useRef(onRevealed);
@@ -89,7 +111,7 @@ export function RecapResultCard({
 	}, [revealed, outcome]);
 
 	const pickWasWinner = result.status === "revealed" && result.winning_label === result.my_pick;
-	const line = revealed ? subline(result, outcome) : null;
+	const { main: line, story } = revealed ? lines(result, outcome, rivals) : { main: null, story: null };
 
 	return (
 		<m.article
@@ -205,12 +227,22 @@ export function RecapResultCard({
 
 						{line ? (
 							<m.p
-								className='mt-1.5 text-sm font-medium text-muted-foreground'
+								className='mt-1.5 text-sm font-medium text-foreground/80'
 								initial={{ opacity: 0 }}
 								animate={{ opacity: 1 }}
 								transition={{ delay: 0.35 }}
 							>
 								{line}
+							</m.p>
+						) : null}
+						{story ? (
+							<m.p
+								className='mt-0.5 text-sm text-foreground/80'
+								initial={{ opacity: 0, y: 4 }}
+								animate={{ opacity: 1, y: 0 }}
+								transition={{ delay: 0.55 }}
+							>
+								{story}
 							</m.p>
 						) : null}
 					</>

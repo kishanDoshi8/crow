@@ -1,13 +1,19 @@
--- The recap shown when the app opens: how the caller's picks turned out in
--- every room they're in, settled in the last 14 days and not yet seen, oldest
--- first so the recap tells them in order. At most 30 (the newest).
+-- The recap: how the caller's picks turned out in every room they're in,
+-- oldest first, at most 30 (the newest).
+-- p_since null: what's new, settled in the last 14 days and not yet seen
+--   (the recap when the app opens and the in-app cards).
+-- p_since set: a replay, everything settled since then (at most 31 days
+--   back), seen or not.
 -- Each result also says how many players picked and how many picked the
--- same as the caller, so a lone call can be celebrated ("only 2 of 9"),
--- and the caller's current run of called results in that room
--- (room_streak), for streak moments.
+-- same as the caller, who the others are and whether they picked the same
+-- (others: username, same, called), so a card can say "You and Maya called
+-- it"; picks on settled questions are visible to members already. And the
+-- caller's current run of called results in that room (room_streak).
 -- Callers: any signed-in player, for their own picks. Seen results are
 -- dismissed with mark_results_seen, the same as the Home results card.
-create or replace function public.get_my_results_recap()
+create or replace function public.get_my_results_recap(
+  p_since timestamptz default null
+)
 returns json
 language plpgsql
 stable
@@ -16,6 +22,7 @@ set search_path = public, private
 as $$
 declare
   v_player_id uuid;
+  v_from timestamptz;
   v_result json;
 begin
   v_player_id := private.get_player_id_from_auth();
@@ -24,6 +31,11 @@ begin
   if v_player_id is null then
     return '[]'::json;
   end if;
+
+  v_from := case
+    when p_since is null then now() - interval '14 days'
+    else greatest(p_since, now() - interval '31 days')
+  end;
 
   select coalesce(json_agg(row_to_json(r) order by r.resolved_at, r.prediction_id), '[]'::json)
   into v_result
@@ -46,7 +58,15 @@ begin
       rm.current_streak as room_streak,
       (select count(*) from public.bets ab where ab.prediction_id = p.id)::int as pickers,
       (select count(*) from public.bets sb
-        where sb.prediction_id = p.id and sb.option_id = b.option_id)::int as same_pick
+        where sb.prediction_id = p.id and sb.option_id = b.option_id)::int as same_pick,
+      (select coalesce(json_agg(json_build_object(
+          'username', pl.username,
+          'same', ob.option_id = b.option_id,
+          'called', ob.option_id is not distinct from p.winning_option_id
+        ) order by ob.amount desc, pl.username), '[]'::json)
+        from public.bets ob
+        join public.players pl on pl.id = ob.player_id
+        where ob.prediction_id = p.id and ob.player_id <> v_player_id) as others
     from public.bets b
     join public.predictions p on p.id = b.prediction_id
     join public.rooms ro on ro.id = p.room_id
@@ -56,10 +76,13 @@ begin
     left join public.prediction_options winner on winner.id = p.winning_option_id
     where b.player_id = v_player_id
       and p.status in ('revealed', 'no_result')
-      and coalesce(p.resolved_at, p.created_at) >= now() - interval '14 days'
-      and not exists (
-        select 1 from public.result_seen rs
-        where rs.player_id = v_player_id and rs.prediction_id = p.id
+      and coalesce(p.resolved_at, p.created_at) >= v_from
+      and (
+        p_since is not null
+        or not exists (
+          select 1 from public.result_seen rs
+          where rs.player_id = v_player_id and rs.prediction_id = p.id
+        )
       )
     order by coalesce(p.resolved_at, p.created_at) desc, p.id
     limit 30

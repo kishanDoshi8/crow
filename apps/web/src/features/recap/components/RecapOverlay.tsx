@@ -2,13 +2,13 @@ import { AnimatePresence, m, type PanInfo } from "framer-motion";
 import { Share2Icon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { RecapMilestone, RecapResult } from "@/shared/lib/api";
+import type { RecapMilestone, RecapResult, RecapStanding } from "@/shared/lib/api";
 import { haptic } from "@/shared/lib/effects";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui";
 import { CrowTile } from "@/shared/ui/crow-mark";
-import { recapItems, summarize } from "@/features/recap/lib/recap";
-import { MilestoneCard, StreakCard } from "@/features/recap/components/RecapMomentCard";
+import { recapItems, summarize, type RivalBySeries } from "@/features/recap/lib/recap";
+import { CalledOffCard, MilestoneCard, StreakCard } from "@/features/recap/components/RecapMomentCard";
 import { RecapResultCard } from "@/features/recap/components/RecapResultCard";
 import { RecapSummary } from "@/features/recap/components/RecapSummary";
 
@@ -24,6 +24,12 @@ const cardVariants = {
 type Props = {
 	results: RecapResult[];
 	milestones: RecapMilestone[];
+	// Where you stand per series, for card lines and the summary.
+	standings?: RecapStanding[];
+	// A replay of the last week rather than what's new.
+	replay?: boolean;
+	// "Call it" on the summary: close and go to the room.
+	onOpenRoom?: (roomCode: string) => void;
 	// shareBest: the player tapped "Crow about it" on their best call.
 	onClose: (shareBest?: RecapResult) => void;
 };
@@ -31,8 +37,24 @@ type Props = {
 // The recap that opens with the app: an intro, one card per result (tap or
 // swipe to go on), streaks and milestones, then a summary. Skip closes it at
 // any point.
-export default function RecapOverlay({ results, milestones, onClose }: Readonly<Props>) {
+export default function RecapOverlay({
+	results,
+	milestones,
+	standings = [],
+	replay = false,
+	onClose,
+	onOpenRoom,
+}: Readonly<Props>) {
 	const summary = useMemo(() => summarize(results), [results]);
+	const rivals = useMemo<RivalBySeries>(
+		() =>
+			new Map(
+				standings.flatMap((standing) =>
+					standing.rival ? [[standing.series_id, standing.rival] as const] : [],
+				),
+			),
+		[standings],
+	);
 	const items = useMemo(() => recapItems(results, milestones), [results, milestones]);
 	const last = items.length; // the summary's step
 	const [step, setStep] = useState(INTRO);
@@ -118,6 +140,9 @@ export default function RecapOverlay({ results, milestones, onClose }: Readonly<
 	if (results.length === 0) {
 		introLine = milestones.length === 1 ? "You reached a milestone" : `You reached ${milestones.length} milestones`;
 	}
+	if (replay && results.length > 0) {
+		introLine = `${results.length} ${results.length === 1 ? "result" : "results"} in the last 7 days`;
+	}
 
 	return createPortal(
 		<m.div
@@ -182,16 +207,25 @@ export default function RecapOverlay({ results, milestones, onClose }: Readonly<
 						className='relative w-full touch-pan-y'
 					>
 						{step === INTRO ? (
-							<Intro title={results.length > 0 ? "Results are in" : milestones.length === 1 ? "New milestone" : "New milestones"} line={introLine} onStart={() => go(0)} />
+							<Intro title={replay ? "Your week" : results.length > 0 ? "Results are in" : milestones.length === 1 ? "New milestone" : "New milestones"} line={introLine} onStart={() => go(0)} />
 						) : !item ? (
-							<RecapSummary summary={summary} milestones={milestones.length} />
+							<RecapSummary
+								summary={summary}
+								milestones={milestones.length}
+								standings={standings}
+								onOpenRoom={onOpenRoom}
+							/>
 						) : item.kind === "streak" ? (
 							<StreakCard roomName={item.roomName} streak={item.streak} />
 						) : item.kind === "milestone" ? (
-							<MilestoneCard milestone={item.milestone} />
+							<MilestoneCard milestone={item.milestone} replay={replay} />
+						) : item.kind === "calledOff" ? (
+							<CalledOffCard results={item.results} />
 						) : (
 							<RecapResultCard
 								result={item.result}
+								index={item.index}
+								rivals={rivals}
 								revealNow={revealNow || revealed.has(step)}
 								onRevealed={markRevealed}
 							/>

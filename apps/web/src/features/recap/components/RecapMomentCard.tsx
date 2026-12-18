@@ -1,11 +1,12 @@
 import { m } from "framer-motion";
-import { FlameIcon } from "lucide-react";
+import { CircleSlashIcon, FlameIcon } from "lucide-react";
 import { useEffect } from "react";
-import type { RecapMilestone } from "@/shared/lib/api";
+import type { RecapMilestone, RecapResult } from "@/shared/lib/api";
 import { haptic } from "@/shared/lib/effects";
 import { isMilestoneType } from "@/shared/lib/milestones";
 import { getMilestoneVisual } from "@/shared/lib/seriesRecognitionVisuals";
 import { Burst } from "@/shared/ui";
+import { cn } from "@/shared/lib/utils";
 import { CountTo } from "@/features/recap/components/CountTo";
 
 const CARD =
@@ -60,7 +61,11 @@ export function StreakCard({ roomName, streak }: Readonly<{ roomName: string; st
 }
 
 // A career milestone cleared.
-export function MilestoneCard({ milestone }: Readonly<{ milestone: RecapMilestone }>) {
+// replay: already shown once, so not "new".
+export function MilestoneCard({
+	milestone,
+	replay = false,
+}: Readonly<{ milestone: RecapMilestone; replay?: boolean }>) {
 	useEffect(() => {
 		haptic("bigWin");
 	}, []);
@@ -108,7 +113,7 @@ export function MilestoneCard({ milestone }: Readonly<{ milestone: RecapMileston
 				animate={{ opacity: 1, y: 0 }}
 				transition={{ delay: 0.4 }}
 			>
-				New milestone
+				{replay ? "Milestone reached" : "New milestone"}
 			</m.p>
 			<m.h2
 				className='relative mt-1 text-4xl font-black tracking-tight'
@@ -126,6 +131,46 @@ export function MilestoneCard({ milestone }: Readonly<{ milestone: RecapMileston
 			>
 				{visual.description}
 			</m.p>
+		</article>
+	);
+}
+
+// Every called-off question together: nothing was at stake, so no build-up.
+export function CalledOffCard({ results }: Readonly<{ results: RecapResult[] }>) {
+	useEffect(() => {
+		haptic("neutral");
+	}, []);
+
+	return (
+		<article className={cn(CARD, "justify-start")}>
+			<m.div
+				className='mt-8 flex size-16 items-center justify-center rounded-full bg-muted text-muted-foreground'
+				initial={{ scale: 0.6, opacity: 0 }}
+				animate={{ scale: 1, opacity: 1 }}
+				transition={{ type: "spring", stiffness: 300, damping: 18 }}
+			>
+				<CircleSlashIcon className='size-7' aria-hidden='true' />
+			</m.div>
+			<h2 className='mt-5 text-3xl font-black tracking-tight'>No result</h2>
+			<p className='mt-1 text-sm text-muted-foreground'>
+				{results.length === 1 ? "1 question" : `${results.length} questions`} called off. Everyone gets their points back.
+			</p>
+			<ul className='mt-6 flex w-full min-h-0 flex-col divide-y overflow-y-auto rounded-2xl border text-left'>
+				{results.map((result, i) => (
+					<m.li
+						key={result.prediction_id}
+						className='px-3.5 py-2.5'
+						initial={{ opacity: 0, y: 6 }}
+						animate={{ opacity: 1, y: 0 }}
+						transition={{ delay: 0.15 + Math.min(i, 6) * 0.05 }}
+					>
+						<p className='truncate text-sm font-medium'>{result.title}</p>
+						<p className='truncate text-xs text-muted-foreground'>
+							{result.room_name} · You picked {result.my_pick}
+						</p>
+					</m.li>
+				))}
+			</ul>
 		</article>
 	);
 }
