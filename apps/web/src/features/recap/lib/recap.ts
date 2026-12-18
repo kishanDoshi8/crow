@@ -1,5 +1,5 @@
 import { findNemesis } from "@/features/profile";
-import type { RecapMilestone, RecapOption, RecapResult, Rival, TopCrow } from "@/shared/lib/api";
+import type { RecapMilestone, RecapOption, RecapResult, Rival, TopCrow, TopUp } from "@/shared/lib/api";
 import { ordinal } from "@/shared/lib/utils";
 
 export type RecapOutcome = "bigWin" | "win" | "loss" | "neutral";
@@ -144,6 +144,7 @@ export const STREAK_MIN = 3;
 export type RecapItem =
 	| { kind: "result"; key: string; result: RecapResult; index: number; variant: number }
 	| { kind: "topCrow"; key: string; crow: TopCrow }
+	| { kind: "topUp"; key: string; topUps: TopUp[] }
 	| { kind: "calledOff"; key: string; results: RecapResult[] }
 	| { kind: "streak"; key: string; roomName: string; streak: number }
 	| { kind: "milestone"; key: string; milestone: RecapMilestone };
@@ -157,6 +158,7 @@ export function recapItems(
 	milestones: RecapMilestone[],
 	seed = 0,
 	topCrows: TopCrow[] = [],
+	topUps: TopUp[] = [],
 ): RecapItem[] {
 	const settled = results.filter((result) => result.status === "revealed");
 	const calledOff = results.filter((result) => result.status !== "revealed");
@@ -169,6 +171,8 @@ export function recapItems(
 		index,
 		variant: isCalled(result) ? wins++ : misses++,
 	}));
+	// The week's top-ups open the recap, all on one card.
+	if (topUps.length > 0) items.unshift({ kind: "topUp", key: "topUp", topUps });
 	if (calledOff.length > 0) {
 		items.push({ kind: "calledOff", key: "calledOff", results: calledOff });
 	}
@@ -189,6 +193,27 @@ export function recapItems(
 		items.push({ kind: "topCrow", key: topCrowKey(crow), crow });
 	}
 	return items;
+}
+
+// A top-up is celebrated once per series and week, on this device.
+function topUpKey(topUp: TopUp) {
+	return `topUpSeen:${topUp.series_id}:${topUp.week_key}`;
+}
+
+export function isTopUpSeen(topUp: TopUp) {
+	try {
+		return localStorage.getItem(topUpKey(topUp)) !== null;
+	} catch {
+		return false;
+	}
+}
+
+export function markTopUpsSeen(topUps: TopUp[]) {
+	try {
+		for (const topUp of topUps) localStorage.setItem(topUpKey(topUp), "1");
+	} catch {
+		// Storage full or blocked: it shows again next time, no harm.
+	}
 }
 
 // A top crow is celebrated once per series and week, on this device.

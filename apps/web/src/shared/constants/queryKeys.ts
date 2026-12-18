@@ -157,6 +157,8 @@ export const milestonesRecapKey = ["milestonesRecap"] as const;
 // Where you stand in the series of a recap (sorted series ids).
 export const recapStandingsKey = (seriesIds: string[], since = "") => ["recapStandings", since, ...seriesIds] as const;
 export const topCrowsKey = ["topCrows"] as const;
+// Weekly top-ups paid to you this week.
+export const topUpsKey = ["topUps"] as const;
 
 // Room invites waiting on you.
 export const roomInvitesKey = ["roomInvites"] as const;

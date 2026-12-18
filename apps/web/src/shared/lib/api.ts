@@ -2303,6 +2303,24 @@ export async function getMyTopCrows() {
   return assertOk(data, error) as TopCrow[]
 }
 
+// A weekly top-up paid to you this week, for a card when the app opens.
+export type TopUp = {
+  series_id: string
+  series_title: string
+  room_name: string
+  room_code: string
+  week_key: string
+  amount: number
+  // Your balance in that series now (null if the wallet is gone).
+  balance: number | null
+  paid_at: string
+}
+
+export async function getMyTopUps() {
+  const { data, error } = await untypedSupabase.rpc('get_my_topups')
+  return assertOk(data, error) as TopUp[]
+}
+
 // A milestone you cleared and haven't been shown yet.
 export type RecapMilestone = {
   id: string

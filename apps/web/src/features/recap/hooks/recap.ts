@@ -2,13 +2,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	getMyResultsRecap,
 	getMyTopCrows,
+	getMyTopUps,
 	getMyUnseenMilestones,
 	markMilestonesSeen,
 	markResultsSeen,
 	type RecapMilestone,
 	type RecapResult,
 } from "@/shared/lib/api";
-import { milestonesRecapKey, resultsRecapKey, topCrowsKey } from "@/shared/constants/queryKeys";
+import { milestonesRecapKey, resultsRecapKey, topCrowsKey, topUpsKey } from "@/shared/constants/queryKeys";
 
 // How often to look for new results while the app is in view. Room pages
 // also look straight away when a result lands there (useRoomRealtime).
@@ -44,6 +45,17 @@ export const useTopCrows = (enabled: boolean) =>
 	useQuery({
 		queryKey: topCrowsKey,
 		queryFn: () => getMyTopCrows(),
+		enabled,
+		staleTime: 0,
+		refetchOnWindowFocus: false,
+		refetchOnReconnect: false,
+	});
+
+// This week's top-ups, asked for when the app opens like the top crow.
+export const useTopUps = (enabled: boolean) =>
+	useQuery({
+		queryKey: topUpsKey,
+		queryFn: () => getMyTopUps(),
 		enabled,
 		staleTime: 0,
 		refetchOnWindowFocus: false,
