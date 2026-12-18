@@ -1,5 +1,5 @@
 import { m, useReducedMotion, type TargetAndTransition } from "framer-motion";
-import { CheckIcon, CircleSlashIcon, XIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, CheckIcon, CircleSlashIcon, XIcon } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { RecapResult } from "@/shared/lib/api";
 import { haptic } from "@/shared/lib/effects";
@@ -10,9 +10,11 @@ import {
 	calledLine,
 	flavourLine,
 	outcomeOf,
+	placeMoveLine,
 	shareLabel,
 	splitRows,
 	storyLine,
+	type PlaceMove,
 	type SplitRow,
 	type RecapOutcome,
 	type RivalBySeries,
@@ -72,6 +74,7 @@ export function RecapResultCard({
 	result,
 	index = 0,
 	variant = 0,
+	placeMove,
 	rivals,
 	revealNow,
 	onRevealed,
@@ -82,6 +85,8 @@ export function RecapResultCard({
 	// Which sub-line to use (see flavourLine).
 	variant?: number;
 	rivals?: RivalBySeries;
+	// How your place in this series moved, on its last card in the recap.
+	placeMove?: PlaceMove;
 	revealNow: boolean;
 	onRevealed: () => void;
 }>) {
@@ -276,6 +281,7 @@ export function RecapResultCard({
 								{story}
 							</m.p>
 						) : null}
+						{placeMove ? <PlaceChip move={placeMove} /> : null}
 					</>
 				) : (
 					<Suspense />
@@ -379,5 +385,29 @@ function OptionSplit({ rows, revealed, missed }: Readonly<{ rows: SplitRow[]; re
 				})}
 			</ul>
 		</div>
+	);
+}
+
+// Where the results left you: "Up to 2nd", with the series when the recap
+// covers more than one. Pops in last, after the story.
+function PlaceChip({ move }: Readonly<{ move: PlaceMove }>) {
+	const up = move.from === null || move.to < move.from;
+	const Icon = up ? ArrowUpIcon : ArrowDownIcon;
+	return (
+		<m.p
+			className={cn(
+				"mt-3 flex max-w-full items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold",
+				up ? "border-win/40 bg-win/10 text-win" : "border-border bg-muted text-muted-foreground",
+			)}
+			initial={{ opacity: 0, scale: 0.6, y: 6 }}
+			animate={{ opacity: 1, scale: 1, y: 0 }}
+			transition={{ type: "spring", stiffness: 420, damping: 20, delay: 0.85 }}
+		>
+			<Icon className='size-3.5 shrink-0' strokeWidth={2.5} aria-hidden='true' />
+			<span className='truncate'>
+				{placeMoveLine(move)}
+				{move.seriesTitle ? <span className='font-medium opacity-80'> · {move.seriesTitle}</span> : null}
+			</span>
+		</m.p>
 	);
 }

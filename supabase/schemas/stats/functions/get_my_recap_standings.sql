@@ -3,9 +3,13 @@
 -- (just above them, or just behind if they lead, and the gap in net
 -- points), and how many questions in that room are open and not yet
 -- picked by them. Same standings rule as private.series_standings.
+-- With p_since (when the recap's first result was settled): their place
+-- just before it too (rank_before, null if they weren't ranked then), so a
+-- card can say "Up to 2nd".
 -- Callers: any signed-in player, for themselves.
 create or replace function public.get_my_recap_standings(
-  p_series_ids uuid[]
+  p_series_ids uuid[],
+  p_since timestamptz default null
 )
 returns json
 language plpgsql
@@ -32,6 +36,18 @@ begin
       ro.room_code,
       ro.name as room_name,
       me.rank,
+      -- Only once something in the series had settled before then: the
+      -- first result of a series has no place to move from.
+      case when p_since is not null and exists (
+        select 1 from public.predictions sp
+        where sp.series_id = s.id
+          and sp.status in ('revealed', 'no_result')
+          and coalesce(sp.resolved_at, sp.created_at) < p_since
+      ) then (
+        select before.rank
+        from private.series_standings_before(s.id, p_since) before
+        where before.player_id = v_player_id
+      ) end as rank_before,
       (
         select json_build_object(
           'username', pl.username,
