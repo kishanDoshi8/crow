@@ -2224,10 +2224,69 @@ export type RecapResult = UnseenResult & {
   series_title: string | null
   pickers: number
   same_pick: number
+  // Your current run of called results in that room.
+  room_streak: number
+  // Everyone else who picked: same as you, and whether they called it.
+  others: Array<{ username: string; same: boolean; called: boolean }>
+  // How the picks split across the options, in the question's order. Missing
+  // from a server without it (older recap function).
+  split?: RecapOption[]
 }
 
-export async function getMyResultsRecap() {
-  const { data, error } = await untypedSupabase.rpc('get_my_results_recap')
+export type RecapOption = { label: string; picks: number; mine: boolean; won: boolean }
+
+// Per series in a recap: your place, the player to chase (just above, or
+// just behind if you lead) and questions open in that room you haven't picked.
+export type RecapStanding = {
+  series_id: string
+  series_title: string
+  room_id: string
+  room_code: string
+  room_name: string
+  rank: number | null
+  rival: { username: string; gap: number; ahead: boolean } | null
+  open_questions: number
+}
+
+export async function getMyRecapStandings(seriesIds: string[]) {
+  const { data, error } = await untypedSupabase.rpc('get_my_recap_standings', {
+    p_series_ids: seriesIds,
+  })
+  return assertOk(data, error) as RecapStanding[]
+}
+
+// A milestone you cleared and haven't been shown yet.
+export type RecapMilestone = {
+  id: string
+  milestone_type: string
+  achieved_at: string
+  room_id: string
+  room_code: string
+  room_name: string
+}
+
+// since: a replay, everything since then, shown or not.
+export async function getMyUnseenMilestones(since?: string) {
+  const { data, error } = await untypedSupabase.rpc(
+    'get_my_unseen_milestones',
+    since ? { p_since: since } : {},
+  )
+  return assertOk(data, error) as RecapMilestone[]
+}
+
+export async function markMilestonesSeen(milestoneIds: string[]) {
+  const { error } = await untypedSupabase.rpc('mark_milestones_seen', {
+    p_milestone_ids: milestoneIds,
+  })
+  if (error) throw error
+}
+
+// since: a replay, everything settled since then, seen or not.
+export async function getMyResultsRecap(since?: string) {
+  const { data, error } = await untypedSupabase.rpc(
+    'get_my_results_recap',
+    since ? { p_since: since } : {},
+  )
   return assertOk(data, error) as RecapResult[]
 }
 

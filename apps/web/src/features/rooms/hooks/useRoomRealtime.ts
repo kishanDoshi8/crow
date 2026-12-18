@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/shared/lib/supabase";
-import { roomKeys } from "@/shared/constants/queryKeys";
+import { milestonesRecapKey, resultsRecapKey, roomKeys } from "@/shared/constants/queryKeys";
 import { invalidateRoomResults } from "@/shared/lib/roomCache";
 
 // Changes arrive in bursts: revealing one result updates the prediction,
@@ -51,6 +51,13 @@ export function useRoomRealtime(roomId: string | null) {
 			}
 			if (dirty.history) {
 				queryClient.invalidateQueries({ queryKey: ["prediction-history", roomId] });
+			}
+			// A result or milestone may be the player's: the in-app cards look.
+			if (dirty.predictions.size > 0) {
+				queryClient.invalidateQueries({ queryKey: resultsRecapKey });
+			}
+			if (dirty.activities) {
+				queryClient.invalidateQueries({ queryKey: milestonesRecapKey });
 			}
 			for (const predictionId of dirty.predictions) {
 				queryClient.invalidateQueries({

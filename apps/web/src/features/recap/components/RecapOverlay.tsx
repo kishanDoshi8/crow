@@ -2,12 +2,13 @@ import { AnimatePresence, m, type PanInfo } from "framer-motion";
 import { Share2Icon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { RecapResult } from "@/shared/lib/api";
+import type { RecapMilestone, RecapResult, RecapStanding } from "@/shared/lib/api";
 import { haptic } from "@/shared/lib/effects";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui";
 import { CrowTile } from "@/shared/ui/crow-mark";
-import { summarize } from "@/features/recap/lib/recap";
+import { recapItems, summarize, type RivalBySeries } from "@/features/recap/lib/recap";
+import { CalledOffCard, MilestoneCard, StreakCard } from "@/features/recap/components/RecapMomentCard";
 import { RecapResultCard } from "@/features/recap/components/RecapResultCard";
 import { RecapSummary } from "@/features/recap/components/RecapSummary";
 
@@ -22,15 +23,42 @@ const cardVariants = {
 
 type Props = {
 	results: RecapResult[];
+	milestones: RecapMilestone[];
+	// Where you stand per series, for card lines and the summary.
+	standings?: RecapStanding[];
+	// A replay of the last week rather than what's new.
+	replay?: boolean;
+	// "Call it" on the summary: close and go to the room.
+	onOpenRoom?: (roomCode: string) => void;
 	// shareBest: the player tapped "Crow about it" on their best call.
 	onClose: (shareBest?: RecapResult) => void;
 };
 
 // The recap that opens with the app: an intro, one card per result (tap or
-// swipe to go on), then a summary. Skip closes it at any point.
-export default function RecapOverlay({ results, onClose }: Readonly<Props>) {
+// swipe to go on), streaks and milestones, then a summary. Skip closes it at
+// any point.
+export default function RecapOverlay({
+	results,
+	milestones,
+	standings = [],
+	replay = false,
+	onClose,
+	onOpenRoom,
+}: Readonly<Props>) {
 	const summary = useMemo(() => summarize(results), [results]);
-	const last = results.length; // the summary's step
+	const rivals = useMemo<RivalBySeries>(
+		() =>
+			new Map(
+				standings.flatMap((standing) =>
+					standing.rival ? [[standing.series_id, standing.rival] as const] : [],
+				),
+			),
+		[standings],
+	);
+	// A new mix of sub-lines each time the recap opens.
+	const [seed] = useState(() => Math.floor(Math.random() * 60));
+	const items = useMemo(() => recapItems(results, milestones, seed), [results, milestones, seed]);
+	const last = items.length; // the summary's step
 	const [step, setStep] = useState(INTRO);
 	const [direction, setDirection] = useState(1);
 	const [revealed, setRevealed] = useState<Set<number>>(() => new Set());
@@ -39,8 +67,10 @@ export default function RecapOverlay({ results, onClose }: Readonly<Props>) {
 	// A swipe ends with a click too; don't count it as a tap.
 	const draggedRef = useRef(false);
 
-	const isCard = step >= 0 && step < last;
-	const currentRevealed = revealed.has(step);
+	const item = step >= 0 && step < last ? items[step] : null;
+	const isCard = item?.kind === "result";
+	// Streak and milestone cards have nothing held back.
+	const currentRevealed = !isCard || revealed.has(step);
 
 	const go = useCallback(
 		(next: number) => {
@@ -105,10 +135,16 @@ export default function RecapOverlay({ results, onClose }: Readonly<Props>) {
 	};
 
 	const roomCount = summary.rooms.length;
-	const introLine =
+	let introLine =
 		roomCount > 1
 			? `${results.length} results from ${roomCount} rooms`
 			: `${results.length} ${results.length === 1 ? "result" : "results"} from ${summary.rooms[0]?.name}`;
+	if (results.length === 0) {
+		introLine = milestones.length === 1 ? "You reached a milestone" : `You reached ${milestones.length} milestones`;
+	}
+	if (replay && results.length > 0) {
+		introLine = `${results.length} ${results.length === 1 ? "result" : "results"} in the last 7 days`;
+	}
 
 	return createPortal(
 		<m.div
@@ -126,12 +162,12 @@ export default function RecapOverlay({ results, onClose }: Readonly<Props>) {
 			{/* Stories-style progress, and Skip. */}
 			<div className='mx-auto flex w-full max-w-md items-center gap-3 px-4 pt-[max(env(safe-area-inset-top),1rem)]'>
 				<div className='flex flex-1 gap-1' aria-hidden='true'>
-					{[...results, null].map((_, i) => (
+					{[...items, null].map((_, i) => (
 						<span key={i} className='h-1 flex-1 overflow-hidden rounded-full bg-muted'>
 							<m.span
 								className='block h-full rounded-full bg-foreground'
 								initial={false}
-								animate={{ width: i < step || (i === step && (i === last || revealed.has(i))) ? "100%" : i === step ? "35%" : "0%" }}
+								animate={{ width: i < step || (i === step && (i === last || currentRevealed)) ? "100%" : i === step ? "35%" : "0%" }}
 								transition={{ duration: 0.3 }}
 							/>
 						</span>
@@ -148,9 +184,9 @@ export default function RecapOverlay({ results, onClose }: Readonly<Props>) {
 				onClick={step === INTRO || step === last ? undefined : onStageClick}
 			>
 				{/* Cards still to come peek out behind the current one. */}
-				{isCard && last - step > 1 ? (
+				{item && last - step > 1 ? (
 					<div aria-hidden='true' className='pointer-events-none absolute inset-x-4 top-1/2 -translate-y-1/2'>
-						<div className='mx-auto h-[min(66dvh,560px)] w-[92%] translate-y-4 rounded-3xl border bg-card/60' />
+						<div className='mx-auto h-[min(66dvh,560px)] [@media(max-height:700px)]:h-[76dvh] w-[92%] translate-y-4 rounded-3xl border bg-card/60' />
 					</div>
 				) : null}
 
@@ -173,12 +209,26 @@ export default function RecapOverlay({ results, onClose }: Readonly<Props>) {
 						className='relative w-full touch-pan-y'
 					>
 						{step === INTRO ? (
-							<Intro line={introLine} onStart={() => go(0)} />
-						) : step === last ? (
-							<RecapSummary summary={summary} />
+							<Intro title={replay ? "Your week" : results.length > 0 ? "Results are in" : milestones.length === 1 ? "New milestone" : "New milestones"} line={introLine} onStart={() => go(0)} />
+						) : !item ? (
+							<RecapSummary
+								summary={summary}
+								milestones={milestones.length}
+								standings={standings}
+								onOpenRoom={onOpenRoom}
+							/>
+						) : item.kind === "streak" ? (
+							<StreakCard roomName={item.roomName} streak={item.streak} />
+						) : item.kind === "milestone" ? (
+							<MilestoneCard milestone={item.milestone} replay={replay} />
+						) : item.kind === "calledOff" ? (
+							<CalledOffCard results={item.results} />
 						) : (
 							<RecapResultCard
-								result={results[step]}
+								result={item.result}
+								index={item.index}
+								variant={item.variant}
+								rivals={rivals}
 								revealNow={revealNow || revealed.has(step)}
 								onRevealed={markRevealed}
 							/>
@@ -221,9 +271,9 @@ export default function RecapOverlay({ results, onClose }: Readonly<Props>) {
 	);
 }
 
-function Intro({ line, onStart }: Readonly<{ line: string; onStart: () => void }>) {
+function Intro({ title, line, onStart }: Readonly<{ title: string; line: string; onStart: () => void }>) {
 	return (
-		<div className='flex h-[min(66dvh,560px)] flex-col items-center justify-center text-center'>
+		<div className='flex h-[min(66dvh,560px)] [@media(max-height:700px)]:h-[76dvh] flex-col items-center justify-center text-center'>
 			<div className='relative'>
 				{/* Rings ripple out from the crow. */}
 				{[0, 1, 2].map((i) => (
@@ -249,7 +299,7 @@ function Intro({ line, onStart }: Readonly<{ line: string; onStart: () => void }
 				animate={{ opacity: 1, y: 0 }}
 				transition={{ delay: 0.25 }}
 			>
-				Results are in
+				{title}
 			</m.h2>
 			<m.p
 				className='mt-2 text-muted-foreground'

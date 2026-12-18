@@ -1,5 +1,8 @@
 import { useId } from "react";
 import { haptic, setEffectOn, useEffectSetting, type EffectSetting } from "@/shared/lib/effects";
+import { PlayIcon } from "lucide-react";
+import { replayRecap } from "@/features/recap";
+import { Button } from "@/shared/ui/button";
 import { Switch } from "@/shared/ui/switch";
 
 const ROWS: Array<{ setting: EffectSetting; title: string; description: string }> = [
@@ -15,13 +18,26 @@ const ROWS: Array<{ setting: EffectSetting; title: string; description: string }
 	},
 ];
 
-// Effects on this device: the results recap and vibration.
+// Effects on this device: the results recap and vibration, and a way to
+// watch the last week's recap again.
 export function EffectsSettings() {
 	return (
 		<div className='divide-y rounded-xl border'>
 			{ROWS.map((row) => (
 				<EffectRow key={row.setting} {...row} />
 			))}
+			<div className='flex items-center justify-between gap-4 px-4 py-3'>
+				<div className='min-w-0'>
+					<span className='block text-sm font-medium'>Replay your week</span>
+					<span className='block text-sm text-muted-foreground'>
+						Your results from the last 7 days, one card at a time.
+					</span>
+				</div>
+				<Button variant='outline' size='sm' className='shrink-0' onClick={replayRecap}>
+					<PlayIcon className='size-3.5' />
+					Replay
+				</Button>
+			</div>
 		</div>
 	);
 }

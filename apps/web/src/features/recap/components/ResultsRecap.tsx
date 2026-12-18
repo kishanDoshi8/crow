@@ -1,71 +1,217 @@
 import { AnimatePresence } from "framer-motion";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { useLocation, useNavigate } from "react-router-dom";
-import type { RecapResult } from "@/shared/lib/api";
+import {
+	getMyRecapStandings,
+	getMyResultsRecap,
+	getMyUnseenMilestones,
+	type RecapMilestone,
+	type RecapResult,
+	type RecapStanding,
+} from "@/shared/lib/api";
+import { recapStandingsKey } from "@/shared/constants/queryKeys";
 import { useEffectSetting } from "@/shared/lib/effects";
-import { useFinishRecap, useResultsRecap } from "@/features/recap/hooks/recap";
+import { useMarkShown, useResultsRecap, useUnseenMilestones } from "@/features/recap/hooks/recap";
+import type { LiveCard } from "@/features/recap/components/LiveCards";
 
 // The recap's animations load only when there's something to show.
 const RecapOverlay = lazy(() => import("@/features/recap/components/RecapOverlay"));
+const LiveCards = lazy(() =>
+	import("@/features/recap/components/LiveCards").then((module) => ({ default: module.LiveCards })),
+);
 
 // Coming back to the app after this long counts as opening it again.
 const AWAY_MS = 10 * 60 * 1000;
+// This many new at once is worth the full recap rather than cards.
+const RECAP_AT = 3;
+// Cards on screen at once; older ones make way.
+const MAX_CARDS = 3;
 
-// Pages where a full-screen recap would get in the way.
+// Pages where a full-screen recap or a card would get in the way.
 const QUIET_PAGE = /^\/(?:create-player|admin|account|settings)(?:\/|$)|^\/rooms\/[^/]+\/join(?:\/|$)/;
+const PREDICTION_PAGE = /^\/rooms\/[^/]+\/predictions\/([^/]+)/;
 
-// Opens the results recap when the app opens (and when coming back after a
-// while) if any of your picks have settled since you last looked. Each
-// result shows once: watching or skipping marks them seen.
+type Recap = {
+	results: RecapResult[];
+	milestones: RecapMilestone[];
+	standings: RecapStanding[];
+	replay?: boolean;
+};
+
+// Asking for a replay from anywhere (Home's "Replay your week").
+const replayListeners = new Set<() => void>();
+export function replayRecap() {
+	for (const listener of replayListeners) listener();
+}
+
+const REPLAY_DAYS = 7;
+
+// Celebrates results and milestones once each:
+// - When the app opens (or you come back after a while), the full recap.
+// - While it's open, each new one slides in as a card (or the recap again
+//   when several land at once).
+// Watching, skipping or seeing a card marks them seen.
 export function ResultsRecap() {
-	const on = useEffectSetting("resultsRecap");
+	const recapOn = useEffectSetting("resultsRecap");
 	const { pathname } = useLocation();
 	const navigate = useNavigate();
 	const quiet = QUIET_PAGE.test(pathname);
-	const { data, isFetchedAfterMount, refetch } = useResultsRecap(on);
-	const { mutate: finish } = useFinishRecap();
-	const [showing, setShowing] = useState<RecapResult[] | null>(null);
-	// Set when fresh results have arrived and should open the recap.
-	const pendingRef = useRef(true);
+	const openPrediction = PREDICTION_PAGE.exec(pathname)?.[1] ?? null;
 
-	// Coming back after a while: look again.
+	const resultsQuery = useResultsRecap(true);
+	const milestonesQuery = useUnseenMilestones(true);
+	const { mutate: markShown } = useMarkShown();
+	const queryClient = useQueryClient();
+
+	// Where you stand in each series of the recap, for card lines and the
+	// summary. Fetched before the recap opens so lines don't change mid-card;
+	// without it the recap still plays.
+	const fetchStandings = (results: RecapResult[]) => {
+		const seriesIds = [...new Set(results.flatMap((row) => (row.series_id ? [row.series_id] : [])))].sort();
+		if (seriesIds.length === 0) return Promise.resolve([] as RecapStanding[]);
+		return queryClient
+			.fetchQuery({
+				queryKey: recapStandingsKey(seriesIds),
+				queryFn: () => getMyRecapStandings(seriesIds),
+				staleTime: 30_000,
+			})
+			.catch(() => [] as RecapStanding[]);
+	};
+	const openRecap = (recap: Omit<Recap, "standings">) => {
+		void fetchStandings(recap.results).then((standings) => setOverlay({ ...recap, standings }));
+	};
+
+	const [overlay, setOverlay] = useState<Recap | null>(null);
+	const [cards, setCards] = useState<LiveCard[]>([]);
+	// Stays mounted after the first card, so the last one can slide away.
+	const [cardsMounted, setCardsMounted] = useState(false);
+	// Everything already shown or set aside this session, by key.
+	const handled = useRef(new Set<string>());
+	// The next batch counts as opening the app: the first one, and the one
+	// after coming back from a while away.
+	const opening = useRef(true);
+
+	const { refetch: refetchResults } = resultsQuery;
+	const { refetch: refetchMilestones } = milestonesQuery;
 	useEffect(() => {
-		if (!on) return;
 		let hiddenAt = 0;
 		const onVisibility = () => {
 			if (document.visibilityState === "hidden") {
 				hiddenAt = Date.now();
-			} else if (hiddenAt && Date.now() - hiddenAt > AWAY_MS) {
-				pendingRef.current = true;
-				void refetch();
+				return;
 			}
+			if (hiddenAt && Date.now() - hiddenAt > AWAY_MS) opening.current = true;
+			void refetchResults();
+			void refetchMilestones();
 		};
 		document.addEventListener("visibilitychange", onVisibility);
 		return () => document.removeEventListener("visibilitychange", onVisibility);
-	}, [on, refetch]);
+	}, [refetchResults, refetchMilestones]);
 
-	// Only fresh data opens it, never the copy saved from last time.
+	// Only fresh data counts, never the copy saved from last time.
+	const ready = resultsQuery.isFetchedAfterMount && milestonesQuery.isFetchedAfterMount;
+	const resultRows = resultsQuery.data;
+	const milestoneRows = milestonesQuery.data;
+
 	useEffect(() => {
-		if (!on || quiet || showing || !isFetchedAfterMount || !pendingRef.current) return;
-		if (!data) return;
-		pendingRef.current = false;
-		if (data.length > 0) setShowing(data);
-	}, [data, isFetchedAfterMount, on, quiet, showing]);
+		if (!ready || quiet || overlay) return;
+		const results = (resultRows ?? []).filter((row) => !handled.current.has(`r:${row.prediction_id}`));
+		const milestones = (milestoneRows ?? []).filter((row) => !handled.current.has(`m:${row.id}`));
+		const isOpening = opening.current;
+		opening.current = false;
+		if (results.length + milestones.length === 0) return;
 
-	const close = (shareBest?: RecapResult) => {
-		if (!showing) return;
-		finish(showing.map((result) => result.prediction_id));
-		setShowing(null);
+		for (const row of results) handled.current.add(`r:${row.prediction_id}`);
+		for (const row of milestones) handled.current.add(`m:${row.id}`);
+
+		if (isOpening || results.length + milestones.length >= RECAP_AT) {
+			// Recap turned off: these stay on each room's Home card instead.
+			if (recapOn) openRecap({ results, milestones });
+			return;
+		}
+
+		// The result for the question on screen shows there already.
+		const shown = results.filter((row) => row.prediction_id !== openPrediction);
+		if (shown.length + milestones.length > 0) setCardsMounted(true);
+		setCards((current) =>
+			[
+				...current,
+				...shown.map((result): LiveCard => ({ kind: "result", key: `r:${result.prediction_id}`, result })),
+				...milestones.map((milestone): LiveCard => ({ kind: "milestone", key: `m:${milestone.id}`, milestone })),
+			].slice(-MAX_CARDS),
+		);
+		markShown({
+			results: results.map((row) => row.prediction_id),
+			milestones: milestones.map((row) => row.id),
+		});
+		// openRecap only reads stable things (the query client).
+	}, [ready, quiet, overlay, resultRows, milestoneRows, recapOn, openPrediction, markShown]);
+
+	// A replay of the last week: everything, seen or not, and nothing is
+	// marked seen afterwards.
+	useEffect(() => {
+		const onReplay = () => {
+			if (overlay) return;
+			const since = new Date(Date.now() - REPLAY_DAYS * 24 * 60 * 60 * 1000).toISOString();
+			void Promise.all([getMyResultsRecap(since), getMyUnseenMilestones(since)])
+				.then(([results, milestones]) => {
+					if (results.length + milestones.length === 0) {
+						toast("No results in the last 7 days.", { position: "top-center" });
+						return;
+					}
+					openRecap({ results, milestones, replay: true });
+				})
+				.catch(() => toast.error("Couldn't load your week. Try again.", { position: "top-center" }));
+		};
+		replayListeners.add(onReplay);
+		return () => {
+			replayListeners.delete(onReplay);
+		};
+	});
+
+	const closeRecap = (shareBest?: RecapResult) => {
+		if (!overlay) return;
+		if (!overlay.replay) markShown({
+			results: overlay.results.map((row) => row.prediction_id),
+			milestones: overlay.milestones.map((row) => row.id),
+		});
+		setOverlay(null);
 		if (shareBest) {
 			navigate(`/rooms/${shareBest.room_code}/predictions/${shareBest.prediction_id}?share=1`);
+		}
+	};
+
+	const dismissCard = (key: string) => setCards((current) => current.filter((card) => card.key !== key));
+	const openCard = (card: LiveCard) => {
+		dismissCard(card.key);
+		if (card.kind === "result") {
+			navigate(`/rooms/${card.result.room_code}/predictions/${card.result.prediction_id}`);
+		} else {
+			navigate(`/rooms/${card.milestone.room_code}`);
 		}
 	};
 
 	return (
 		<Suspense fallback={null}>
 			<AnimatePresence>
-				{showing ? <RecapOverlay key='recap' results={showing} onClose={close} /> : null}
+				{overlay ? (
+					<RecapOverlay
+						key='recap'
+						results={overlay.results}
+						milestones={overlay.milestones}
+						standings={overlay.standings}
+						replay={overlay.replay}
+						onClose={closeRecap}
+						onOpenRoom={(roomCode) => {
+							closeRecap();
+							navigate(`/rooms/${roomCode}`);
+						}}
+					/>
+				) : null}
 			</AnimatePresence>
+			{cardsMounted ? <LiveCards cards={cards} onDismiss={dismissCard} onOpen={openCard} /> : null}
 		</Suspense>
 	);
 }

@@ -99,6 +99,8 @@ When a UI term changes, update this table.
 | Special series honours | **awards** | special awards, rewards | `seriesRewards.ts` |
 | Career achievements | **milestones** | achievements, unlocks | `room_member_milestones` |
 | "What next?" voting | **Up next** | suggestions | `series_suggestions` |
+| Consecutive called picks in a room | **N in a row** | hot streak, on fire, on a roll | `room_members.current_streak` (`room_streak` in `get_my_results_recap`) |
+| A milestone just reached (recap, in-app card) | **New milestone** | unlocked, achievement unlocked | `room_member_milestones.celebrated_at` |
 
 ### Banned in UI copy
 

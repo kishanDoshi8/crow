@@ -1,1 +1,1 @@
-export { ResultsRecap } from "./components/ResultsRecap";
+export { ResultsRecap, replayRecap } from "./components/ResultsRecap";

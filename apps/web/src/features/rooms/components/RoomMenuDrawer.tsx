@@ -23,6 +23,7 @@ import {
 	LinkIcon,
 	ListChecksIcon,
 	LogOutIcon,
+	PlayIcon,
 	SettingsIcon,
 	SlidersHorizontalIcon,
 	Share2Icon,
@@ -39,6 +40,7 @@ import { SettingsRow } from "@/features/series/components/SeriesOrganizerActions
 import { useIsPlatformAdmin } from "@/features/admin";
 import { SaveAccountSheet, useAuth, useSignOut } from "@/features/auth";
 import { LegalLinks } from "@/features/legal";
+import { replayRecap } from "@/features/recap";
 import { useAppNavigation } from "@/shared/lib/navigation";
 import { copyToClipboard } from "@/shared/lib/clipboard";
 import { InviteSheet } from "./InviteSheet";
@@ -144,6 +146,13 @@ export function RoomMenuDrawer({ room, open, onOpenChange }: Readonly<Props>) {
 			icon: ActivityIcon,
 			hasDot: room.has_unseen_activities,
 			onClick: close(() => openPage(`/rooms/${room.code}/activities`)),
+		},
+		// The results recap again, for the last 7 days across your rooms.
+		{
+			label: "Replay your week",
+			detail: "Your last 7 days, across all rooms",
+			icon: PlayIcon,
+			onClick: close(replayRecap),
 		},
 		{
 			label: "Invite friends",
