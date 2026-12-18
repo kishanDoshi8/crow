@@ -1,4 +1,5 @@
-import { AnimatePresence } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
+import { CrowTile } from "@/shared/ui/crow-mark";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -46,7 +47,8 @@ import {
 import type { LiveCard } from "@/features/recap/components/LiveCards";
 
 // The recap's animations load only when there's something to show.
-const RecapOverlay = lazy(() => import("@/features/recap/components/RecapOverlay"));
+const loadOverlay = () => import("@/features/recap/components/RecapOverlay");
+const RecapOverlay = lazy(loadOverlay);
 const LiveCards = lazy(() =>
 	import("@/features/recap/components/LiveCards").then((module) => ({ default: module.LiveCards })),
 );
@@ -194,8 +196,8 @@ export function ResultsRecap() {
 					.catch(() => null),
 			),
 		).then((rows) => rows.find((row) => row !== null) ?? null);
-	const openRecap = (room: Pending, options: { cap?: number; replay?: boolean }) => {
-		void Promise.all([
+	const openRecap = (room: Pending, options: { cap?: number; replay?: boolean }) =>
+		Promise.all([
 			fetchStandings(room.results),
 			fetchRecords(room.results),
 			fetchWeeks(room.topCrows),
@@ -204,9 +206,10 @@ export function ResultsRecap() {
 		]).then(([standings, records, weeks, missed, shareWeek]) =>
 			setOverlay({ ...room, ...options, standings, records, weeks, missed, shareWeek }),
 		);
-	};
 
 	const [overlay, setOverlay] = useState<Recap | null>(null);
+	// Asked for from a button: say it's coming while it loads.
+	const [loading, setLoading] = useState<"recap" | "week" | null>(null);
 	// Last week's standings, shared from the recap's last card.
 	const [sharing, setSharing] = useState<TopCrow | null>(null);
 	const [cards, setCards] = useState<LiveCard[]>([]);
@@ -329,7 +332,7 @@ export function ResultsRecap() {
 	// nothing is marked seen afterwards.
 	const replay = (roomCode?: string) => {
 		const since = new Date(Date.now() - REPLAY_DAYS * 24 * 60 * 60 * 1000).toISOString();
-		void Promise.all([
+		return Promise.all([
 			getMyResultsRecap(since),
 			getMyUnseenMilestones(since),
 			getMyTopCrows().catch(() => [] as TopCrow[]),
@@ -344,22 +347,20 @@ export function ResultsRecap() {
 					});
 					return;
 				}
-				openRecap(room, { replay: true });
+				return openRecap(room, { replay: true });
 			})
 			.catch(() => toast.error("Couldn't load your week. Try again.", { position: "top-center" }));
 	};
 
 	useEffect(() => {
 		const onRequest = ({ kind, roomCode }: Request) => {
-			if (overlay) return;
-			if (kind === "room" && roomCode) {
-				const room = pendingRooms().find((entry) => entry.roomCode === roomCode);
-				if (room) {
-					openRecap(room, { cap: QUICK_CAP });
-					return;
-				}
-			}
-			replay(roomCode);
+			// One at a time: a second tap while it loads does nothing.
+			if (overlay || loading) return;
+			const room = kind === "room" && roomCode ? pendingRooms().find((entry) => entry.roomCode === roomCode) : undefined;
+			setLoading(room ? "recap" : "week");
+			// Start fetching the recap's code alongside the data.
+			void loadOverlay();
+			void (room ? openRecap(room, { cap: QUICK_CAP }) : replay(roomCode)).finally(() => setLoading(null));
 		};
 		requestListeners.add(onRequest);
 		return () => {
@@ -403,39 +404,70 @@ export function ResultsRecap() {
 	};
 
 	return (
-		<Suspense fallback={null}>
+		<>
 			<AnimatePresence>
-				{overlay ? (
-					<RecapOverlay
-						key='recap'
-						results={overlay.results}
-						milestones={overlay.milestones}
-						weeks={overlay.weeks}
-						missed={overlay.missed}
-						shareWeek={overlay.shareWeek}
-						roomName={overlay.roomName}
-						cap={overlay.cap}
-						topCrows={overlay.topCrows}
-						topUps={overlay.topUps}
-						standings={overlay.standings}
-						records={overlay.records}
-						replay={overlay.replay}
-						onClose={closeRecap}
-						onOpenRoom={(roomCode) => navigate(`/rooms/${roomCode}`)}
-					/>
+				{loading && !overlay ? (
+					<RecapLoading key='loading' label={loading === "week" ? "Loading your week…" : "Loading your recap…"} />
 				) : null}
 			</AnimatePresence>
-			{sharing ? (
-				<ShareWeeklySheet
-					room={{ id: sharing.room_id, name: sharing.room_name, code: sharing.room_code }}
-					series={{ id: sharing.series_id, title: sharing.series_title }}
-					open
-					onOpenChange={(open) => {
-						if (!open) setSharing(null);
-					}}
-				/>
-			) : null}
-			{cardsMounted ? <LiveCards cards={cards} onDismiss={dismissCard} onOpen={openCard} /> : null}
-		</Suspense>
+			{/* The recap's code may still be on its way the first time. */}
+			<Suspense fallback={overlay ? <RecapLoading label='Loading your recap…' /> : null}>
+				<AnimatePresence>
+					{overlay ? (
+						<RecapOverlay
+							key='recap'
+							results={overlay.results}
+							milestones={overlay.milestones}
+							weeks={overlay.weeks}
+							missed={overlay.missed}
+							shareWeek={overlay.shareWeek}
+							roomName={overlay.roomName}
+							cap={overlay.cap}
+							topCrows={overlay.topCrows}
+							topUps={overlay.topUps}
+							standings={overlay.standings}
+							records={overlay.records}
+							replay={overlay.replay}
+							onClose={closeRecap}
+							onOpenRoom={(roomCode) => navigate(`/rooms/${roomCode}`)}
+						/>
+					) : null}
+				</AnimatePresence>
+				{sharing ? (
+					<ShareWeeklySheet
+						room={{ id: sharing.room_id, name: sharing.room_name, code: sharing.room_code }}
+						series={{ id: sharing.series_id, title: sharing.series_title }}
+						open
+						onOpenChange={(open) => {
+							if (!open) setSharing(null);
+						}}
+					/>
+				) : null}
+				{cardsMounted ? <LiveCards cards={cards} onDismiss={dismissCard} onOpen={openCard} /> : null}
+			</Suspense>
+		</>
+	);
+}
+
+// While a recap someone asked for loads: the page dims and the crow
+// breathes. Shows after a beat, so a quick load never flashes it.
+function RecapLoading({ label }: Readonly<{ label: string }>) {
+	return (
+		<m.div
+			role='status'
+			aria-live='polite'
+			className='fixed inset-0 z-[70] flex flex-col items-center justify-center gap-4 bg-background/80 backdrop-blur-sm'
+			initial={{ opacity: 0 }}
+			animate={{ opacity: 1, transition: { delay: 0.12, duration: 0.2 } }}
+			exit={{ opacity: 0, transition: { duration: 0.15 } }}
+		>
+			<m.div
+				animate={{ scale: [1, 1.08, 1] }}
+				transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut" }}
+			>
+				<CrowTile size={56} />
+			</m.div>
+			<p className='text-sm font-medium text-muted-foreground'>{label}</p>
+		</m.div>
 	);
 }
