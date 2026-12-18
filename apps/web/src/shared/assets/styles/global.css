@@ -610,3 +610,11 @@
 .crow-loader-instant {
   animation-duration: 0s;
 }
+/* Taking over from the splash: the app icon's colours fade into the theme. */
+@keyframes crow-loader-splash-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+.crow-loader-splash {
+  animation: crow-loader-splash-out 0.45s ease-in-out 0.1s both;
+}
