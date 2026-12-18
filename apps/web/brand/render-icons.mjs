@@ -40,13 +40,17 @@ const onTile = (rx, bird) =>
 	`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${defs(rx)}
 <rect width="512" height="512" rx="${rx}" fill="url(#sun)"/><g clip-path="url(#tile)">${bird}</g></svg>`;
 
-// Rounded tile (favicon, install icons): the bust runs off the left and bottom.
+// Rounded tile (favicons): the bust runs off the left and bottom.
 const tile = onTile(138, crow({ color: INK }));
 // iOS rounds the corners itself and turns transparency black: full square.
-const apple = onTile(0, crow({ color: INK }));
+const square = onTile(0, crow({ color: INK }));
 // Maskable: the platform cuts its own shape (as small as the central circle), so
 // the bird shrinks toward the bottom-left, keeping the bleed while the eye and
-// beak stay inside the safe zone.
+// beak stay inside the safe zone. The install icons ("any") use it too:
+// Android launchers only stretch a plain icon to fill their shape when it's
+// a solid square, and shrink anything else onto a white backing. That's
+// what an installed app falls back to whenever the maskable icon isn't
+// used (a plain shortcut, other browsers), so no see-through corners.
 const maskable = onTile(0, crow({ color: INK, scale: 0.82, px: 100 }));
 // Badge: white crow on transparent; Android tints it. Wing and eye stay holes.
 const badge = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${crow({ color: "#ffffff", withEye: false })}</svg>`;
@@ -89,9 +93,9 @@ const ico = async (svg, sizes, file) => {
 	console.log("wrote public/" + file);
 };
 await ico(tile, [16, 32, 48], "favicon.ico");
-await png(tile, 192, "pwa-192x192.png");
-await png(tile, 512, "pwa-512x512.png");
-await png(apple, 180, "apple-touch-icon.png");
+await png(maskable, 192, "pwa-192x192.png");
+await png(maskable, 512, "pwa-512x512.png");
+await png(square, 180, "apple-touch-icon.png");
 await png(maskable, 512, "pwa-maskable-512x512.png");
 await png(maskable, 192, "pwa-maskable-192x192.png");
 await png(badge, 96, "notification-badge-96.png");
