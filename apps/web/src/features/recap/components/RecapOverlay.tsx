@@ -55,7 +55,9 @@ export default function RecapOverlay({
 			),
 		[standings],
 	);
-	const items = useMemo(() => recapItems(results, milestones), [results, milestones]);
+	// A new mix of sub-lines each time the recap opens.
+	const [seed] = useState(() => Math.floor(Math.random() * 60));
+	const items = useMemo(() => recapItems(results, milestones, seed), [results, milestones, seed]);
 	const last = items.length; // the summary's step
 	const [step, setStep] = useState(INTRO);
 	const [direction, setDirection] = useState(1);
@@ -225,6 +227,7 @@ export default function RecapOverlay({
 							<RecapResultCard
 								result={item.result}
 								index={item.index}
+								variant={item.variant}
 								rivals={rivals}
 								revealNow={revealNow || revealed.has(step)}
 								onRevealed={markRevealed}

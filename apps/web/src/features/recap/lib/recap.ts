@@ -62,6 +62,27 @@ export function storyLine(result: RecapResult, rivals?: RivalBySeries): string |
 	return null;
 }
 
+// The playful line under the points. A few of each, so a run of cards
+// doesn't say the same thing twice. Puns only from VOICE.md's lexicon.
+const FLAVOUR: Record<Exclude<RecapOutcome, "neutral">, string[]> = {
+	bigWin: [
+		"Bold pick. Crow about it.",
+		"Against the crowd, and right.",
+		"Nobody's forgetting that one.",
+		"That one's going in the group chat.",
+	],
+	win: ["Spot on.", "Nailed it.", "Read it perfectly.", "You knew it.", "Smart pick."],
+	loss: ["Time to eat crow.", "Not this time.", "Didn't go your way.", "Happens to the best of them."],
+};
+
+// `variant` counts up through the recap's wins and its misses separately, so
+// neighbouring cards pick different lines.
+export function flavourLine(outcome: RecapOutcome, variant: number): string | null {
+	if (outcome === "neutral") return null;
+	const pool = FLAVOUR[outcome];
+	return pool[variant % pool.length];
+}
+
 // "Only you called it, out of 9", "4 of 9 called it", "Everyone called
 // it". Null when there's nobody to compare with.
 export function calledLine(result: RecapResult) {
@@ -117,7 +138,7 @@ export const STREAK_MIN = 3;
 
 // One step of the recap, before the summary.
 export type RecapItem =
-	| { kind: "result"; key: string; result: RecapResult; index: number }
+	| { kind: "result"; key: string; result: RecapResult; index: number; variant: number }
 	| { kind: "calledOff"; key: string; results: RecapResult[] }
 	| { kind: "streak"; key: string; roomName: string; streak: number }
 	| { kind: "milestone"; key: string; milestone: RecapMilestone };
@@ -125,14 +146,18 @@ export type RecapItem =
 // Results with an outcome first (oldest first); every called-off question
 // together on one quiet card (nothing was at stake, so no build-up); a
 // streak card for each room where the run grew; then milestones.
-export function recapItems(results: RecapResult[], milestones: RecapMilestone[]): RecapItem[] {
+// `seed` shifts which sub-lines come up, so each recap reads a bit different.
+export function recapItems(results: RecapResult[], milestones: RecapMilestone[], seed = 0): RecapItem[] {
 	const settled = results.filter((result) => result.status === "revealed");
 	const calledOff = results.filter((result) => result.status !== "revealed");
+	let wins = seed;
+	let misses = seed;
 	const items: RecapItem[] = settled.map((result, index) => ({
 		kind: "result",
 		key: `r:${result.prediction_id}`,
 		result,
 		index,
+		variant: isCalled(result) ? wins++ : misses++,
 	}));
 	if (calledOff.length > 0) {
 		items.push({ kind: "calledOff", key: "calledOff", results: calledOff });

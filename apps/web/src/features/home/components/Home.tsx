@@ -7,8 +7,7 @@ import {
 } from "@/shared/ui/input-otp";
 import { Button } from "@/shared/ui/button";
 import { Spinner } from "@/shared/ui/spinner";
-import { ChevronRightIcon, PlayIcon, TriangleAlert } from "lucide-react";
-import { replayRecap } from "@/features/recap";
+import { ChevronRightIcon, TriangleAlert } from "lucide-react";
 import { usePlayer } from "@/features/home/hooks/player";
 import { SaveAccountCard, SaveAccountSheet, useAuth } from "@/features/auth";
 import { AccountSheet, accountInitials } from "./AccountSheet";
@@ -118,11 +117,6 @@ export default function Home({
 							<span className='rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold tabular-nums'>
 								{playerRooms.length}
 							</span>
-							{/* Watch the last 7 days' results again, as the recap. */}
-							<Button variant='ghost' size='sm' className='ml-auto h-8 px-2.5 text-xs' onClick={replayRecap}>
-								<PlayIcon className='size-3.5' />
-								Replay your week
-							</Button>
 						</div>
 					) : null}
 					<RoomCardsList

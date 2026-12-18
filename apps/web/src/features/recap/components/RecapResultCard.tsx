@@ -8,6 +8,7 @@ import { Burst } from "@/shared/ui";
 import { CrowTile } from "@/shared/ui/crow-mark";
 import {
 	calledLine,
+	flavourLine,
 	outcomeOf,
 	storyLine,
 	type RecapOutcome,
@@ -52,13 +53,12 @@ const CARD_MOTION: Record<RecapOutcome, TargetAndTransition> = {
 	neutral: { opacity: [0.85, 1], transition: { duration: 0.3 } },
 };
 
-// Under the points: the crow line for a miss, and the story (who called it
-// with you, who saw it coming), else the count.
-function lines(result: RecapResult, outcome: RecapOutcome, rivals?: RivalBySeries) {
+// Under the points: a playful line that changes from card to card, then the
+// story (who called it with you, who saw it coming), else the count.
+function lines(result: RecapResult, outcome: RecapOutcome, variant: number, rivals?: RivalBySeries) {
 	if (outcome === "neutral") return { main: "Everyone gets their points back.", story: null };
-	const story = storyLine(result, rivals);
-	if (outcome === "loss") return { main: "Time to eat crow.", story };
-	return { main: story ?? calledLine(result), story: null };
+	const story = storyLine(result, rivals) ?? (outcome === "loss" ? null : calledLine(result));
+	return { main: flavourLine(outcome, variant), story };
 }
 
 // One result in the recap: the question and your pick, a short pause, then
@@ -67,6 +67,7 @@ function lines(result: RecapResult, outcome: RecapOutcome, rivals?: RivalBySerie
 export function RecapResultCard({
 	result,
 	index = 0,
+	variant = 0,
 	rivals,
 	revealNow,
 	onRevealed,
@@ -74,6 +75,8 @@ export function RecapResultCard({
 	result: RecapResult;
 	// Its place among the results, for the pause length.
 	index?: number;
+	// Which sub-line to use (see flavourLine).
+	variant?: number;
 	rivals?: RivalBySeries;
 	revealNow: boolean;
 	onRevealed: () => void;
@@ -111,7 +114,7 @@ export function RecapResultCard({
 	}, [revealed, outcome]);
 
 	const pickWasWinner = result.status === "revealed" && result.winning_label === result.my_pick;
-	const { main: line, story } = revealed ? lines(result, outcome, rivals) : { main: null, story: null };
+	const { main: line, story } = revealed ? lines(result, outcome, variant, rivals) : { main: null, story: null };
 
 	return (
 		<m.article
