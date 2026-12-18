@@ -27,8 +27,8 @@ begin
     return false;
   end if;
 
-  -- Pay, and record each payment for the player's points card. The record's
-  -- key also stops a second payment for the same week.
+  -- Pay, and record each payment for the player's points card. A week paid
+  -- again (its last_topup_week reset by hand) adds to that week's record.
   with paid as (
     update public.series_wallets w
     set balance = w.balance + v_series.weekly_topup,
@@ -51,7 +51,9 @@ begin
   )
   insert into public.series_topups (series_id, player_id, week_key, amount)
   select v_series.id, paid.player_id, p_week_key, v_series.weekly_topup
-  from paid;
+  from paid
+  on conflict (series_id, player_id, week_key)
+  do update set amount = public.series_topups.amount + excluded.amount, paid_at = now();
   get diagnostics v_paid = row_count;
 
   -- Counts every week a top-up round ran; caps what a late joiner can start with.

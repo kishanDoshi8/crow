@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(51);
+select plan(52);
 
 -- ------------------------------------------------------------
 -- Fixtures: Alice organizes a room with Bob. Carol joins later.
@@ -316,6 +316,11 @@ select is(
 update public.series set last_topup_week = '2000-W02' where id in (pg_temp.setting('cup'), pg_temp.setting('oscars'));
 select is(private.pay_series_topups(), 1, 'closed series get no more top-ups');
 select is((pg_temp.wallet('cup', 'bob')).balance, 900, 'a closed series wallet is frozen');
+select is(
+  (select t.amount from public.series_topups t join public.players p on p.id = t.player_id where t.series_id = pg_temp.setting('oscars') and p.username = 'bob'),
+  100,
+  'a week paid again adds to its top-up record'
+);
 
 -- ------------------------------------------------------------
 -- 8. Standings across all series and History stakes
