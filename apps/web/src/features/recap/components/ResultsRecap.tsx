@@ -6,14 +6,16 @@ import { useLocation, useNavigate } from "react-router-dom";
 import {
 	getMyRecapStandings,
 	getMyResultsRecap,
+	getMyRivals,
 	getMyTopCrows,
 	getMyUnseenMilestones,
 	type RecapMilestone,
 	type RecapResult,
 	type RecapStanding,
+	type Rival,
 	type TopCrow,
 } from "@/shared/lib/api";
-import { recapStandingsKey } from "@/shared/constants/queryKeys";
+import { profileKeys, recapStandingsKey } from "@/shared/constants/queryKeys";
 import { useEffectSetting } from "@/shared/lib/effects";
 import { useMarkShown, useResultsRecap, useTopCrows, useUnseenMilestones } from "@/features/recap/hooks/recap";
 import { isTopCrowSeen, markTopCrowsSeen } from "@/features/recap/lib/recap";
@@ -42,6 +44,8 @@ type Recap = {
 	// Last week's top crow per series: only when the app opens (or a replay).
 	topCrows: TopCrow[];
 	standings: RecapStanding[];
+	// Your head-to-head records now, for "That's 5–4 to you against Maya".
+	records: Rival[];
 	replay?: boolean;
 };
 
@@ -91,8 +95,20 @@ export function ResultsRecap() {
 			})
 			.catch(() => [] as RecapStanding[]);
 	};
-	const openRecap = (recap: Omit<Recap, "standings">) => {
-		void fetchStandings(recap.results).then((standings) => setOverlay({ ...recap, standings }));
+	// Fresh, so they count the results in this recap; without them the
+	// recap still plays.
+	const fetchRecords = (results: RecapResult[]) => {
+		if (!results.some((row) => row.status === "revealed" && (row.others?.length ?? 0) > 0)) {
+			return Promise.resolve([] as Rival[]);
+		}
+		return queryClient
+			.fetchQuery({ queryKey: profileKeys.rivals(), queryFn: () => getMyRivals(), staleTime: 0 })
+			.catch(() => [] as Rival[]);
+	};
+	const openRecap = (recap: Omit<Recap, "standings" | "records">) => {
+		void Promise.all([fetchStandings(recap.results), fetchRecords(recap.results)]).then(([standings, records]) =>
+			setOverlay({ ...recap, standings, records }),
+		);
 	};
 
 	const [overlay, setOverlay] = useState<Recap | null>(null);
@@ -238,6 +254,7 @@ export function ResultsRecap() {
 						milestones={overlay.milestones}
 						topCrows={overlay.topCrows}
 						standings={overlay.standings}
+						records={overlay.records}
 						replay={overlay.replay}
 						onClose={closeRecap}
 						onOpenRoom={(roomCode) => {

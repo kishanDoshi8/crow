@@ -3,6 +3,7 @@ import { profileKeys } from "@/shared/constants/queryKeys";
 import {
 	getHeadToHead,
 	getInvitableRooms,
+	getMyRivals,
 	getPeopleYouPlayWith,
 	getPlayerProfile,
 	inviteToRoom,
@@ -23,6 +24,15 @@ export const useHeadToHead = (playerId: string | null, enabled = true) =>
 		queryKey: profileKeys.headToHead(playerId ?? ""),
 		queryFn: () => getHeadToHead(playerId ?? ""),
 		enabled: !!playerId && enabled,
+	});
+
+// Your record against everyone you share a room with, most meetings first.
+export const useMyRivals = (enabled = true) =>
+	useQuery({
+		queryKey: profileKeys.rivals(),
+		queryFn: () => getMyRivals(),
+		enabled,
+		staleTime: 60_000,
 	});
 
 // Everyone you share a room with, most shared rooms first.

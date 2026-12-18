@@ -60,10 +60,19 @@ const CARD_MOTION: Record<RecapOutcome, TargetAndTransition> = {
 
 // Under the points: a playful line that changes from card to card, then the
 // story (who called it with you, who saw it coming), else the count.
-function lines(result: RecapResult, outcome: RecapOutcome, variant: number, rivals?: RivalBySeries, countsShown = false) {
+function lines(
+	result: RecapResult,
+	outcome: RecapOutcome,
+	variant: number,
+	rivals?: RivalBySeries,
+	countsShown = false,
+	rivalryLine?: string,
+) {
 	if (outcome === "neutral") return { main: "Everyone gets their points back.", story: null };
 	const story =
-		storyLine(result, rivals, countsShown) ?? (outcome === "loss" || countsShown ? null : calledLine(result));
+		rivalryLine ??
+		storyLine(result, rivals, countsShown) ??
+		(outcome === "loss" || countsShown ? null : calledLine(result));
 	return { main: flavourLine(outcome, variant), story };
 }
 
@@ -75,6 +84,7 @@ export function RecapResultCard({
 	index = 0,
 	variant = 0,
 	placeMove,
+	rivalryLine,
 	rivals,
 	revealNow,
 	onRevealed,
@@ -87,6 +97,8 @@ export function RecapResultCard({
 	rivals?: RivalBySeries;
 	// How your place in this series moved, on its last card in the recap.
 	placeMove?: PlaceMove;
+	// A head to head this result changed: "That's 5–4 to you against Maya".
+	rivalryLine?: string;
 	revealNow: boolean;
 	onRevealed: () => void;
 }>) {
@@ -125,7 +137,7 @@ export function RecapResultCard({
 	const pickWasWinner = result.status === "revealed" && result.winning_label === result.my_pick;
 	const rows = useMemo(() => splitRows(result), [result]);
 	const { main: line, story } = revealed
-		? lines(result, outcome, variant, rivals, rows !== null)
+		? lines(result, outcome, variant, rivals, rows !== null, rivalryLine)
 		: { main: null, story: null };
 
 	return (

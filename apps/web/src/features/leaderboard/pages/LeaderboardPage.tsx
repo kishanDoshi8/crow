@@ -1,5 +1,6 @@
 import { useRoomContext } from "@/shared/lib/roomContext";
 import { usePlayer } from "@/features/home";
+import { useMyRivals } from "@/features/profile";
 import {
 	useRoomOverallStandings,
 	useSeriesLeaderboard,
@@ -46,6 +47,8 @@ export function LeaderboardPage() {
 		useSeriesLeaderboard(room.id, currentSeriesId, scope === "series");
 	const { data: overall = [], isPending: isOverallLoading } =
 		useRoomOverallStandings(room.id, scope === "all");
+	// Your head to head with the players either side of you.
+	const { data: rivals } = useMyRivals(!!player && scope === "series");
 
 	// The table and the podium replay how places moved since the last look.
 	const ranked = React.useMemo(
@@ -153,6 +156,7 @@ export function LeaderboardPage() {
 						onRowClick={openProfile}
 						attachTop={podium.length > 0}
 						replay={replay}
+						rivals={rivals}
 					/>
 				) : (
 					<OverallStandingsList

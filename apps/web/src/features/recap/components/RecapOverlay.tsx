@@ -2,12 +2,18 @@ import { AnimatePresence, m, type PanInfo } from "framer-motion";
 import { Share2Icon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { RecapMilestone, RecapResult, RecapStanding, TopCrow } from "@/shared/lib/api";
+import type { RecapMilestone, RecapResult, RecapStanding, Rival, TopCrow } from "@/shared/lib/api";
 import { haptic } from "@/shared/lib/effects";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui";
 import { CrowTile } from "@/shared/ui/crow-mark";
-import { recapItems, summarize, type PlaceMove, type RivalBySeries } from "@/features/recap/lib/recap";
+import {
+	recapItems,
+	rivalryLines,
+	summarize,
+	type PlaceMove,
+	type RivalBySeries,
+} from "@/features/recap/lib/recap";
 import {
 	CalledOffCard,
 	MilestoneCard,
@@ -33,6 +39,8 @@ type Props = {
 	topCrows?: TopCrow[];
 	// Where you stand per series, for card lines and the summary.
 	standings?: RecapStanding[];
+	// Your head-to-head records, for a line where a result changed one.
+	records?: Rival[];
 	// A replay of the last week rather than what's new.
 	replay?: boolean;
 	// "Call it" on the summary: close and go to the room.
@@ -49,6 +57,7 @@ export default function RecapOverlay({
 	milestones,
 	topCrows = [],
 	standings = [],
+	records = [],
 	replay = false,
 	onClose,
 	onOpenRoom,
@@ -69,6 +78,8 @@ export default function RecapOverlay({
 		() => recapItems(results, milestones, seed, topCrows),
 		[results, milestones, seed, topCrows],
 	);
+	// Head-to-head lines, by step.
+	const rivalry = useMemo(() => rivalryLines(items, records, rivals), [items, records, rivals]);
 	// The summary closes the recap, unless there's only a top crow to show.
 	const hasSummary = results.length + milestones.length > 0;
 	const last = hasSummary ? items.length : items.length - 1; // the final step
@@ -284,6 +295,7 @@ export default function RecapOverlay({
 								index={item.index}
 								variant={item.variant}
 								placeMove={placeMoves.get(step)}
+								rivalryLine={rivalry.get(step)}
 								rivals={rivals}
 								revealNow={revealNow || revealed.has(step)}
 								onRevealed={markRevealed}

@@ -4,6 +4,7 @@ import type { LeaderboardEntry } from "@/features/leaderboard/types/types";
 import { capitalize, cn, formatSignedPoints } from "@/shared/lib/utils";
 import { FlameIcon } from "lucide-react";
 import { Skeleton, SkeletonList } from "@/shared/ui";
+import { recordLabel, recordTone, type RecordTone, type Rival } from "@/features/profile";
 import { RankChange } from "./RankChange";
 
 // A standings table is one card: a heading row, then one row per player.
@@ -116,6 +117,14 @@ type Props = {
 	entry: LeaderboardEntry;
 	currentPlayerId: string;
 	onClick?: (playerId: string) => void;
+	// Your head to head with this player, shown as a small "7–4".
+	record?: Rival;
+};
+
+const recordChipClass: Record<RecordTone, string> = {
+	ahead: "bg-win/15 text-win",
+	behind: "bg-loss/15 text-loss",
+	level: "bg-secondary text-muted-foreground",
 };
 
 // A player in one series: how many they called under the name, their
@@ -124,6 +133,7 @@ export function LeaderboardRow({
 	entry,
 	currentPlayerId,
 	onClick,
+	record,
 }: Readonly<Props>) {
 	let detail: ReactNode = null;
 	if (!entry.is_ranked) {
@@ -153,6 +163,17 @@ export function LeaderboardRow({
 						>
 							<FlameIcon className='size-3' aria-hidden='true' />
 							{entry.current_streak}
+						</span>
+					) : null}
+					{record ? (
+						<span
+							className={cn(
+								"shrink-0 rounded-full px-1.5 text-[11px] font-semibold leading-[18px] tabular-nums",
+								recordChipClass[recordTone(record.you, record.them)],
+							)}
+							aria-label={`Head to head: you ${record.you}, ${entry.username} ${record.them}`}
+						>
+							{recordLabel(record.you, record.them)}
 						</span>
 					) : null}
 				</>

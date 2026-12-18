@@ -23,6 +23,8 @@ import {
 	useRoomOverallStandings,
 	useSeriesLeaderboard,
 } from "../../hooks/leaderboard";
+import { usePlayer } from "@/features/home";
+import { RivalryPanel, YourRivals } from "@/features/profile";
 import { useCurrentSeries } from "@/features/series";
 import { buildTrophies, getIdentityTitle } from "@/shared/lib/trophyPrestige";
 import { EASE_OUT } from "@/shared/lib/motion";
@@ -71,6 +73,8 @@ export function PlayerProfileDialog({
 	onOpenChange,
 }: Readonly<Props>) {
 	const enabled = open && !!playerId;
+	const { data: me } = usePlayer();
+	const isSelf = !!me && me.id === playerId;
 	const {
 		data: stats,
 		isPending: isStatsLoading,
@@ -145,6 +149,17 @@ export function PlayerProfileDialog({
 	const seriesEntry = seriesLeaderboard.find(
 		(entry) => entry.player_id === playerId,
 	);
+	const mySeriesEntry = seriesLeaderboard.find(
+		(entry) => entry.player_id === me?.id,
+	);
+	const rivalryStanding =
+		seriesEntry && mySeriesEntry
+			? {
+					yourRank: mySeriesEntry.rank,
+					theirRank: seriesEntry.rank,
+					gap: seriesEntry.net_profit - mySeriesEntry.net_profit,
+				}
+			: null;
 
 	const loadError = statsError ?? historyError ?? seriesRecognitionError;
 	const username = stats?.username;
@@ -239,6 +254,26 @@ export function PlayerProfileDialog({
 								exit={{ opacity: 0, x: -16 }}
 								transition={viewTransition}
 							>
+								{/* You against them first; on your own card, your rivals. */}
+								{playerId && me && !isSelf && username ? (
+									<CardSection title='Head to head'>
+										<RivalryPanel
+											playerId={playerId}
+											username={username}
+											standing={rivalryStanding}
+											enabled={enabled}
+										/>
+									</CardSection>
+								) : null}
+								{isSelf ? (
+									<CardSection title='Your rivals'>
+										<YourRivals
+											enabled={enabled}
+											onNavigate={() => onOpenChange(false)}
+										/>
+									</CardSection>
+								) : null}
+
 								{activeSeries ? (
 									<LiveSeriesStrip
 										seriesTitle={activeSeries.title}

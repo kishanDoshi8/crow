@@ -145,6 +145,7 @@ export const profileKeys = {
   headToHead: (playerId: string) =>
     [...profileKeys.all, playerId, "headToHead"] as const,
   people: () => [...profileKeys.all, "people"] as const,
+  rivals: () => [...profileKeys.all, "rivals"] as const,
   invitableRooms: (playerId: string) =>
     [...profileKeys.all, playerId, "invitableRooms"] as const,
 };

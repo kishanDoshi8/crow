@@ -246,6 +246,20 @@ export type HeadToHead = {
     both_called: number
     both_missed: number
   }>
+  // The last five questions only one of you called, newest first.
+  recent: Array<{ you: boolean; title: string; resolved_at: string }>
+  // Who has called the latest run of those, and how many in a row.
+  run: { you: boolean; length: number } | null
+}
+
+// get_my_rivals: your record against everyone you share a room with, most
+// meetings first.
+export type Rival = {
+  player_id: string
+  username: string
+  questions: number
+  you: number
+  them: number
 }
 
 // get_people_you_play_with: everyone you share a room with right now.
@@ -2114,6 +2128,11 @@ export async function getHeadToHead(playerId: string) {
     p_player_id: playerId,
   })
   return assertOk(data, error) as HeadToHead
+}
+
+export async function getMyRivals() {
+  const { data, error } = await untypedSupabase.rpc('get_my_rivals')
+  return assertOk(data, error) as Rival[]
 }
 
 // #endregion Leaderboard
