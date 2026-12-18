@@ -7,7 +7,7 @@ import type { HeadToHead } from "@/shared/lib/api";
 import { haptic } from "@/shared/lib/effects";
 import { EASE_OUT } from "@/shared/lib/motion";
 import { cn, initialsOf, ordinal } from "@/shared/lib/utils";
-import { Avatar, AvatarFallback, Burst, Skeleton } from "@/shared/ui";
+import { Avatar, AvatarFallback, Burst, Skeleton, StatStrip } from "@/shared/ui";
 
 // Where you both stand in the series running now, when you're both in it.
 export type RivalryStanding = {
@@ -34,7 +34,7 @@ const T = {
 	battle: 1.05,
 };
 
-const FACE_OFF_HEIGHT = "min-h-[22rem]";
+const FACE_OFF_HEIGHT = "min-h-[20rem]";
 
 const toneMeta: Record<
 	RecordTone,
@@ -180,7 +180,7 @@ function FaceOffCard({
 	const tone = recordTone(data.you, data.them);
 	const meta = toneMeta[tone];
 	const recent = data.recent ?? [];
-	const standingText = standingLine(standing);
+	const stats = rivalryStats(data, standing);
 	const onFire = !!data.run && data.run.length >= 3;
 	const { hits, end } = useMemo(() => battle(data), [data]);
 	const verdictAt = end + 0.55;
@@ -386,15 +386,14 @@ function FaceOffCard({
 				</div>
 			) : null}
 
-			<m.p
-				className='relative mt-auto pt-3 text-xs text-muted-foreground'
-				initial={{ opacity: 0 }}
-				animate={{ opacity: verdict ? 1 : 0 }}
+			<m.div
+				className='relative mt-4'
+				initial={{ opacity: 0, y: 6 }}
+				animate={verdict ? { opacity: 1, y: 0 } : { opacity: 0, y: 6 }}
 				transition={{ delay: delay(afterAt - verdictAt) }}
 			>
-				{standingText ? `${standingText} · ` : ""}
-				{data.questions} {data.questions === 1 ? "question" : "questions"} together
-			</m.p>
+				<StatStrip className='bg-card/60' stats={stats} />
+			</m.div>
 		</m.article>
 	);
 }
@@ -525,10 +524,19 @@ function runLine(run: NonNullable<HeadToHead["run"]>, username: string) {
 	return run.you ? `You've taken the last ${run.length}` : `${username}'s taken the last ${run.length}`;
 }
 
-// "2nd vs 4th · 35 pts apart".
-function standingLine(standing: RivalryStanding | null | undefined) {
-	if (!standing || standing.yourRank === null || standing.theirRank === null) return null;
-	const places = `${ordinal(standing.yourRank)} vs ${ordinal(standing.theirRank)}`;
-	const gap = Math.abs(standing.gap);
-	return gap === 0 ? `${places} · level on points` : `${places} · ${gap.toLocaleString()} pts apart`;
+// The facts under the battle, two so each reads in full on a small phone:
+// where you both stand in the series when you're both ranked, otherwise
+// how many questions you've both picked and both called.
+function rivalryStats(data: HeadToHead, standing: RivalryStanding | null | undefined) {
+	if (standing && standing.yourRank !== null && standing.theirRank !== null) {
+		const gap = Math.abs(standing.gap);
+		return [
+			{ label: "Places", value: `${ordinal(standing.yourRank)} v ${ordinal(standing.theirRank)}` },
+			{ label: "Gap", value: gap === 0 ? "Level" : `${gap.toLocaleString()} pts` },
+		];
+	}
+	return [
+		{ label: "Questions", value: data.questions.toLocaleString() },
+		{ label: "Both called", value: data.both_called.toLocaleString() },
+	];
 }
