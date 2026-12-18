@@ -2372,12 +2372,22 @@ export async function getMyWeeklyRecap(roomId: string, seriesId: string) {
   return (data ?? null) as MyWeeklyRecap | null
 }
 
-export async function dismissWeeklyRecap(seriesId: string, weekKey: string) {
-  const { error } = await untypedSupabase.rpc('dismiss_weekly_recap', {
-    p_series_id: seriesId,
-    p_week_key: weekKey,
-  })
+// Last week in a series for a player who sat it out: what settled, up to 3
+// questions they didn't pick (long shots first) and what's open now. Null
+// when nothing settled or there's no Monday snapshot this week.
+export type MissedWeek = {
+  series_id: string
+  week_key: string
+  settled: number
+  picked: number
+  open_now: number
+  questions: Array<{ title: string; winning_label: string; pickers: number; called: number; multiple: number | null }>
+}
+
+export async function getMyMissedWeek(seriesId: string) {
+  const { data, error } = await untypedSupabase.rpc('get_my_missed_week', { p_series_id: seriesId })
   if (error) throw error
+  return (data ?? null) as MissedWeek | null
 }
 // #endregion Home
 

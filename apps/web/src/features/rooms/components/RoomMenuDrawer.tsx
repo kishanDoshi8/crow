@@ -147,12 +147,12 @@ export function RoomMenuDrawer({ room, open, onOpenChange }: Readonly<Props>) {
 			hasDot: room.has_unseen_activities,
 			onClick: close(() => openPage(`/rooms/${room.code}/activities`)),
 		},
-		// The results recap again, for the last 7 days across your rooms.
+		// The room's recap again: its last 7 days, seen or not.
 		{
-			label: "Replay your week",
-			detail: "Your last 7 days, across all rooms",
+			label: "Replay week",
+			detail: "The last 7 days in this room",
 			icon: PlayIcon,
-			onClick: close(replayRecap),
+			onClick: close(() => replayRecap(room.code)),
 		},
 		{
 			label: "Invite friends",

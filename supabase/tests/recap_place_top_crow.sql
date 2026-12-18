@@ -2,14 +2,15 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(12);
+select plan(18);
 
 insert into auth.users (id, aud, role, email)
 values
   ('00000000-0000-0000-0000-00000000a11c', 'authenticated', 'authenticated', 'alice@example.com'),
   ('00000000-0000-0000-0000-000000000b0b', 'authenticated', 'authenticated', 'bob@example.com'),
   ('00000000-0000-0000-0000-00000000ca01', 'authenticated', 'authenticated', 'carol@example.com'),
-  ('00000000-0000-0000-0000-00000000d0d0', 'authenticated', 'authenticated', 'dave@example.com');
+  ('00000000-0000-0000-0000-00000000d0d0', 'authenticated', 'authenticated', 'dave@example.com'),
+  ('00000000-0000-0000-0000-00000000e1e1', 'authenticated', 'authenticated', 'erin@example.com');
 
 create function pg_temp.login(p_user_id uuid)
 returns void
@@ -61,6 +62,20 @@ begin
 end;
 $$;
 
+create function pg_temp.missed(p_user_id uuid)
+returns json
+language plpgsql
+as $$
+declare v json;
+begin
+  perform pg_temp.login(p_user_id);
+  set local role authenticated;
+  v := public.get_my_missed_week(pg_temp.setting('cup'));
+  reset role;
+  return v;
+end;
+$$;
+
 -- The week that just ended: the 7 days before this week's Monday.
 select set_config('test.week_end', (to_date(private.current_week_key(), 'IYYY"-W"IW')::timestamp at time zone 'UTC')::text, true);
 
@@ -74,6 +89,10 @@ select public.register_player('bob');
 select public.join_room(current_setting('test.code'));
 select pg_temp.login('00000000-0000-0000-0000-00000000ca01');
 select public.register_player('carol');
+select public.join_room(current_setting('test.code'));
+-- Erin joins and picks nothing.
+select pg_temp.login('00000000-0000-0000-0000-00000000e1e1');
+select public.register_player('erin');
 select public.join_room(current_setting('test.code'));
 select pg_temp.login('00000000-0000-0000-0000-00000000d0d0');
 select public.register_player('dave');
@@ -140,7 +159,30 @@ select is(
 
 -- Top crow waits for the Monday snapshot.
 select is(json_array_length(pg_temp.top_crows('00000000-0000-0000-0000-000000000b0b')), 0, 'no top crow before the week''s snapshot');
+select is(pg_temp.missed('00000000-0000-0000-0000-00000000e1e1')::text, null, 'no missed week before the week''s snapshot');
 select private.snapshot_one_series(pg_temp.setting('cup'), private.current_week_key());
+
+-- What Erin missed: both games, the longer shot first.
+select is(
+  (select jsonb_build_object('settled', (m->>'settled')::int, 'picked', (m->>'picked')::int, 'count', json_array_length(m->'questions'))
+   from (select pg_temp.missed('00000000-0000-0000-0000-00000000e1e1') as m) x),
+  '{"settled": 2, "picked": 0, "count": 2}'::jsonb,
+  'a player who sat the week out sees what settled'
+);
+select is(
+  (select jsonb_build_object('title', q->>'title', 'winning_label', q->>'winning_label', 'pickers', (q->>'pickers')::int,
+      'called', (q->>'called')::int, 'multiple', (q->>'multiple')::numeric)
+   from (select pg_temp.missed('00000000-0000-0000-0000-00000000e1e1')->'questions'->0 as q) x),
+  '{"title": "Game 2", "winning_label": "Home", "pickers": 3, "called": 1, "multiple": 3.0}'::jsonb,
+  'long shots first: Game 2 paid ×3 to its one caller'
+);
+select is(
+  (select jsonb_build_object('picked', (m->>'picked')::int, 'count', json_array_length(m->'questions'))
+   from (select pg_temp.missed('00000000-0000-0000-0000-000000000b0b') as m) x),
+  '{"picked": 2, "count": 0}'::jsonb,
+  'nothing missed by a player who picked every question'
+);
+select is(pg_temp.missed('00000000-0000-0000-0000-00000000d0d0')::text, null, 'nothing for a series in a room you''re not in');
 
 select is(
   (select jsonb_build_object(
@@ -164,6 +206,7 @@ select is(json_array_length(pg_temp.top_crows('00000000-0000-0000-0000-000000000
 
 set local role anon;
 select throws_ok($$ select public.get_my_top_crows() $$, '42501', NULL, 'signed-out visitors cannot ask for the top crow');
+select throws_ok($$ select public.get_my_missed_week(gen_random_uuid()) $$, '42501', NULL, 'signed-out visitors cannot ask for a missed week');
 reset role;
 
 select * from finish();

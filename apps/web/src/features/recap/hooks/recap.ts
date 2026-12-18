@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
+import { groupByRoom, isTopCrowSeen, isTopUpSeen, type RoomRecap } from "@/features/recap/lib/recap";
 import {
 	getMyResultsRecap,
 	getMyTopCrows,
@@ -8,6 +10,8 @@ import {
 	markResultsSeen,
 	type RecapMilestone,
 	type RecapResult,
+	type TopCrow,
+	type TopUp,
 } from "@/shared/lib/api";
 import { milestonesRecapKey, resultsRecapKey, topCrowsKey, topUpsKey } from "@/shared/constants/queryKeys";
 
@@ -86,4 +90,40 @@ export const useMarkShown = () => {
 				predicate: (query) => query.queryKey.includes("unseenResults"),
 			}),
 	});
+};
+
+// What's waiting in each room, read from the recap's own queries (the app
+// shell keeps them fresh, so this never asks the server itself). Busiest
+// room first.
+export const useRoomRecaps = (): RoomRecap[] => {
+	const watch = { staleTime: Infinity, refetchOnMount: false, refetchOnWindowFocus: false } as const;
+	const { data: results } = useQuery({ queryKey: resultsRecapKey, queryFn: () => getMyResultsRecap(), ...watch });
+	const { data: milestones } = useQuery({ queryKey: milestonesRecapKey, queryFn: () => getMyUnseenMilestones(), ...watch });
+	const { data: topCrows } = useQuery({ queryKey: topCrowsKey, queryFn: () => getMyTopCrows(), ...watch });
+	const { data: topUps } = useQuery({ queryKey: topUpsKey, queryFn: () => getMyTopUps(), ...watch });
+	return useMemo(
+		() =>
+			groupByRoom(
+				results ?? [],
+				milestones ?? [],
+				(topCrows ?? []).filter((row) => !isTopCrowSeen(row)),
+				(topUps ?? []).filter((row) => !isTopUpSeen(row)),
+			),
+		[results, milestones, topCrows, topUps],
+	);
+};
+
+// Top crows and top-ups celebrated: off this device's lists straight away.
+export const useMarkBookendsSeen = () => {
+	const queryClient = useQueryClient();
+	return (crows: TopCrow[], topUps: TopUp[]) => {
+		const crowKeys = new Set(crows.map((row) => `${row.series_id}:${row.week_key}`));
+		const topUpKeys = new Set(topUps.map((row) => `${row.series_id}:${row.week_key}`));
+		queryClient.setQueryData<TopCrow[]>(topCrowsKey, (rows) =>
+			rows?.filter((row) => !crowKeys.has(`${row.series_id}:${row.week_key}`)),
+		);
+		queryClient.setQueryData<TopUp[]>(topUpsKey, (rows) =>
+			rows?.filter((row) => !topUpKeys.has(`${row.series_id}:${row.week_key}`)),
+		);
+	};
 };

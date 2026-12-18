@@ -11,6 +11,7 @@ import { ChevronRightIcon, TriangleAlert } from "lucide-react";
 import { usePlayer } from "@/features/home/hooks/player";
 import { SaveAccountCard, SaveAccountSheet, useAuth } from "@/features/auth";
 import { AccountSheet, accountInitials } from "./AccountSheet";
+import { RecapBubbles } from "@/features/recap";
 import { RoomCardsList } from "@/features/rooms/components/RoomCardsList";
 import { RoomInvitesList } from "@/features/rooms/components/RoomInvitesList";
 import { ExploreRooms } from "@/features/rooms/components/ExploreRooms";
@@ -111,6 +112,7 @@ export default function Home({
 				<TabsContent value='rooms' className='flex flex-col gap-3'>
 					<SaveAccountCard />
 					<RoomInvitesList />
+					<RecapBubbles />
 					{playerRooms?.length ? (
 						<div className='flex items-center gap-2'>
 							<h2 className='text-sm font-semibold'>Your rooms</h2>

@@ -18,4 +18,3 @@ export { MilestoneRow } from "./components/player/MilestoneRow";
 export { identityToneMeta, styleTitleIcon } from "./components/player/identity";
 export { RankingRuleHint } from "./components/leaderboard/RankingRuleHint";
 export { ShareStandingsButton } from "./components/ShareStandingsButton";
-export { ShareWeeklyButton } from "./components/ShareWeeklyButton";

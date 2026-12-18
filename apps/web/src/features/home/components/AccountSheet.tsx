@@ -42,7 +42,7 @@ export function AccountSheet({ open, onOpenChange, onHowToPlay }: Readonly<Props
 	};
 
 	const items: Array<{ label: string; icon: LucideIcon; onClick: () => void; isDanger?: boolean }> = [
-		{ label: "Replay your week", icon: PlayIcon, onClick: close(replayRecap) },
+		{ label: "Replay your week", icon: PlayIcon, onClick: close(() => replayRecap()) },
 		{ label: "Settings", icon: SettingsIcon, onClick: close(() => openPage("/settings")) },
 		{ label: "How to play", icon: CircleQuestionMarkIcon, onClick: close(onHowToPlay) },
 		{ label: "Terms & privacy", icon: FileTextIcon, onClick: close(() => openPage("/terms")) },

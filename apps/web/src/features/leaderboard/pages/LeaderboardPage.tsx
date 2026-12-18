@@ -21,7 +21,7 @@ import {
 	type SeriesScope,
 	useCurrentSeries,
 } from "@/features/series";
-import { ShareWeeklyButton } from "@/features/leaderboard/components/ShareWeeklyButton";
+import { ShareWeeklyButton } from "@/features/share";
 import { formatSignedPoints } from "@/shared/lib/utils";
 import { InfoHint } from "@/shared/ui";
 import React, { Suspense, lazy } from "react";
@@ -103,6 +103,7 @@ export function LeaderboardPage() {
 					</h2>
 					{scope === "series" && currentSeries?.status === "active" ? (
 						<ShareWeeklyButton
+							room={room}
 							series={currentSeries}
 							className='h-8 shrink-0 px-3 text-xs'
 							label='Share week'

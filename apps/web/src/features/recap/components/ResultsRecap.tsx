@@ -1,4 +1,5 @@
-import { AnimatePresence } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
+import { CrowTile } from "@/shared/ui/crow-mark";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -10,6 +11,9 @@ import {
 	getMyTopCrows,
 	getMyTopUps,
 	getMyUnseenMilestones,
+	getMyMissedWeek,
+	getMyWeeklyRecap,
+	getSeriesWeeklyRecap,
 	type RecapMilestone,
 	type RecapResult,
 	type RecapStanding,
@@ -17,14 +21,34 @@ import {
 	type TopCrow,
 	type TopUp,
 } from "@/shared/lib/api";
-import { profileKeys, recapStandingsKey } from "@/shared/constants/queryKeys";
+import { profileKeys, recapStandingsKey, roomKeys } from "@/shared/constants/queryKeys";
+import { ShareWeeklySheet } from "@/features/share";
 import { useEffectSetting } from "@/shared/lib/effects";
-import { useMarkShown, useResultsRecap, useTopCrows, useTopUps, useUnseenMilestones } from "@/features/recap/hooks/recap";
-import { isTopCrowSeen, isTopUpSeen, markTopCrowsSeen, markTopUpsSeen } from "@/features/recap/lib/recap";
+import {
+	useMarkBookendsSeen,
+	useMarkShown,
+	useResultsRecap,
+	useTopCrows,
+	useTopUps,
+	useUnseenMilestones,
+} from "@/features/recap/hooks/recap";
+import {
+	groupByRoom,
+	isTopCrowSeen,
+	isTopUpSeen,
+	markTopCrowsSeen,
+	markTopUpsSeen,
+	QUICK_CAP,
+	type RecapItem,
+	type RoomRecap,
+	type MissedRecap,
+	type WeekRecap,
+} from "@/features/recap/lib/recap";
 import type { LiveCard } from "@/features/recap/components/LiveCards";
 
 // The recap's animations load only when there's something to show.
-const RecapOverlay = lazy(() => import("@/features/recap/components/RecapOverlay"));
+const loadOverlay = () => import("@/features/recap/components/RecapOverlay");
+const RecapOverlay = lazy(loadOverlay);
 const LiveCards = lazy(() =>
 	import("@/features/recap/components/LiveCards").then((module) => ({ default: module.LiveCards })),
 );
@@ -41,44 +65,68 @@ const QUIET_PAGE = /^\/(?:create-player|admin|account|settings)(?:\/|$)|^\/rooms
 const PREDICTION_PAGE = /^\/rooms\/[^/]+\/predictions\/([^/]+)/;
 
 type Recap = {
+	roomCode: string;
+	roomName: string;
 	results: RecapResult[];
 	milestones: RecapMilestone[];
-	// Last week's top crow per series: only when the app opens (or a replay).
+	// Last week's top crow per series: when the app opens (or a replay).
 	topCrows: TopCrow[];
 	// This week's top-ups: also only when the app opens (or a replay).
 	topUps: TopUp[];
+	// Your week in each series with a top crow, for the closing card.
+	weeks: WeekRecap[];
+	// What you missed in each series you sat out last week.
+	missed: MissedRecap[];
+	// Last week's standings to offer for sharing, when there are some.
+	shareWeek: TopCrow | null;
 	standings: RecapStanding[];
 	// Your head-to-head records now, for "That's 5–4 to you against Maya".
 	records: Rival[];
+	// Results past this many share one card; none for a replay.
+	cap?: number;
 	replay?: boolean;
 };
 
-// Asking for a replay from anywhere (Home's "Replay your week").
-const replayListeners = new Set<() => void>();
-export function replayRecap() {
-	for (const listener of replayListeners) listener();
+type Pending = Pick<RoomRecap, "roomCode" | "roomName" | "results" | "milestones" | "topCrows" | "topUps">;
+
+// Asking for a recap from anywhere: a room's row, Home's bubbles, a menu.
+type Request = { kind: "room" | "replay"; roomCode?: string };
+const requestListeners = new Set<(request: Request) => void>();
+const request = (value: Request) => {
+	for (const listener of requestListeners) listener(value);
+};
+// What's waiting in a room, or its last week when nothing is.
+export function openRoomRecap(roomCode: string) {
+	request({ kind: "room", roomCode });
+}
+// The last 7 days in a room (the busiest one when none is named), seen or not.
+export function replayRecap(roomCode?: string) {
+	request({ kind: "replay", roomCode });
 }
 
 const REPLAY_DAYS = 7;
+const ROOM_PAGE = /^\/rooms\/([^/]+)/;
 
-// Celebrates results and milestones once each, and last week's top crow
-// once per series and week:
-// - When the app opens (or you come back after a while), the full recap.
-// - While it's open, each new one slides in as a card (or the recap again
-//   when several land at once).
-// Watching, skipping or seeing a card marks them seen.
+// One recap per room. When the app opens (or you come back after a while),
+// the recap for the room you're in plays by itself, or else the busiest
+// room's: short, the most telling results only. The other rooms wait on
+// Home's bubbles and their own room page. While the app is open, each new
+// result slides in as a card (or the recap again when several land at once).
+// Only the cards you reach count as seen: skip, and the rest wait.
 export function ResultsRecap() {
 	const recapOn = useEffectSetting("resultsRecap");
 	const { pathname } = useLocation();
 	const navigate = useNavigate();
 	const quiet = QUIET_PAGE.test(pathname);
 	const openPrediction = PREDICTION_PAGE.exec(pathname)?.[1] ?? null;
+	const currentRoom = ROOM_PAGE.exec(pathname)?.[1] ?? null;
 
 	const resultsQuery = useResultsRecap(true);
 	const milestonesQuery = useUnseenMilestones(true);
 	const topCrowsQuery = useTopCrows(true);
 	const topUpsQuery = useTopUps(true);
 	const { mutate: markShown } = useMarkShown();
+	const markBookendsSeen = useMarkBookendsSeen();
 	const queryClient = useQueryClient();
 
 	// Where you stand in each series of the recap, for card lines and the
@@ -110,13 +158,60 @@ export function ResultsRecap() {
 			.fetchQuery({ queryKey: profileKeys.rivals(), queryFn: () => getMyRivals(), staleTime: 0 })
 			.catch(() => [] as Rival[]);
 	};
-	const openRecap = (recap: Omit<Recap, "standings" | "records">) => {
-		void Promise.all([fetchStandings(recap.results), fetchRecords(recap.results)]).then(([standings, records]) =>
-			setOverlay({ ...recap, standings, records }),
+	// Your week in each series that just closed one; skipped if it fails.
+	const fetchWeeks = (crows: TopCrow[]) =>
+		Promise.all(
+			crows.map((crow) =>
+				getMyWeeklyRecap(crow.room_id, crow.series_id)
+					.then((week): WeekRecap | null =>
+						week ? { ...week, series_id: crow.series_id, series_title: crow.series_title } : null,
+					)
+					.catch(() => null),
+			),
+		).then((weeks) => weeks.filter((week): week is WeekRecap => week !== null));
+	// Last week in each series you picked nothing in; skipped if it fails.
+	const fetchMissed = (crows: TopCrow[]) =>
+		Promise.all(
+			crows.map((crow) =>
+				getMyMissedWeek(crow.series_id)
+					.then((week): MissedRecap | null =>
+						week && week.picked === 0 && week.questions.length > 0
+							? { ...week, series_title: crow.series_title, room_name: crow.room_name }
+							: null,
+					)
+					.catch(() => null),
+			),
+		).then((rows) => rows.filter((row): row is MissedRecap => row !== null));
+	// The first series with last week's standings to share, if any.
+	const fetchShareWeek = (crows: TopCrow[]) =>
+		Promise.all(
+			crows.map((crow) =>
+				queryClient
+					.fetchQuery({
+						queryKey: roomKeys.seriesWeeklyRecap(crow.room_id, crow.series_id),
+						queryFn: () => getSeriesWeeklyRecap(crow.room_id, crow.series_id),
+						staleTime: 60_000,
+					})
+					.then((week) => ((week?.standings.length ?? 0) > 0 ? crow : null))
+					.catch(() => null),
+			),
+		).then((rows) => rows.find((row) => row !== null) ?? null);
+	const openRecap = (room: Pending, options: { cap?: number; replay?: boolean }) =>
+		Promise.all([
+			fetchStandings(room.results),
+			fetchRecords(room.results),
+			fetchWeeks(room.topCrows),
+			fetchMissed(room.topCrows),
+			fetchShareWeek(room.topCrows),
+		]).then(([standings, records, weeks, missed, shareWeek]) =>
+			setOverlay({ ...room, ...options, standings, records, weeks, missed, shareWeek }),
 		);
-	};
 
 	const [overlay, setOverlay] = useState<Recap | null>(null);
+	// Asked for from a button: say it's coming while it loads.
+	const [loading, setLoading] = useState<"recap" | "week" | null>(null);
+	// Last week's standings, shared from the recap's last card.
+	const [sharing, setSharing] = useState<TopCrow | null>(null);
 	const [cards, setCards] = useState<LiveCard[]>([]);
 	// Stays mounted after the first card, so the last one can slide away.
 	const [cardsMounted, setCardsMounted] = useState(false);
@@ -161,33 +256,46 @@ export function ResultsRecap() {
 	const topCrowRows = topCrowsQuery.data;
 	const topUpRows = topUpsQuery.data;
 
+	// Everything still waiting, by room (seen top crows and top-ups left out).
+	const pendingRooms = () =>
+		groupByRoom(
+			resultRows ?? [],
+			milestoneRows ?? [],
+			(topCrowRows ?? []).filter((row) => !isTopCrowSeen(row)),
+			(topUpRows ?? []).filter((row) => !isTopUpSeen(row)),
+		);
+
 	useEffect(() => {
 		if (!ready || quiet || overlay) return;
-		const results = (resultRows ?? []).filter((row) => !handled.current.has(`r:${row.prediction_id}`));
-		const milestones = (milestoneRows ?? []).filter((row) => !handled.current.has(`m:${row.id}`));
+		const isNew = (key: string) => !handled.current.has(key);
+		const results = (resultRows ?? []).filter((row) => isNew(`r:${row.prediction_id}`));
+		const milestones = (milestoneRows ?? []).filter((row) => isNew(`m:${row.id}`));
 		const isOpening = opening.current;
 		opening.current = false;
-		// The top crow is an opening moment only; otherwise it waits.
+		// Top crows and top-ups open by themselves only with the app;
+		// otherwise they wait on the room's row.
 		const topCrows = isOpening
-			? (topCrowRows ?? []).filter(
-					(row) => !handled.current.has(`c:${row.series_id}:${row.week_key}`) && !isTopCrowSeen(row),
-				)
+			? (topCrowRows ?? []).filter((row) => isNew(`c:${row.series_id}:${row.week_key}`) && !isTopCrowSeen(row))
 			: [];
 		const topUps = isOpening
-			? (topUpRows ?? []).filter(
-					(row) => !handled.current.has(`u:${row.series_id}:${row.week_key}`) && !isTopUpSeen(row),
-				)
+			? (topUpRows ?? []).filter((row) => isNew(`u:${row.series_id}:${row.week_key}`) && !isTopUpSeen(row))
 			: [];
 		if (results.length + milestones.length + topCrows.length + topUps.length === 0) return;
 
+		// None of these open by themselves again this session; what isn't
+		// watched waits on Home and in its room.
 		for (const row of results) handled.current.add(`r:${row.prediction_id}`);
 		for (const row of milestones) handled.current.add(`m:${row.id}`);
 		for (const row of topCrows) handled.current.add(`c:${row.series_id}:${row.week_key}`);
 		for (const row of topUps) handled.current.add(`u:${row.series_id}:${row.week_key}`);
 
 		if (isOpening || results.length + milestones.length >= RECAP_AT) {
-			// Recap turned off: these stay on each room's Home card instead.
-			if (recapOn) openRecap({ results, milestones, topCrows, topUps });
+			// Recap turned off: these stay on each room's row instead.
+			if (!recapOn) return;
+			const rooms = groupByRoom(results, milestones, topCrows, topUps);
+			// The room you're in, if it has news; else the busiest.
+			const room = rooms.find((entry) => entry.roomCode === currentRoom) ?? rooms[0];
+			if (room) openRecap(room, { cap: QUICK_CAP });
 			return;
 		}
 
@@ -206,49 +314,83 @@ export function ResultsRecap() {
 			milestones: milestones.map((row) => row.id),
 		});
 		// openRecap only reads stable things (the query client).
-	}, [ready, quiet, overlay, resultRows, milestoneRows, topCrowRows, topUpRows, recapOn, openPrediction, markShown]);
+	}, [
+		ready,
+		quiet,
+		overlay,
+		resultRows,
+		milestoneRows,
+		topCrowRows,
+		topUpRows,
+		recapOn,
+		currentRoom,
+		openPrediction,
+		markShown,
+	]);
 
-	// A replay of the last week: everything, seen or not, and nothing is
-	// marked seen afterwards.
+	// A replay of the last week in one room: everything, seen or not, and
+	// nothing is marked seen afterwards.
+	const replay = (roomCode?: string) => {
+		const since = new Date(Date.now() - REPLAY_DAYS * 24 * 60 * 60 * 1000).toISOString();
+		return Promise.all([
+			getMyResultsRecap(since),
+			getMyUnseenMilestones(since),
+			getMyTopCrows().catch(() => [] as TopCrow[]),
+			getMyTopUps().catch(() => [] as TopUp[]),
+		])
+			.then(([results, milestones, topCrows, topUps]) => {
+				const rooms = groupByRoom(results, milestones, topCrows, topUps);
+				const room = roomCode ? rooms.find((entry) => entry.roomCode === roomCode) : rooms[0];
+				if (!room) {
+					toast(roomCode ? "Nothing to replay from the last 7 days." : "No results in the last 7 days.", {
+						position: "top-center",
+					});
+					return;
+				}
+				return openRecap(room, { replay: true });
+			})
+			.catch(() => toast.error("Couldn't load your week. Try again.", { position: "top-center" }));
+	};
+
 	useEffect(() => {
-		const onReplay = () => {
-			if (overlay) return;
-			const since = new Date(Date.now() - REPLAY_DAYS * 24 * 60 * 60 * 1000).toISOString();
-			void Promise.all([
-				getMyResultsRecap(since),
-				getMyUnseenMilestones(since),
-				getMyTopCrows().catch(() => [] as TopCrow[]),
-				getMyTopUps().catch(() => [] as TopUp[]),
-			])
-				.then(([results, milestones, topCrows, topUps]) => {
-					if (results.length + milestones.length + topCrows.length + topUps.length === 0) {
-						toast("No results in the last 7 days.", { position: "top-center" });
-						return;
-					}
-					openRecap({ results, milestones, topCrows, topUps, replay: true });
-				})
-				.catch(() => toast.error("Couldn't load your week. Try again.", { position: "top-center" }));
+		const onRequest = ({ kind, roomCode }: Request) => {
+			// One at a time: a second tap while it loads does nothing.
+			if (overlay || loading) return;
+			const room = kind === "room" && roomCode ? pendingRooms().find((entry) => entry.roomCode === roomCode) : undefined;
+			setLoading(room ? "recap" : "week");
+			// Start fetching the recap's code alongside the data.
+			void loadOverlay();
+			void (room ? openRecap(room, { cap: QUICK_CAP }) : replay(roomCode)).finally(() => setLoading(null));
 		};
-		replayListeners.add(onReplay);
+		requestListeners.add(onRequest);
 		return () => {
-			replayListeners.delete(onReplay);
+			requestListeners.delete(onRequest);
 		};
 	});
 
-	const closeRecap = (shareBest?: RecapResult) => {
+	// Marks seen only the cards you reached; a replay marks nothing.
+	const closeRecap = (reached: RecapItem[] = [], share?: TopCrow) => {
 		if (!overlay) return;
 		if (!overlay.replay) {
-			markShown({
-				results: overlay.results.map((row) => row.prediction_id),
-				milestones: overlay.milestones.map((row) => row.id),
-			});
-			markTopCrowsSeen(overlay.topCrows);
-			markTopUpsSeen(overlay.topUps);
+			const results: string[] = [];
+			const milestones: string[] = [];
+			const topCrows: TopCrow[] = [];
+			const topUps: TopUp[] = [];
+			for (const item of reached) {
+				if (item.kind === "result") results.push(item.result.prediction_id);
+				else if (item.kind === "rest" || item.kind === "calledOff") {
+					results.push(...item.results.map((row) => row.prediction_id));
+				} else if (item.kind === "milestone") milestones.push(item.milestone.id);
+				else if (item.kind === "topCrow") topCrows.push(item.crow);
+				else if (item.kind === "topUp") topUps.push(...item.topUps);
+			}
+			if (results.length + milestones.length > 0) markShown({ results, milestones });
+			markTopCrowsSeen(topCrows);
+			markTopUpsSeen(topUps);
+			markBookendsSeen(topCrows, topUps);
 		}
 		setOverlay(null);
-		if (shareBest) {
-			navigate(`/rooms/${shareBest.room_code}/predictions/${shareBest.prediction_id}?share=1`);
-		}
+		if (share) setSharing(share);
 	};
 
 	const dismissCard = (key: string) => setCards((current) => current.filter((card) => card.key !== key));
@@ -262,27 +404,70 @@ export function ResultsRecap() {
 	};
 
 	return (
-		<Suspense fallback={null}>
+		<>
 			<AnimatePresence>
-				{overlay ? (
-					<RecapOverlay
-						key='recap'
-						results={overlay.results}
-						milestones={overlay.milestones}
-						topCrows={overlay.topCrows}
-						topUps={overlay.topUps}
-						standings={overlay.standings}
-						records={overlay.records}
-						replay={overlay.replay}
-						onClose={closeRecap}
-						onOpenRoom={(roomCode) => {
-							closeRecap();
-							navigate(`/rooms/${roomCode}`);
+				{loading && !overlay ? (
+					<RecapLoading key='loading' label={loading === "week" ? "Loading your week…" : "Loading your recap…"} />
+				) : null}
+			</AnimatePresence>
+			{/* The recap's code may still be on its way the first time. */}
+			<Suspense fallback={overlay ? <RecapLoading label='Loading your recap…' /> : null}>
+				<AnimatePresence>
+					{overlay ? (
+						<RecapOverlay
+							key='recap'
+							results={overlay.results}
+							milestones={overlay.milestones}
+							weeks={overlay.weeks}
+							missed={overlay.missed}
+							shareWeek={overlay.shareWeek}
+							roomName={overlay.roomName}
+							cap={overlay.cap}
+							topCrows={overlay.topCrows}
+							topUps={overlay.topUps}
+							standings={overlay.standings}
+							records={overlay.records}
+							replay={overlay.replay}
+							onClose={closeRecap}
+							onOpenRoom={(roomCode) => navigate(`/rooms/${roomCode}`)}
+						/>
+					) : null}
+				</AnimatePresence>
+				{sharing ? (
+					<ShareWeeklySheet
+						room={{ id: sharing.room_id, name: sharing.room_name, code: sharing.room_code }}
+						series={{ id: sharing.series_id, title: sharing.series_title }}
+						open
+						onOpenChange={(open) => {
+							if (!open) setSharing(null);
 						}}
 					/>
 				) : null}
-			</AnimatePresence>
-			{cardsMounted ? <LiveCards cards={cards} onDismiss={dismissCard} onOpen={openCard} /> : null}
-		</Suspense>
+				{cardsMounted ? <LiveCards cards={cards} onDismiss={dismissCard} onOpen={openCard} /> : null}
+			</Suspense>
+		</>
+	);
+}
+
+// While a recap someone asked for loads: the page dims and the crow
+// breathes. Shows after a beat, so a quick load never flashes it.
+function RecapLoading({ label }: Readonly<{ label: string }>) {
+	return (
+		<m.div
+			role='status'
+			aria-live='polite'
+			className='fixed inset-0 z-[70] flex flex-col items-center justify-center gap-4 bg-background/80 backdrop-blur-sm'
+			initial={{ opacity: 0 }}
+			animate={{ opacity: 1, transition: { delay: 0.12, duration: 0.2 } }}
+			exit={{ opacity: 0, transition: { duration: 0.15 } }}
+		>
+			<m.div
+				animate={{ scale: [1, 1.08, 1] }}
+				transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut" }}
+			>
+				<CrowTile size={56} />
+			</m.div>
+			<p className='text-sm font-medium text-muted-foreground'>{label}</p>
+		</m.div>
 	);
 }

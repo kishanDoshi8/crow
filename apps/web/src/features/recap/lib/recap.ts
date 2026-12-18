@@ -1,5 +1,5 @@
 import { findNemesis } from "@/features/profile";
-import type { RecapMilestone, RecapOption, RecapResult, Rival, TopCrow, TopUp } from "@/shared/lib/api";
+import type { MissedWeek, MyWeeklyRecap, RecapMilestone, RecapOption, RecapResult, Rival, TopCrow, TopUp } from "@/shared/lib/api";
 import { ordinal } from "@/shared/lib/utils";
 
 export type RecapOutcome = "bigWin" | "win" | "loss" | "neutral";
@@ -140,18 +140,55 @@ export function summarize(results: RecapResult[]): RecapSummary {
 // A run worth calling out: 3 or more called in a row.
 export const STREAK_MIN = 3;
 
+// How many results the recap that opens by itself shows; the rest share one
+// card. A replay of the week shows them all.
+export const QUICK_CAP = 6;
+
+// Your week in one series, for the card that closes Monday's recap.
+export type WeekRecap = MyWeeklyRecap & { series_id: string; series_title: string };
+
+// Last week in one series, for a player who sat it out.
+export type MissedRecap = MissedWeek & { series_title: string; room_name: string };
+
 // One step of the recap, before the summary.
 export type RecapItem =
 	| { kind: "result"; key: string; result: RecapResult; index: number; variant: number }
+	| { kind: "rest"; key: string; results: RecapResult[] }
 	| { kind: "topCrow"; key: string; crow: TopCrow }
 	| { kind: "topUp"; key: string; topUps: TopUp[] }
+	| { kind: "week"; key: string; week: WeekRecap }
+	| { kind: "missed"; key: string; missed: MissedRecap }
 	| { kind: "calledOff"; key: string; results: RecapResult[] }
 	| { kind: "streak"; key: string; roomName: string; streak: number }
 	| { kind: "milestone"; key: string; milestone: RecapMilestone };
 
-// Results with an outcome first (oldest first); every called-off question
-// together on one quiet card (nothing was at stake, so no build-up); a
-// streak card for each room where the run grew; then milestones.
+// How much a result is worth a card of its own: rare calls first, then the
+// biggest swings either way.
+function drama(result: RecapResult) {
+	const called = isCalled(result);
+	return (called && isRareCall(result) ? 100_000 : 0) + Math.abs(result.net) + (called ? 1 : 0);
+}
+
+// The `cap` most telling results, still in the order they were settled, and
+// the ones left over.
+export function pickTelling(settled: RecapResult[], cap: number) {
+	if (settled.length <= cap) return { shown: settled, rest: [] as RecapResult[] };
+	const keep = new Set(
+		[...settled]
+			.sort((a, b) => drama(b) - drama(a))
+			.slice(0, cap)
+			.map((result) => result.prediction_id),
+	);
+	return {
+		shown: settled.filter((result) => keep.has(result.prediction_id)),
+		rest: settled.filter((result) => !keep.has(result.prediction_id)),
+	};
+}
+
+// The recap's running order, the same every time: the week's top-ups, the
+// results (oldest first; past `cap`, only the most telling, the rest on one
+// card), every called-off question together on one quiet card, a streak card
+// where the run grew, milestones, then your week and the top crow.
 // `seed` shifts which sub-lines come up, so each recap reads a bit different.
 export function recapItems(
 	results: RecapResult[],
@@ -159,20 +196,26 @@ export function recapItems(
 	seed = 0,
 	topCrows: TopCrow[] = [],
 	topUps: TopUp[] = [],
+	{ cap = Infinity, weeks = [], missed = [] }: { cap?: number; weeks?: WeekRecap[]; missed?: MissedRecap[] } = {},
 ): RecapItem[] {
 	const settled = results.filter((result) => result.status === "revealed");
 	const calledOff = results.filter((result) => result.status !== "revealed");
+	const { shown, rest } = pickTelling(settled, cap);
 	let wins = seed;
 	let misses = seed;
-	const items: RecapItem[] = settled.map((result, index) => ({
-		kind: "result",
-		key: `r:${result.prediction_id}`,
-		result,
-		index,
-		variant: isCalled(result) ? wins++ : misses++,
-	}));
+	const items: RecapItem[] = [];
 	// The week's top-ups open the recap, all on one card.
-	if (topUps.length > 0) items.unshift({ kind: "topUp", key: "topUp", topUps });
+	if (topUps.length > 0) items.push({ kind: "topUp", key: "topUp", topUps });
+	shown.forEach((result, index) =>
+		items.push({
+			kind: "result",
+			key: `r:${result.prediction_id}`,
+			result,
+			index,
+			variant: isCalled(result) ? wins++ : misses++,
+		}),
+	);
+	if (rest.length > 0) items.push({ kind: "rest", key: "rest", results: rest });
 	if (calledOff.length > 0) {
 		items.push({ kind: "calledOff", key: "calledOff", results: calledOff });
 	}
@@ -188,11 +231,81 @@ export function recapItems(
 	for (const milestone of milestones) {
 		items.push({ kind: "milestone", key: `m:${milestone.id}`, milestone });
 	}
-	// Last week's top crow closes the recap.
+	// Your week (or, if you sat it out, what you missed), then last week's
+	// top crow, close the recap.
+	const satOut = new Set(missed.map((entry) => entry.series_id));
+	for (const entry of missed) {
+		items.push({ kind: "missed", key: `x:${entry.series_id}:${entry.week_key}`, missed: entry });
+	}
+	for (const week of weeks) {
+		if (satOut.has(week.series_id)) continue;
+		items.push({ kind: "week", key: `w:${week.series_id}:${week.week_key}`, week });
+	}
 	for (const crow of topCrows) {
 		items.push({ kind: "topCrow", key: topCrowKey(crow), crow });
 	}
 	return items;
+}
+
+// What's waiting in one room: results and milestones not seen yet, and this
+// week's top-ups and top crow not celebrated on this device.
+export type RoomRecap = {
+	roomId: string;
+	roomCode: string;
+	roomName: string;
+	results: RecapResult[];
+	milestones: RecapMilestone[];
+	topCrows: TopCrow[];
+	topUps: TopUp[];
+	// When the newest thing in it happened, to pick between rooms.
+	latest: string;
+};
+
+export function recapCount(recap: Pick<RoomRecap, "results" | "milestones" | "topCrows" | "topUps">) {
+	return recap.results.length + recap.milestones.length + recap.topCrows.length + recap.topUps.length;
+}
+
+// Everything waiting, one recap per room, the busiest room first.
+export function groupByRoom(
+	results: RecapResult[],
+	milestones: RecapMilestone[],
+	topCrows: TopCrow[],
+	topUps: TopUp[],
+): RoomRecap[] {
+	const rooms = new Map<string, RoomRecap>();
+	const room = (code: string, id: string, name: string) => {
+		let entry = rooms.get(code);
+		if (!entry) {
+			entry = { roomId: id, roomCode: code, roomName: name, results: [], milestones: [], topCrows: [], topUps: [], latest: "" };
+			rooms.set(code, entry);
+		}
+		if (!entry.roomId && id) entry.roomId = id;
+		return entry;
+	};
+	const touch = (entry: RoomRecap, at: string | null | undefined) => {
+		if (at && at > entry.latest) entry.latest = at;
+	};
+	for (const row of results) {
+		const entry = room(row.room_code, row.room_id, row.room_name);
+		entry.results.push(row);
+		touch(entry, row.resolved_at);
+	}
+	for (const row of milestones) {
+		const entry = room(row.room_code, row.room_id, row.room_name);
+		entry.milestones.push(row);
+		touch(entry, row.achieved_at);
+	}
+	for (const row of topUps) {
+		const entry = room(row.room_code, "", row.room_name);
+		entry.topUps.push(row);
+		touch(entry, row.paid_at);
+	}
+	for (const row of topCrows) {
+		room(row.room_code, row.room_id, row.room_name).topCrows.push(row);
+	}
+	return [...rooms.values()].sort(
+		(a, b) => b.results.length - a.results.length || recapCount(b) - recapCount(a) || b.latest.localeCompare(a.latest),
+	);
 }
 
 // A top-up is celebrated once per series and week, on this device.

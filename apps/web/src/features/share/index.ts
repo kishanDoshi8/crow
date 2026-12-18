@@ -6,3 +6,4 @@ export { InviteCard, type InviteCardData } from "./cards/InviteCard";
 export { LogoTile } from "./components/AppCard";
 export { shareLink, shareHost } from "./lib/shareLink";
 export { app as shareTheme, type CardFormat } from "./tokens";
+export { ShareWeeklyButton, ShareWeeklySheet, useSeriesWeek } from "./components/ShareWeekly";
