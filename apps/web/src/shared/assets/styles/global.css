@@ -581,3 +581,32 @@
     @apply bg-background text-foreground;
     }
 }
+/* The crow loader (shared/ui/crow-loader.tsx, and the splash in index.html
+   before the app's code arrives). Plain CSS so it runs before any animation
+   code loads. It fades in after a beat, so a quick load never flashes it,
+   then the tile breathes. */
+@keyframes crow-loader-in {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes crow-loader-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+.crow-loader {
+  animation: crow-loader-in 0.25s ease-out 0.15s both;
+}
+.crow-loader-tile {
+  animation: crow-loader-breathe 1.2s ease-in-out 0.4s infinite;
+  filter: drop-shadow(0 8px 24px color-mix(in oklch, var(--primary) 35%, transparent));
+}
+@media (prefers-reduced-motion: reduce) {
+  .crow-loader-tile { animation: none; }
+}
+.crow-loader-instant,
+.crow-loader-instant .crow-loader-tile {
+  animation-delay: 0s;
+}
+.crow-loader-instant {
+  animation-duration: 0s;
+}

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/shared/lib/supabase";
 import { takePostAuthRedirect } from "@/shared/lib/postAuthRedirect";
-import { Button, Loading } from "@/shared/ui";
+import { Button, PageLoader } from "@/shared/ui";
 import { Brand } from "@/features/home";
 import { useAuth } from "@/features/auth/context/AuthContext";
 import { confirmLeavingGuest } from "@/features/auth/lib/guest";
@@ -53,9 +53,7 @@ export function AuthCallbackPage() {
 
 	if (!error) {
 		return (
-			<div className='flex items-center justify-center h-dvh'>
-				<Loading className='size-10 text-primary' />
-			</div>
+			<PageLoader />
 		);
 	}
 

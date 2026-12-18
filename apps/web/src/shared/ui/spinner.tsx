@@ -1,10 +1,8 @@
 import { Loader2Icon } from "lucide-react";
-import { chaoticOrbit, ping } from "ldrs";
 import { cn } from "@/shared/lib/utils";
 
-ping.register();
-chaoticOrbit.register();
-
+// A small inline spinner, for buttons and rows. Whole pages and sheets use
+// PageLoader / CrowLoader (shared/ui/crow-loader.tsx).
 function Spinner({ className, ...props }: React.ComponentProps<"svg">) {
 	return (
 		<Loader2Icon
@@ -16,33 +14,4 @@ function Spinner({ className, ...props }: React.ComponentProps<"svg">) {
 	);
 }
 
-function Loading({
-	className: _className,
-	...props
-}: Readonly<React.ComponentProps<"svg">>) {
-	return (
-		<l-chaotic-orbit
-			size='32'
-			color={props.color ?? "cyan"}
-			speed={props.speed ?? 1.5}
-			{...props}
-		/>
-	);
-}
-
-// Default values shown
-function PingLoading({
-	className: _className,
-	size = 32,
-	...props
-}: Readonly<React.ComponentProps<"svg"> & { size?: number }>) {
-	return (
-		<l-ping
-			size={size}
-			speed={props.speed ?? 1.5}
-			color={props.color ?? "cyan"}
-		></l-ping>
-	);
-}
-
-export { Loading, Spinner, PingLoading };
+export { Spinner };

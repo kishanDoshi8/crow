@@ -11,7 +11,7 @@ import type { PublicRoom, PublicRoomQuestion } from "@/shared/lib/api";
 import {
 	Button,
 	CrowTile,
-	Loading,
+	PageLoader,
 	Skeleton,
 } from "@/shared/ui";
 import { peekPostAuthRedirect, savePostAuthRedirect } from "@/shared/lib/postAuthRedirect";
@@ -47,9 +47,7 @@ export default function PublicRoomPage() {
 
 	if (isAuthLoading) {
 		return (
-			<div className='flex h-dvh items-center justify-center'>
-				<Loading className='size-10 text-primary' />
-			</div>
+			<PageLoader />
 		);
 	}
 

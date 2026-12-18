@@ -13,7 +13,7 @@ import {
 	FieldContent,
 	FieldLabel,
 	FieldTitle,
-	Loading,
+	CrowLoader,
 	Spinner,
 } from "@/shared/ui";
 import { Textarea } from "@/shared/ui/textarea";
@@ -94,7 +94,7 @@ export default function DeleteAccountPage() {
 
 				{isPending ? (
 					<div className='flex justify-center py-10'>
-						<Loading className='size-8 text-primary' />
+						<CrowLoader size={40} />
 					</div>
 				) : request ? (
 					<>

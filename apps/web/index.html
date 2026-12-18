@@ -41,7 +41,10 @@
     </head>
 
     <body>
-        <div id="root"></div>
+        <!-- Shown until the app's code arrives, then replaced: the same crow
+             loader the app uses (shared/ui/crow-loader.tsx), so the hand-over
+             is seamless. -->
+        <div id="root"><div class="flex h-dvh items-center justify-center p-4"><div role="status" class="crow-loader flex flex-col items-center gap-4"><img src="/favicon.svg" width="56" height="56" alt="" class="crow-loader-tile" /><span class="sr-only">Loading</span></div></div></div>
         <script type="module" src="/src/main.tsx"></script>
     </body>
 

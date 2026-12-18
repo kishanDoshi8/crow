@@ -4,8 +4,8 @@ import { Share2Icon } from "lucide-react";
 import { Button } from "@/shared/ui";
 import { getSeriesWeeklyRecap } from "@/shared/lib/api";
 import { roomKeys } from "@/shared/constants/queryKeys";
-import { WeeklyStandingsCard, type WeeklyStandingsCardData } from "@/features/share/cards/WeeklyStandingsCard";
-import { ShareSheet } from "@/features/share/components/ShareSheet";
+import type { WeeklyStandingsCardData } from "@/features/share/cards/WeeklyStandingsCard";
+import { ShareSheet, WeeklyStandingsCard } from "@/features/share/lazy";
 import { shareHost, shareLink } from "@/features/share/lib/shareLink";
 
 type WeekRoom = { id: string; name: string; code: string };
