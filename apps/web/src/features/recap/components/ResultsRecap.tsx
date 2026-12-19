@@ -108,8 +108,9 @@ const REPLAY_DAYS = 7;
 const ROOM_PAGE = /^\/rooms\/([^/]+)/;
 
 // One recap per room. When the app opens (or you come back after a while),
-// the recap for the room you're in plays by itself, or else the busiest
-// room's: short, the most telling results only. The other rooms wait on
+// the recap for the room you're in plays by itself (nothing if it has no
+// news: never another room's), or on Home the busiest room's: short, the
+// most telling results only. The other rooms wait on
 // Home's bubbles and their own room page. While the app is open, each new
 // result slides in as a card (or the recap again when several land at once).
 // Only the cards you reach count as seen: skip, and the rest wait.
@@ -293,10 +294,16 @@ export function ResultsRecap() {
 			// Recap turned off: these stay on each room's row instead.
 			if (!recapOn) return;
 			const rooms = groupByRoom(results, milestones, topCrows, topUps);
-			// The room you're in, if it has news; else the busiest.
-			const room = rooms.find((entry) => entry.roomCode === currentRoom) ?? rooms[0];
-			if (room) openRecap(room, { cap: QUICK_CAP });
-			return;
+			// Inside a room, only that room's recap opens by itself: never
+			// another room's. On Home, the busiest room's.
+			const room = currentRoom ? rooms.find((entry) => entry.roomCode === currentRoom) : rooms[0];
+			if (room) {
+				openRecap(room, { cap: QUICK_CAP });
+				return;
+			}
+			// Other rooms' news waits on Home and their own rows; a burst of
+			// results elsewhere while you're here comes in as cards.
+			if (isOpening) return;
 		}
 
 		// The result for the question on screen shows there already.
@@ -382,6 +389,13 @@ export function ResultsRecap() {
 					results.push(...item.results.map((row) => row.prediction_id));
 				} else if (item.kind === "milestone") milestones.push(item.milestone.id);
 				else if (item.kind === "topCrow") topCrows.push(item.crow);
+				// Your week and what you missed close the recap with the top
+				// crow: reaching either counts that series' week as seen, so
+				// closing there doesn't bring the week back next time.
+				else if (item.kind === "week" || item.kind === "missed") {
+					const seriesId = item.kind === "week" ? item.week.series_id : item.missed.series_id;
+					topCrows.push(...overlay.topCrows.filter((crow) => crow.series_id === seriesId));
+				}
 				else if (item.kind === "topUp") topUps.push(...item.topUps);
 			}
 			if (results.length + milestones.length > 0) markShown({ results, milestones });
