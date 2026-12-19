@@ -29,7 +29,7 @@ export function WhosIn({
 						key={`${name}-${index}`}
 						className={cn(
 							"flex size-6 items-center justify-center rounded-full border-2 border-card bg-secondary text-[10px] font-semibold leading-none",
-							index === meIndex && "bg-primary text-primary-foreground",
+							index === meIndex && "bg-card text-primary ring-[1.5px] ring-inset ring-primary",
 						)}
 					>
 						{initials(name)}
