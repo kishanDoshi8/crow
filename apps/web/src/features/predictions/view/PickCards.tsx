@@ -23,7 +23,7 @@ export type PickCard = { playerId: string; name: string; isMe: boolean; bet?: Be
 const FACE = "absolute inset-0 flex items-center gap-3 rounded-xl px-3 [backface-visibility:hidden]";
 
 // The card back: faint diagonal stripes in the brand colour.
-const CARD_BACK = {
+export const CARD_BACK = {
 	backgroundImage: `repeating-linear-gradient(135deg, ${twColor("primary", 0.05)} 0 6px, transparent 6px 12px)`,
 };
 
@@ -139,7 +139,8 @@ export function revealLines(cards: PickCard[], options: OptionTally[]) {
 }
 
 const seenKey = (predictionId: string) => `pickReveal:${predictionId}`;
-function isSeen(predictionId: string) {
+// Whether this device has watched a question's picks flip.
+export function isSeen(predictionId: string) {
 	try {
 		return localStorage.getItem(seenKey(predictionId)) !== null;
 	} catch {

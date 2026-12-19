@@ -6,8 +6,8 @@
 --
 -- Reminders and results are written for each player instead
 -- (push_personal_for_predictions), so the titles passed for those are not
--- used. New questions say when picks close; locking says who picked what
--- is now there to see.
+-- used. New questions say when picks close; locking says the picks are in
+-- and opens on them (#picks), where they flip.
 create or replace function private.push_for_predictions(
   p_event_type text,
   p_prediction_ids uuid[],
@@ -33,8 +33,8 @@ begin
   end if;
 
   if p_event_type = 'prediction_locked' then
-    v_title_one := '🔒 Picks locked: see who picked what';
-    v_title_many := '🔒 Picks locked on %s questions';
+    v_title_one := '🔒 Picks are in: see who picked what';
+    v_title_many := '🔒 Picks are in on %s questions';
   end if;
 
   for v_room in
@@ -71,7 +71,9 @@ begin
         v_room.id,
         v_title_one,
         coalesce(v_room.name, 'Your room') || ' · ' || v_room.first_title || v_closes,
-        '/rooms/' || v_room.room_code || '/predictions/' || v_room.first_id::text,
+        -- A lock opens straight on the picks, where they flip.
+        '/rooms/' || v_room.room_code || '/predictions/' || v_room.first_id::text
+          || case when p_event_type = 'prediction_locked' then '#picks' else '' end,
         jsonb_build_object(
           'predictionId', v_room.first_id,
           'predictionTitle', v_room.first_title,

@@ -1,4 +1,6 @@
 import { EyeOffIcon } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { useLocation } from "react-router-dom";
 import { PickRows, type PickCard } from "@/features/predictions/view/PickCards";
 import type { Bet } from "@/features/predictions/types/bet";
 import type { PredictionStatus } from "@/features/predictions/types/types";
@@ -36,6 +38,15 @@ export function PicksList({
 	pickerIds,
 }: Readonly<Props>) {
 	const open = status === "draft";
+	// Sent here to watch the flip (#picks, from "Picks are in"): bring the
+	// rows into view so it starts.
+	const sectionRef = useRef<HTMLElement>(null);
+	const { hash } = useLocation();
+	useEffect(() => {
+		if (hash !== "#picks") return;
+		const timer = setTimeout(() => sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 350);
+		return () => clearTimeout(timer);
+	}, [hash]);
 	// Pick order from the server; fall back to the bets we can see (just the
 	// viewer's own while picks are open), so the rows never flash empty.
 	const order = pickerIds ?? bets.map((bet) => bet.player_id);
@@ -58,7 +69,7 @@ export function PicksList({
 	const count = open ? Math.max(pickCount, cards.length) : pickCount;
 
 	return (
-		<section>
+		<section ref={sectionRef} id='picks' className='scroll-mt-20'>
 			<h2 className='mb-2.5 flex items-baseline justify-between gap-3 text-sm font-semibold'>
 				{open ? "Who's in" : status === "revealed" ? "How the points split" : "Picks"}
 				<span className='text-xs font-normal text-muted-foreground tabular-nums'>
