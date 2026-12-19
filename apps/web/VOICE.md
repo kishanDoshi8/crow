@@ -66,6 +66,7 @@ When a UI term changes, update this table.
 | Points put on a pick | **points on it** · slider label "How sure are you?" (no noun for a stake) | stake, wager, bet amount, risk | `bets.amount` |
 | Make / change / undo a pick | **Lock in pick · Change pick · Take back pick** | place bet, update bet, cancel bet | `place_bet` (upsert), `cancel_bet` |
 | Points won on a pick | **points won** · "+120" | payout, winnings, return, profit | `bets.payout` (net = payout − amount) |
+| Players who've picked an open question (their pick hidden) | **Who's in** · "4 in" · cards stay **face down** until picks close, then **flip** | voters, entrants, sealed, revealed (reveal is for the result) | `get_pickers` |
 | Total points on a question | **points in play** | pool, pot, wagered, handle | sum of `bets.amount` |
 | Who won what (breakdown) | **How the points split** | payouts | `private.prediction_payouts` |
 | Winner's multiple | **×4 call** · "long shot" for ≥10× | odds, return | `largest_win_multiplier` |

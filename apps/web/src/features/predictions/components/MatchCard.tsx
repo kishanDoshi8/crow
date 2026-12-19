@@ -7,6 +7,7 @@ import { formatPoints } from "@/features/predictions/lib/predictionView";
 import { previewWinnings } from "@/features/predictions/lib/payoutPreview";
 import { useQuestionBets } from "@/features/predictions/hooks/picks";
 import { usePickCounts } from "@/features/predictions/hooks/bet";
+import { useWhosIn, WhosIn } from "@/features/predictions/components/WhosIn";
 import { PredictionTags } from "@/features/predictions/components/PredictionTags";
 import { describeDeadline } from "@/shared/lib/deadline";
 import { cn } from "@/shared/lib/utils";
@@ -64,6 +65,12 @@ export function MatchCard({
 	const { data: counts } = usePickCounts(
 		roomId,
 		predictions.map((prediction) => prediction.id),
+		anyOpen,
+	);
+	const whosIn = useWhosIn(
+		roomId,
+		open.map((prediction) => prediction.id),
+		playerId,
 		anyOpen,
 	);
 	const allBets = predictions.flatMap((prediction) => bets.get(prediction.id) ?? []);
@@ -146,8 +153,19 @@ export function MatchCard({
 
 			<StatStrip
 				stats={[
-					{ label: "In play", value: formatPoints(inPlay) },
-					{ label: "Players", value: players },
+					...(anyOpen
+						? [
+								// While picks are open: who's in, never how much.
+								{
+									label: "Who's in",
+									value: whosIn ? <WhosIn names={whosIn.names} meIndex={whosIn.meIndex} /> : players,
+									grow: 1.4,
+								},
+							]
+						: [
+								{ label: "In play", value: formatPoints(inPlay) },
+								{ label: "Players", value: players },
+							]),
 					firstClose
 						? { label: "Closes", value: <ClosesAt deadline={firstClose} /> }
 						: { label: "Result", value: "Awaited" },

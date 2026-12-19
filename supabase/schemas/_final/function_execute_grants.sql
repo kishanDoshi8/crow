@@ -43,6 +43,7 @@ grant execute on function public.get_room_overall_standings(uuid) to authenticat
 grant execute on function public.get_room_member_style(uuid, uuid) to authenticated;
 grant execute on function public.get_player_profile(uuid) to authenticated;
 grant execute on function public.get_pick_counts(uuid[]) to authenticated;
+grant execute on function public.get_pickers(uuid[]) to authenticated;
 grant execute on function public.get_head_to_head(uuid) to authenticated;
 grant execute on function public.get_people_you_play_with() to authenticated;
 grant execute on function public.get_invitable_rooms(uuid) to authenticated;

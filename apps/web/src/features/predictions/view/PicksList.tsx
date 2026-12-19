@@ -1,4 +1,5 @@
 import { EyeOffIcon } from "lucide-react";
+import { FaceDownCards, RevealCards, type PickCard } from "@/features/predictions/view/PickCards";
 import type { Bet } from "@/features/predictions/types/bet";
 import type { PredictionStatus } from "@/features/predictions/types/types";
 import {
@@ -11,6 +12,7 @@ import {
 import { cn } from "@/shared/lib/utils";
 
 type Props = {
+	predictionId: string;
 	status: PredictionStatus;
 	bets: Bet[];
 	// How many picks there are. While picks are open bets holds only the
@@ -21,12 +23,15 @@ type Props = {
 	viewerId: string | null;
 	nameOf: (playerId: string) => string;
 	onOpenPlayer: (playerId: string) => void;
+	// Who's in, in the order they first picked (never what they picked).
+	pickerIds?: string[];
 };
 
 // Who picked what. Hidden while the prediction is open so nobody copies;
 // afterwards one list in every state: name with their pick underneath, and
 // on the right the stake, the result, or the refund.
 export function PicksList({
+	predictionId,
 	status,
 	bets,
 	pickCount,
@@ -35,8 +40,19 @@ export function PicksList({
 	viewerId,
 	nameOf,
 	onOpenPlayer,
+	pickerIds,
 }: Readonly<Props>) {
 	const count = pickCount;
+	// Pick order from the server; fall back to the bets we can see (just the
+	// viewer's own while picks are open), so the row never flashes empty.
+	const order = pickerIds ?? bets.map((bet) => bet.player_id);
+	const betBy = new Map(bets.map((bet) => [bet.player_id, bet]));
+	const cards: PickCard[] = order.map((playerId) => ({
+		playerId,
+		name: nameOf(playerId),
+		isMe: playerId === viewerId,
+		bet: betBy.get(playerId),
+	}));
 	const heading = (
 		<h2 className='mb-2.5 flex items-baseline justify-between gap-3 text-sm font-semibold'>
 			{status === "revealed" ? "How the points split" : "Picks"}
@@ -49,14 +65,24 @@ export function PicksList({
 	);
 
 	if (status === "draft") {
+		// Until the names load, the count from the server is the honest one.
+		const inCount = Math.max(pickCount, cards.length);
 		return (
 			<section>
-				{heading}
-				<p className='flex items-start gap-2.5 rounded-xl border border-dashed border-foreground/15 px-3.5 py-3 text-xs leading-relaxed text-muted-foreground'>
+				<h2 className='mb-2.5 flex items-baseline justify-between gap-3 text-sm font-semibold'>
+					Who's in
+					<span className='text-xs font-normal text-muted-foreground tabular-nums'>
+						{inCount > 0 ? `${inCount} in` : null}
+					</span>
+				</h2>
+				{cards.length > 0 ? (
+					<FaceDownCards cards={cards} onOpenPlayer={onOpenPlayer} />
+				) : null}
+				<p className={cn("flex items-start gap-2.5 text-xs leading-relaxed text-muted-foreground", inCount > 0 ? "mt-3" : "rounded-xl border border-dashed border-foreground/15 px-3.5 py-3")}>
 					<EyeOffIcon className='mt-px size-4 shrink-0' aria-hidden />
-					{count === 0
-						? "No picks yet."
-						: "Who picked what shows when picks close, so nobody copies."}
+					{inCount === 0
+						? "No picks yet. Names show up here; picks stay face down until they close."
+						: "Cards stay face down until picks close, so nobody copies."}
 				</p>
 			</section>
 		);
@@ -67,6 +93,21 @@ export function PicksList({
 			<section>
 				{heading}
 				<p className='text-xs text-muted-foreground'>Nobody picked this one.</p>
+			</section>
+		);
+	}
+
+	// Picks just closed: flip the cards.
+	if (status === "locked" && cards.some((card) => card.bet)) {
+		return (
+			<section>
+				{heading}
+				<RevealCards
+					predictionId={predictionId}
+					cards={cards.filter((card) => card.bet)}
+					options={options}
+					onOpenPlayer={onOpenPlayer}
+				/>
 			</section>
 		);
 	}
