@@ -44,11 +44,13 @@ begin
         p.event_id,
         e.title as event_title,
         (select count(*)::int from public.bets b where b.prediction_id = p.id) as bet_count,
-        (
+        -- No total while picks are open: get_pickers names who's in, and a
+        -- total that jumps as a named pick lands gives their points away.
+        case when p.status = 'draft' then 0 else (
           select coalesce(sum(po.total_bet), 0)::int
           from public.prediction_options po
           where po.prediction_id = p.id
-        ) as total_pool,
+        ) end as total_pool,
         (
           select json_agg(
             json_build_object('id', po.id, 'label', po.label, 'display_order', po.display_order)

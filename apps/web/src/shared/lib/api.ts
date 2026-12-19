@@ -1804,6 +1804,17 @@ export async function getPickCounts(predictionIds: string[]) {
   return assertOk(data, error) as { picks: number; pool: number; players: number }
 }
 
+// Who has picked some predictions, in the order they first picked: player
+// ids only, never the option or the points. Lets the room see who's in while
+// picks are still open.
+export async function getPickers(predictionIds: string[]) {
+  const { data, error } = await untypedSupabase.rpc('get_pickers', {
+    p_prediction_ids: predictionIds,
+  })
+  if (error) throw error
+  return (data ?? []) as Array<{ prediction_id: string; player_id: string }>
+}
+
 export async function placeBet(
   predictionId: string,
   optionId: string,

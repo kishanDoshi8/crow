@@ -43,6 +43,7 @@ import { formatPoints } from "@/features/predictions/lib/predictionView";
 import { cn } from "@/shared/lib/utils";
 import { ClosesAt } from "@/features/predictions/components/ClosesAt";
 import { CardOptions } from "@/features/predictions/components/CardOptions";
+import { useWhosIn, WhosIn } from "@/features/predictions/components/WhosIn";
 import { ShareOpenPredictionsButton } from "@/features/predictions/components/ShareOpenPredictionsButton";
 
 const PREDICTION_CARD_SHELL =
@@ -69,6 +70,8 @@ function PredictionCard({
 
 	const { options, pool, picks } = useTally(roomId, prediction, bets);
 	const myBet = bets.find((b) => b.player_id === player?.id);
+	const isOpen = prediction.status === "draft";
+	const whosIn = useWhosIn(roomId, [prediction.id], player?.id, isOpen);
 	const winnerLabel =
 		prediction.prediction_options.find((o) => o.id === prediction.winning_option_id)?.label ?? null;
 	const topReactions = talk
@@ -109,17 +112,23 @@ function PredictionCard({
 				/>
 
 				<StatStrip
-					stats={[
-						{ label: "In play", value: formatPoints(pool) },
-						{ label: "Picks", value: picks },
-						...(prediction.status === "draft"
+					stats={
+						isOpen
 							? [
+									// While picks are open: who's in, never how much.
+									{
+										label: "Who's in",
+										value: whosIn ? <WhosIn names={whosIn.names} meIndex={whosIn.meIndex} /> : picks,
+										grow: 1.4,
+									},
 									{ label: "Closes", value: <ClosesAt deadline={prediction.deadline} /> },
 								]
-							: prediction.status === "locked"
-								? [{ label: "Result", value: "Awaited" }]
-								: []),
-					]}
+							: [
+									{ label: "In play", value: formatPoints(pool) },
+									{ label: "Picks", value: picks },
+									...(prediction.status === "locked" ? [{ label: "Result", value: "Awaited" }] : []),
+								]
+					}
 				/>
 
 				<div className='flex flex-col gap-2.5 border-t pt-3'>

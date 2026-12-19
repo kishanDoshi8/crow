@@ -2,6 +2,7 @@ import {
 	cancelBet,
 	getBetsForPrediction,
 	getPickCounts,
+	getPickers,
 	placeBet,
 	type SeriesWallet,
 } from "@/shared/lib/api";
@@ -48,6 +49,19 @@ export const usePickCounts = (roomId: string, predictionIds: string[], enabled =
         queryKey: roomKeys.pickCounts(roomId, predictionIds),
         queryFn: () => getPickCounts(predictionIds),
         enabled: predictionIds.length > 0 && enabled,
+    });
+}
+
+// Who's in on some predictions, in the order they first picked (player ids
+// only). Others' picks don't reach the live feed while picks are open, so it
+// looks again every half minute while the page is in view.
+export const usePickers = (roomId: string, predictionIds: string[], enabled = true) => {
+    return useQuery({
+        queryKey: [...roomKeys.pickCounts(roomId), "pickers", ...predictionIds],
+        queryFn: () => getPickers(predictionIds),
+        enabled: predictionIds.length > 0 && enabled,
+        staleTime: 15_000,
+        refetchInterval: 30_000,
     });
 }
 

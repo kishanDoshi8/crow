@@ -21,7 +21,7 @@ import { useOnline } from "@/shared/lib/offline";
 import { useIsDesktop } from "@/shared/lib/useMediaQuery";
 import { cn } from "@/shared/lib/utils";
 import type { StepDirection } from "@/shared/lib/motion";
-import { useBets, useTally } from "@/features/predictions/hooks/bet";
+import { useBets, usePickers, useTally } from "@/features/predictions/hooks/bet";
 import { ResolvePredictionDrawer } from "@/features/predictions/components/ResolvePredictionDrawer";
 import { MatchResultCard } from "@/features/predictions/components/MatchResultCard";
 import { usePredictionMatchResult } from "@/features/predictions/hooks/prediction";
@@ -186,6 +186,13 @@ function LoadedPrediction({
 	const online = useOnline();
 	const isDesktop = useIsDesktop();
 	const isOpen = status === "draft";
+	// Who's in (and in what order), for the face-down cards and the flip.
+	const { data: pickers } = usePickers(
+		room.id,
+		[prediction.id],
+		status === "draft" || status === "locked",
+	);
+	const pickerIds = pickers?.map((picker) => picker.player_id);
 	const showRevealBar = status === "locked" && can.resolve;
 	const showBetBar = isOpen && !!player;
 	// Everyone else gets "Say something" as the bar.
@@ -423,6 +430,8 @@ function LoadedPrediction({
 									? null
 									: status === "revealed"
 									? `${bets.filter((bet) => bet.option_id === prediction.winning_option_id).length} of ${picks} called it`
+									: isOpen
+									? null
 									: `${formatPoints(pool)} pts from ${picks} ${picks === 1 ? "pick" : "picks"}`}
 							</span>
 						</h2>
@@ -448,6 +457,8 @@ function LoadedPrediction({
 								<PicksSkeleton />
 							) : (
 								<PicksList
+									predictionId={prediction.id}
+									pickerIds={pickerIds}
 									status={status}
 									bets={bets}
 									pickCount={picks}

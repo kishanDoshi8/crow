@@ -194,7 +194,7 @@ select is(
     'create_series',
     'decide_join_request', 'delete_my_push_subscription', 'delete_scheduled_prediction', 'dismiss_weekly_recap',
     'get_explore_rooms', 'get_head_to_head', 'get_invitable_rooms', 'get_my_account_deletion', 'get_my_missed_week', 'get_my_platform_admin', 'get_my_recap_standings', 'get_my_results_recap', 'get_my_rivals', 'get_my_room_invites', 'get_my_series_wallets', 'get_my_top_crows', 'get_my_topups', 'get_my_unseen_milestones', 'get_my_unseen_results', 'get_my_weekly_recap',
-    'get_people_you_play_with', 'get_pick_counts', 'get_player', 'get_player_profile', 'get_prediction_match_result', 'get_prediction_talk', 'get_preferences', 'get_room_activities', 'get_room_by_code', 'get_room_competition_fixtures', 'get_room_competitions', 'get_room_fixtures', 'get_room_former_members',
+    'get_people_you_play_with', 'get_pick_counts', 'get_pickers', 'get_player', 'get_player_profile', 'get_prediction_match_result', 'get_prediction_talk', 'get_preferences', 'get_room_activities', 'get_room_by_code', 'get_room_competition_fixtures', 'get_room_competitions', 'get_room_fixtures', 'get_room_former_members',
     'get_room_has_unseen_activities', 'get_room_join_requests', 'get_room_manage_queue', 'get_room_member_recent_predictions',
     'get_room_member_stats', 'get_room_member_style', 'get_room_overall_standings', 'get_room_prediction_history',
     'get_room_prediction_history_counts',
@@ -307,8 +307,8 @@ select throws_ok(
 );
 select is(
   public.get_pick_counts(array[pg_temp.setting('prediction_id')])::jsonb,
-  '{"picks": 2, "pool": 200, "players": 2}'::jsonb,
-  'a member gets the pick count and points in play without the split'
+  '{"picks": 2, "pool": 0, "players": 2}'::jsonb,
+  'a member gets the pick count without the points or the split while picks are open'
 );
 select is((select count(*)::int from public.series_wallets), 2, 'a member sees the series wallets in their room');
 select is(
