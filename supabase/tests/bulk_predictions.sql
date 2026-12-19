@@ -318,7 +318,7 @@ where id in (pg_temp.prediction('Who wins?'), pg_temp.prediction('Toss winner?')
 update public.predictions set status = 'locked' where status = 'draft' and deadline <= now();
 select is(
   pg_temp.pushes('prediction_locked'),
-  row(1::bigint, false, '🔒 Picks locked on 3 questions', 'Cricket Fever · India vs Australia. See who picked what.', current_setting('test.room_url'))::text,
+  row(1::bigint, false, '🔒 Picks are in on 3 questions', 'Cricket Fever · India vs Australia. See who picked what.', current_setting('test.room_url'))::text,
   'three locking together are one push'
 );
 
@@ -327,8 +327,8 @@ select pg_temp.login('00000000-0000-0000-0000-00000000a11c');
 select public.lock_prediction(pg_temp.prediction('Solo'));
 select is(
   pg_temp.pushes('prediction_locked'),
-  row(1::bigint, true, '🔒 Picks locked: see who picked what', 'Cricket Fever · Solo',
-    current_setting('test.room_url') || '/predictions/' || pg_temp.prediction('Solo'))::text,
+  row(1::bigint, true, '🔒 Picks are in: see who picked what', 'Cricket Fever · Solo',
+    current_setting('test.room_url') || '/predictions/' || pg_temp.prediction('Solo') || '#picks')::text,
   'one locking on its own gets the usual push'
 );
 

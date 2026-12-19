@@ -44,6 +44,9 @@ import { cn } from "@/shared/lib/utils";
 import { ClosesAt } from "@/features/predictions/components/ClosesAt";
 import { CardOptions } from "@/features/predictions/components/CardOptions";
 import { useWhosIn, WhosIn } from "@/features/predictions/components/WhosIn";
+import { PicksAreIn } from "@/features/predictions/components/PicksAreIn";
+import { isSeen as isFlipSeen, revealLines } from "@/features/predictions/view/PickCards";
+import { roomPlayerName } from "@/features/rooms/lib/memberNames";
 import { ShareOpenPredictionsButton } from "@/features/predictions/components/ShareOpenPredictionsButton";
 
 const PREDICTION_CARD_SHELL =
@@ -72,6 +75,23 @@ function PredictionCard({
 	const myBet = bets.find((b) => b.player_id === player?.id);
 	const isOpen = prediction.status === "draft";
 	const whosIn = useWhosIn(roomId, [prediction.id], player?.id, isOpen);
+	const { room } = useRoomContext();
+	// Just locked: until you've watched the picks flip, the card says the
+	// picks are in and takes you to the flip. Afterwards, one line on how
+	// they fell ("Maya's alone on Spurs.").
+	const isLocked = prediction.status === "locked";
+	const picksAreIn = isLocked && picks > 0 && !isFlipSeen(prediction.id);
+	const lockCards = bets.map((bet) => ({
+		playerId: bet.player_id,
+		name: roomPlayerName(room, bet.player_id) ?? "",
+		isMe: bet.player_id === player?.id,
+		bet,
+	}));
+	// Skipped if anyone's name is missing rather than naming them wrong.
+	const lockCallout =
+		isLocked && !picksAreIn && lockCards.every((card) => card.name)
+			? revealLines(lockCards, options).callout
+			: null;
 	const winnerLabel =
 		prediction.prediction_options.find((o) => o.id === prediction.winning_option_id)?.label ?? null;
 	const topReactions = talk
@@ -82,9 +102,9 @@ function PredictionCard({
 		prediction.prediction_options.find((opt) => opt.id === optionId)?.label ?? "in";
 
 	return (
-		<Reveal className={cn(PREDICTION_CARD_SHELL, prediction.status === "draft" && "border-primary/40")}>
+		<Reveal className={cn(PREDICTION_CARD_SHELL, (isOpen || picksAreIn) && "border-primary/40")}>
 			<Link
-				to={`/rooms/${roomCode}/predictions/${prediction.id}`}
+				to={`/rooms/${roomCode}/predictions/${prediction.id}${picksAreIn ? "#picks" : ""}`}
 				className='flex flex-col gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 			>
 				<PredictionStatusRow
@@ -111,6 +131,9 @@ function PredictionCard({
 					myOptionId={myBet?.option_id ?? null}
 				/>
 
+				{picksAreIn ? (
+					<PicksAreIn count={picks} />
+				) : (
 				<StatStrip
 					stats={
 						isOpen
@@ -130,6 +153,8 @@ function PredictionCard({
 								]
 					}
 				/>
+				)}
+				{lockCallout ? <p className='-mt-1 text-sm font-medium'>{lockCallout}</p> : null}
 
 				<div className='flex flex-col gap-2.5 border-t pt-3'>
 					<PredictionCardFooter

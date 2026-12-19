@@ -46,7 +46,7 @@ a brand rather than a gimmick.
 - **Success toasts:** state what happened, past tense, short. "Pick locked in." "Result revealed."
 - **Second person, active voice.** "You called it", not "Prediction won".
 - **Numbers:** "50 pts" in tight UI, "50 points" in sentences.
-- **Emoji:** only in push notification titles, share text and the How to play slides, one per message, from a fixed set: 🎯 new question, ⏰ closing soon, 🔒 picks locked, 🏆 result in, ↩️ called off, ⏳ result needed (hosts), 🙋 join request, 👋 new player / you're in, 📨 room invite. No bird: it reads as a pigeon. None in UI headings or buttons.
+- **Emoji:** only in push notification titles, share text and the How to play slides, one per message, from a fixed set: 🎯 new question, ⏰ closing soon, 🔒 picks are in (locked), 🏆 result in, ↩️ called off, ⏳ result needed (hosts), 🙋 join request, 👋 new player / you're in, 📨 room invite. No bird: it reads as a pigeon. None in UI headings or buttons.
 - **No pressure tactics:** no "Don't miss out!", no fake urgency, no guilt. A real deadline stated plainly is fine ("1 hour left to pick").
 - **Examples and placeholders** use sports and pop culture, never money or crypto.
 
@@ -66,6 +66,7 @@ When a UI term changes, update this table.
 | Points put on a pick | **points on it** · slider label "How sure are you?" (no noun for a stake) | stake, wager, bet amount, risk | `bets.amount` |
 | Make / change / undo a pick | **Lock in pick · Change pick · Take back pick** | place bet, update bet, cancel bet | `place_bet` (upsert), `cancel_bet` |
 | Points won on a pick | **points won** · "+120" | payout, winnings, return, profit | `bets.payout` (net = payout − amount) |
+| A question that just locked, picks not flipped yet on this device | **Picks are in** | locked in, sealed, closed | `PicksAreIn`, lock push `prediction_locked` |
 | Players who've picked an open question (their pick hidden) | **Who's in** · "4 in" · cards stay **face down** until picks close, then **flip** | voters, entrants, sealed, revealed (reveal is for the result) | `get_pickers` |
 | Total points on a question | **points in play** | pool, pot, wagered, handle | sum of `bets.amount` |
 | Who won what (breakdown) | **How the points split** | payouts | `private.prediction_payouts` |
