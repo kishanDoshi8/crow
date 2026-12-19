@@ -11,19 +11,26 @@ import {
 	type OptionTally,
 } from "@/features/predictions/lib/predictionView";
 import { haptic } from "@/shared/lib/effects";
-import { cn } from "@/shared/lib/utils";
+import { cn, twColor } from "@/shared/lib/utils";
 import { Burst } from "@/shared/ui";
 import { CrowGlyph } from "@/shared/ui/crow-mark";
 
 // A player's row: who, and once picks close, what they picked.
 export type PickCard = { playerId: string; name: string; isMe: boolean; bet?: Bet };
 
-const FACE = "absolute inset-0 rounded-xl [backface-visibility:hidden]";
+// Flat tiles, shorter than the option cards, so they read as people and
+// not as something to tap to pick.
+const FACE = "absolute inset-0 flex items-center gap-3 rounded-xl px-3 [backface-visibility:hidden]";
+
+// The card back: faint diagonal stripes in the brand colour.
+const CARD_BACK = {
+	backgroundImage: `repeating-linear-gradient(135deg, ${twColor("primary", 0.09)} 0 6px, transparent 6px 12px)`,
+};
 
 function Avatar({ name }: Readonly<{ name: string }>) {
 	return (
 		<span
-			className='flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-[11px] font-semibold'
+			className='flex size-7 shrink-0 items-center justify-center rounded-full bg-background text-[10px] font-semibold'
 			aria-hidden='true'
 		>
 			{initials(name)}
@@ -34,12 +41,10 @@ function Avatar({ name }: Readonly<{ name: string }>) {
 // Face down: who's in, and the crow where the pick would be.
 function RowBack({ card }: Readonly<{ card: PickCard }>) {
 	return (
-		<span className={cn(FACE, "bg-linear-to-r from-action-from to-action-to p-px shadow-sm")}>
-			<span className='flex size-full items-center gap-3 rounded-[11px] bg-card px-3'>
-				<Avatar name={card.name} />
-				<span className='min-w-0 flex-1 truncate text-left text-sm'>{card.isMe ? "You" : card.name}</span>
-				<CrowGlyph className='size-7 shrink-0 text-foreground opacity-25' />
-			</span>
+		<span className={cn(FACE, "border border-primary/25 bg-secondary")} style={CARD_BACK}>
+			<Avatar name={card.name} />
+			<span className='min-w-0 flex-1 truncate text-left text-sm font-medium'>{card.isMe ? "You" : card.name}</span>
+			<CrowGlyph className='size-6 shrink-0 text-foreground opacity-40' />
 		</span>
 	);
 }
@@ -68,16 +73,15 @@ function RowFace({
 		<span
 			className={cn(
 				FACE,
-				"flex items-center gap-3 overflow-hidden border bg-card px-3 shadow-sm [transform:rotateX(180deg)]",
-				card.isMe && "border-primary/50",
+				"border bg-secondary [transform:rotateX(180deg)]",
+				card.isMe ? "border-primary/50" : "border-transparent",
 			)}
 		>
-			<span className={cn("absolute inset-y-0 left-0 w-1", tone)} aria-hidden='true' />
+			<span className={cn("-ml-1 h-7 w-1 shrink-0 rounded-full", tone)} aria-hidden='true' />
 			<Avatar name={card.name} />
 			<span className='flex min-w-0 flex-1 flex-col text-left leading-tight'>
-				<span className='truncate text-sm'>{card.isMe ? "You" : card.name}</span>
-				<span className='mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground'>
-					<span className={cn("size-2 shrink-0 rounded-full", tone)} aria-hidden='true' />
+				<span className='truncate text-sm font-medium'>{card.isMe ? "You" : card.name}</span>
+				<span className='mt-0.5 flex items-center text-xs text-muted-foreground'>
 					<span className='truncate'>
 						{tally?.option.label ?? "No pick"}
 						{settled && bet ? `, ${formatPoints(bet.amount)} pts on it` : ""}
@@ -205,7 +209,7 @@ export function PickRows({
 	return (
 		<div ref={ref} className='relative'>
 			{!reduce && done && round > -1 ? <Burst count={26} spread={140} delay={0.1} /> : null}
-			<ul className='flex flex-col gap-2'>
+			<ul className='flex flex-col gap-1.5'>
 				<AnimatePresence initial={false}>
 					{cards.map((card, index) => {
 						const tally = options.find((option) => option.option.id === card.bet?.option_id);
@@ -232,7 +236,7 @@ export function PickRows({
 									className='block w-full rounded-xl [perspective:900px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 								>
 									<m.span
-										className='relative block h-14 w-full [transform-style:preserve-3d]'
+										className='relative block h-13 w-full [transform-style:preserve-3d]'
 										initial={false}
 										animate={{
 											rotateX: up ? 180 : 0,
