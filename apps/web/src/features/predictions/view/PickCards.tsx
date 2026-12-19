@@ -24,13 +24,18 @@ const FACE = "absolute inset-0 flex items-center gap-3 rounded-xl px-3 [backface
 
 // The card back: faint diagonal stripes in the brand colour.
 const CARD_BACK = {
-	backgroundImage: `repeating-linear-gradient(135deg, ${twColor("primary", 0.09)} 0 6px, transparent 6px 12px)`,
+	backgroundImage: `repeating-linear-gradient(135deg, ${twColor("primary", 0.05)} 0 6px, transparent 6px 12px)`,
 };
 
-function Avatar({ name }: Readonly<{ name: string }>) {
+// Your own initials are outlined in the brand colour, as in the Who's in
+// stack on cards.
+function Avatar({ name, isMe }: Readonly<{ name: string; isMe: boolean }>) {
 	return (
 		<span
-			className='flex size-7 shrink-0 items-center justify-center rounded-full bg-background text-[10px] font-semibold'
+			className={cn(
+				"flex size-7 shrink-0 items-center justify-center rounded-full bg-background text-[10px] font-semibold",
+				isMe && "text-primary ring-[1.5px] ring-inset ring-primary",
+			)}
 			aria-hidden='true'
 		>
 			{initials(name)}
@@ -41,9 +46,9 @@ function Avatar({ name }: Readonly<{ name: string }>) {
 // Face down: who's in, and the crow where the pick would be.
 function RowBack({ card }: Readonly<{ card: PickCard }>) {
 	return (
-		<span className={cn(FACE, "border border-primary/25 bg-secondary")} style={CARD_BACK}>
-			<Avatar name={card.name} />
-			<span className='min-w-0 flex-1 truncate text-left text-sm font-medium'>{card.isMe ? "You" : card.name}</span>
+		<span className={cn(FACE, "bg-secondary", card.isMe ? "border-2 border-primary" : "border border-primary/25")} style={CARD_BACK}>
+			<Avatar name={card.name} isMe={card.isMe} />
+			<span className='min-w-0 flex-1 truncate text-left text-sm font-medium'>{card.name}</span>
 			<CrowGlyph className='size-6 shrink-0 text-foreground opacity-40' />
 		</span>
 	);
@@ -73,14 +78,14 @@ function RowFace({
 		<span
 			className={cn(
 				FACE,
-				"border bg-secondary [transform:rotateX(180deg)]",
-				card.isMe ? "border-primary/50" : "border-transparent",
+				"bg-secondary [transform:rotateX(180deg)]",
+				card.isMe ? "border-2 border-primary" : "border border-transparent",
 			)}
 		>
 			<span className={cn("-ml-1 h-7 w-1 shrink-0 rounded-full", tone)} aria-hidden='true' />
-			<Avatar name={card.name} />
+			<Avatar name={card.name} isMe={card.isMe} />
 			<span className='flex min-w-0 flex-1 flex-col text-left leading-tight'>
-				<span className='truncate text-sm font-medium'>{card.isMe ? "You" : card.name}</span>
+				<span className='truncate text-sm font-medium'>{card.name}</span>
 				<span className='mt-0.5 flex items-center text-xs text-muted-foreground'>
 					<span className='truncate'>
 						{tally?.option.label ?? "No pick"}
@@ -228,7 +233,7 @@ export function PickRows({
 									onClick={() => onOpenPlayer(card.playerId)}
 									aria-label={
 										up
-											? `${card.isMe ? "You" : card.name}: ${tally?.option.label ?? "no pick"}`
+											? `${card.isMe ? `${card.name} (you)` : card.name}: ${tally?.option.label ?? "no pick"}`
 											: card.isMe
 												? "You're in, pick hidden"
 												: `${card.name} is in, pick hidden`
