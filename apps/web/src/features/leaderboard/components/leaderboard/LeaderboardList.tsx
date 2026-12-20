@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { cn } from "@/shared/lib/utils";
 import type { RankReplay } from "@/features/leaderboard/hooks/rankReplay";
 import type { LeaderboardEntry } from "@/features/leaderboard/types/types";
+import type { WeekAward } from "@/shared/lib/api";
 import { rankingRuleLabel, splitStandings } from "@/features/leaderboard/lib/standings";
 import {
 	LeaderboardRow,
@@ -22,6 +23,8 @@ type Props = {
 	// shows its order and the player's row glows when it lands. Left out on
 	// public pages, which just show the standings.
 	replay?: RankReplay;
+	// Last week's awards in the series, shown as badges on the winners' rows.
+	awards?: WeekAward[];
 };
 
 // Rows slide to their new place when the order changes.
@@ -36,7 +39,9 @@ export function LeaderboardList({
 	onRowClick,
 	attachTop = false,
 	replay,
+	awards = [],
 }: Readonly<Props>) {
+	const awardsOf = (playerId: string) => awards.filter((award) => award.player_id === playerId);
 	const { ranked, unranked } = useMemo(() => splitStandings(entries), [entries]);
 	const shown = replay?.shown ?? ranked;
 	const move = replay?.move ?? null;
@@ -72,6 +77,7 @@ export function LeaderboardList({
 										entry={entry}
 										currentPlayerId={currentPlayerId}
 										onClick={onRowClick}
+										awards={awardsOf(entry.player_id)}
 									/>
 									{/* Your row glows as it lands in its new place. */}
 									{isSelf && move ? (
@@ -113,6 +119,7 @@ export function LeaderboardList({
 									entry={entry}
 									currentPlayerId={currentPlayerId}
 									onClick={onRowClick}
+									awards={awardsOf(entry.player_id)}
 								/>
 							</li>
 						))}

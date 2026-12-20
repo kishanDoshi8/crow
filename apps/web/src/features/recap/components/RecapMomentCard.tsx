@@ -1,8 +1,9 @@
 import { m } from "framer-motion";
-import { BinocularsIcon, CalendarDaysIcon, CheckIcon, CircleSlashIcon, CrownIcon, FlameIcon, PlusIcon, XIcon } from "lucide-react";
+import { AwardIcon, BinocularsIcon, CalendarDaysIcon, CheckIcon, CircleSlashIcon, CrownIcon, FlameIcon, PlusIcon, XIcon } from "lucide-react";
 import { useEffect } from "react";
 import type { RecapMilestone, RecapResult, TopCrow, TopUp } from "@/shared/lib/api";
-import { isCalled, type MissedRecap, type WeekRecap } from "@/features/recap/lib/recap";
+import { isCalled, type AwardsRecap, type MissedRecap, type WeekRecap } from "@/features/recap/lib/recap";
+import { WEEK_AWARDS, weekAwardLine } from "@/shared/ui/week-awards";
 import { haptic } from "@/shared/lib/effects";
 import { isMilestoneType } from "@/shared/lib/milestones";
 import { getMilestoneVisual } from "@/shared/lib/seriesRecognitionVisuals";
@@ -624,6 +625,71 @@ export function MissedCard({ missed }: Readonly<{ missed: MissedRecap }>) {
 					"Nothing open right now. New questions show up in the room."
 				)}
 			</m.p>
+		</article>
+	);
+}
+
+// Last week's awards in a series, dealt in one by one. Yours glow, with a
+// burst once they've all landed.
+export function AwardsCard({ awards }: Readonly<{ awards: AwardsRecap }>) {
+	const mine = awards.awards.some((award) => award.is_me);
+	const settle = 0.45 + awards.awards.length * 0.18;
+	useEffect(() => {
+		const timer = window.setTimeout(() => haptic(mine ? "win" : "tap"), settle * 1000);
+		return () => window.clearTimeout(timer);
+	}, [mine, settle]);
+
+	return (
+		<article className={cn(CARD, "border-primary/40")}>
+			<div
+				aria-hidden='true'
+				className='pointer-events-none absolute inset-0 rounded-[inherit]'
+				style={{
+					background:
+						"radial-gradient(90% 45% at 50% 18%, color-mix(in oklch, var(--primary) 16%, transparent), transparent 70%)",
+				}}
+			/>
+			{mine ? <Burst count={40} spread={170} delay={settle} /> : null}
+			<m.div
+				className='relative flex w-full items-center gap-2.5 text-left'
+				initial={{ opacity: 0, y: 8 }}
+				animate={{ opacity: 1, y: 0 }}
+				transition={{ type: "spring", stiffness: 320, damping: 18 }}
+			>
+				<span className='flex size-9 items-center justify-center rounded-xl bg-primary/15 text-primary'>
+					<AwardIcon className='size-5' aria-hidden='true' />
+				</span>
+				<span className='flex flex-col items-start leading-tight'>
+					<span className='text-xs font-medium text-muted-foreground'>{awards.series_title}</span>
+					<h2 className='text-xl font-black tracking-tight'>Last week&rsquo;s awards</h2>
+				</span>
+			</m.div>
+			<ul className='relative mt-4 flex w-full flex-col gap-1.5 text-left'>
+				{awards.awards.map((award, index) => {
+					const { name, Icon } = WEEK_AWARDS[award.award];
+					return (
+						<m.li
+							key={award.award}
+							className={cn(
+								"flex items-center gap-3 rounded-xl border bg-card/80 px-3 py-2",
+								award.is_me ? "border-2 border-primary" : "border-border",
+							)}
+							initial={{ opacity: 0, x: -24, rotate: -2 }}
+							animate={{ opacity: 1, x: 0, rotate: 0 }}
+							transition={{ type: "spring", stiffness: 380, damping: 24, delay: 0.35 + index * 0.18 }}
+						>
+							<span className='flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary'>
+								<Icon className='size-4' aria-hidden='true' />
+							</span>
+							<span className='flex min-w-0 flex-1 flex-col leading-tight'>
+								<span className='text-xs text-muted-foreground'>{name}</span>
+								<span className='truncate text-sm font-semibold'>{award.username}</span>
+								<span className='truncate text-xs text-muted-foreground'>{weekAwardLine(award)}</span>
+							</span>
+						</m.li>
+					);
+				})}
+			</ul>
 		</article>
 	);
 }

@@ -14,10 +14,12 @@ import {
 	type PlaceMove,
 	type RecapItem,
 	type RivalBySeries,
+	type AwardsRecap,
 	type MissedRecap,
 	type WeekRecap,
 } from "@/features/recap/lib/recap";
 import {
+	AwardsCard,
 	CalledOffCard,
 	MilestoneCard,
 	RestCard,
@@ -54,6 +56,8 @@ type Props = {
 	weeks?: WeekRecap[];
 	// What you missed, per series you sat out last week.
 	missed?: MissedRecap[];
+	// Last week's awards, per series.
+	awards?: AwardsRecap[];
 	// The room the recap is for.
 	roomName: string;
 	// At most this many results get a card each; the rest share one.
@@ -81,6 +85,7 @@ export default function RecapOverlay({
 	records = [],
 	weeks = [],
 	missed = [],
+	awards = [],
 	roomName,
 	cap,
 	replay = false,
@@ -101,8 +106,8 @@ export default function RecapOverlay({
 	// A new mix of sub-lines each time the recap opens.
 	const [seed] = useState(() => Math.floor(Math.random() * 60));
 	const items = useMemo(
-		() => recapItems(results, milestones, seed, topCrows, topUps, { cap, weeks, missed }),
-		[results, milestones, seed, topCrows, topUps, cap, weeks, missed],
+		() => recapItems(results, milestones, seed, topCrows, topUps, { cap, weeks, missed, awards }),
+		[results, milestones, seed, topCrows, topUps, cap, weeks, missed, awards],
 	);
 	// Head-to-head lines, by step.
 	const rivalry = useMemo(() => rivalryLines(items, records, rivals), [items, records, rivals]);
@@ -341,6 +346,8 @@ export default function RecapOverlay({
 							<RestCard results={item.results} />
 						) : item.kind === "missed" ? (
 							<MissedCard missed={item.missed} />
+						) : item.kind === "awards" ? (
+							<AwardsCard awards={item.awards} />
 						) : item.kind === "week" ? (
 							<WeekCard week={item.week} />
 						) : (

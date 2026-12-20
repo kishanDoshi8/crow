@@ -3,6 +3,7 @@ import { usePlayer } from "@/features/home";
 import {
 	useRoomOverallStandings,
 	useSeriesLeaderboard,
+	useSeriesWeekAwards,
 } from "@/features/leaderboard/hooks/leaderboard";
 import { splitStandings } from "@/features/leaderboard/lib/standings";
 import { useRankReplay } from "@/features/leaderboard/hooks/rankReplay";
@@ -46,6 +47,8 @@ export function LeaderboardPage() {
 		useSeriesLeaderboard(room.id, currentSeriesId, scope === "series");
 	const { data: overall = [], isPending: isOverallLoading } =
 		useRoomOverallStandings(room.id, scope === "all");
+	// Last week's awards, as badges on the winners' rows.
+	const { data: weekAwards } = useSeriesWeekAwards(room.id, currentSeriesId, scope === "series");
 
 	// The table and the podium replay how places moved since the last look.
 	const ranked = React.useMemo(
@@ -154,6 +157,7 @@ export function LeaderboardPage() {
 						onRowClick={openProfile}
 						attachTop={podium.length > 0}
 						replay={replay}
+						awards={weekAwards?.awards}
 					/>
 				) : (
 					<OverallStandingsList

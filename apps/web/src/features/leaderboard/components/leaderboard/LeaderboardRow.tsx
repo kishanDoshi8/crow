@@ -5,6 +5,8 @@ import { capitalize, cn, formatSignedPoints } from "@/shared/lib/utils";
 import { FlameIcon } from "lucide-react";
 import { Skeleton, SkeletonList } from "@/shared/ui";
 import { RankChange } from "./RankChange";
+import type { WeekAward } from "@/shared/lib/api";
+import { WEEK_AWARDS, weekAwardLine } from "@/shared/ui/week-awards";
 
 // A standings table is one card: a heading row, then one row per player.
 // Two columns only, each two lines tall (the player and what's under their
@@ -116,6 +118,8 @@ type Props = {
 	entry: LeaderboardEntry;
 	currentPlayerId: string;
 	onClick?: (playerId: string) => void;
+	// Last week's awards this player won.
+	awards?: WeekAward[];
 };
 
 // A player in one series: how many they called under the name, their
@@ -124,12 +128,35 @@ export function LeaderboardRow({
 	entry,
 	currentPlayerId,
 	onClick,
+	awards = [],
 }: Readonly<Props>) {
 	let detail: ReactNode = null;
 	if (!entry.is_ranked) {
 		detail = `${capitalize(betsNeededLabel(entry.bets_needed))} to rank`;
 	} else if (entry.total_revealed_bets > 0) {
 		detail = `${entry.winning_bets} of ${entry.total_revealed_bets} called`;
+	}
+	// Last week's awards ride on the second line, after the called count.
+	if (awards.length > 0) {
+		detail = (
+			<span className='flex items-center gap-1.5'>
+				{detail ? <span className='truncate'>{detail}</span> : null}
+				{awards.map((award) => {
+					const { name, Icon } = WEEK_AWARDS[award.award];
+					return (
+						<span
+							key={award.award}
+							className='flex size-4 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary'
+							title={`${name}: ${weekAwardLine(award)}`}
+							aria-label={`${name} last week: ${weekAwardLine(award)}`}
+							role='img'
+						>
+							<Icon className='size-2.5' aria-hidden='true' />
+						</span>
+					);
+				})}
+			</span>
+		);
 	}
 
 	return (

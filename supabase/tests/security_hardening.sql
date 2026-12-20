@@ -199,7 +199,7 @@ select is(
     'get_room_member_stats', 'get_room_member_style', 'get_room_overall_standings', 'get_room_prediction_history',
     'get_room_prediction_history_counts',
     'get_room_series', 'get_room_series_selector', 'get_room_stat_cards', 'get_room_tags', 'get_series_awards',
-    'get_series_leaderboard', 'get_series_placements', 'get_series_suggestions', 'get_series_weekly_recap', 'get_up_next', 'invite_to_room', 'join_room',
+    'get_series_leaderboard', 'get_series_placements', 'get_series_suggestions', 'get_series_week_awards', 'get_series_weekly_recap', 'get_up_next', 'invite_to_room', 'join_room',
     'leave_room', 'log_app_event', 'mark_how_to_play_seen', 'mark_milestones_seen', 'mark_ratings_tip_seen', 'mark_results_seen', 'mark_room_activities_seen',
     'mark_series_suggestion_played', 'pick_up_next', 'place_bet', 'post_prediction_phrase', 'publish_prediction_now', 'record_share',
     'register_player', 'remove_room_member', 'remove_series_suggestion', 'request_account_deletion', 'reset_room_preferences',

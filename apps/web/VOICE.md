@@ -66,6 +66,7 @@ When a UI term changes, update this table.
 | Points put on a pick | **points on it** · slider label "How sure are you?" (no noun for a stake) | stake, wager, bet amount, risk | `bets.amount` |
 | Make / change / undo a pick | **Lock in pick · Change pick · Take back pick** | place bet, update bet, cancel bet | `place_bet` (upsert), `cancel_bet` |
 | Points won on a pick | **points won** · "+120" | payout, winnings, return, profit | `bets.payout` (net = payout − amount) |
+| Last week's playful honours in a series | **last week's awards** · **Sharpshooter · Biggest call · Lone wolf · Early bird** (fixed names; no awards for doing badly) | weekly prizes, badges, trophies | `get_series_week_awards`, `WEEK_AWARDS` |
 | A question that just locked, picks not flipped yet on this device | **Picks are in** | locked in, sealed, closed | `PicksAreIn`, lock push `prediction_locked` |
 | Players who've picked an open question (their pick hidden) | **Who's in** · "4 in" · cards stay **face down** until picks close, then **flip** | voters, entrants, sealed, revealed (reveal is for the result) | `get_pickers` |
 | Total points on a question | **points in play** | pool, pot, wagered, handle | sum of `bets.amount` |

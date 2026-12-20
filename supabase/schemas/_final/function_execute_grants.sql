@@ -57,6 +57,7 @@ grant execute on function public.get_room_stat_cards(uuid, integer) to authentic
 grant execute on function public.get_series_awards(uuid, uuid) to authenticated;
 grant execute on function public.get_series_leaderboard(uuid, uuid, text) to authenticated;
 grant execute on function public.get_series_placements(uuid, uuid) to authenticated;
+grant execute on function public.get_series_week_awards(uuid) to authenticated;
 grant execute on function public.get_series_weekly_recap(uuid, uuid) to authenticated;
 grant execute on function public.join_room(text, text) to authenticated;
 grant execute on function public.record_share(uuid, text) to authenticated;
