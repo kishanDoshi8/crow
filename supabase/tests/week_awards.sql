@@ -78,11 +78,12 @@ select set_config('test.g3', (public.create_prediction(pg_temp.setting('room'), 
 select set_config('test.g4', (public.create_prediction(pg_temp.setting('room'), 'Game 4', array['Home', 'Away'], now() + interval '1 day', pg_temp.setting('cup'))->>'prediction_id'), true);
 
 -- Alice calls all four, Game 1 alone at ×3. Bob calls 2–4 and picks first
--- every time. Carol is alone on Away in Games 3 and 4.
+-- every time. Carol is alone in Games 2, 3 and 4 (a question everyone
+-- called is refunded, so each game has someone on the other side).
 --          g1    g2    g3    g4     (results: Home, Away, Home, Home)
 -- alice    Home  Away  Home  Home
 -- bob      Away  Away  Home  Home
--- carol    Away  Away  Away  Away
+-- carol    Away  Home  Away  Away
 select public.place_bet(pg_temp.setting('g1'), pg_temp.option_id('g1', 'Home'), 100);
 select public.place_bet(pg_temp.setting('g2'), pg_temp.option_id('g2', 'Away'), 100);
 select public.place_bet(pg_temp.setting('g3'), pg_temp.option_id('g3', 'Home'), 100);
@@ -94,7 +95,7 @@ select public.place_bet(pg_temp.setting('g3'), pg_temp.option_id('g3', 'Home'), 
 select public.place_bet(pg_temp.setting('g4'), pg_temp.option_id('g4', 'Home'), 100);
 select pg_temp.login('00000000-0000-0000-0000-00000000ca01');
 select public.place_bet(pg_temp.setting('g1'), pg_temp.option_id('g1', 'Away'), 100);
-select public.place_bet(pg_temp.setting('g2'), pg_temp.option_id('g2', 'Away'), 100);
+select public.place_bet(pg_temp.setting('g2'), pg_temp.option_id('g2', 'Home'), 100);
 select public.place_bet(pg_temp.setting('g3'), pg_temp.option_id('g3', 'Away'), 100);
 select public.place_bet(pg_temp.setting('g4'), pg_temp.option_id('g4', 'Away'), 100);
 
