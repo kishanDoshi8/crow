@@ -13,6 +13,7 @@ import {
 	getMyUnseenMilestones,
 	getMyMissedWeek,
 	getMyWeeklyRecap,
+	getSeriesWeekAwards,
 	getSeriesWeeklyRecap,
 	type RecapMilestone,
 	type RecapResult,
@@ -41,6 +42,7 @@ import {
 	QUICK_CAP,
 	type RecapItem,
 	type RoomRecap,
+	type AwardsRecap,
 	type MissedRecap,
 	type WeekRecap,
 } from "@/features/recap/lib/recap";
@@ -77,6 +79,8 @@ type Recap = {
 	weeks: WeekRecap[];
 	// What you missed in each series you sat out last week.
 	missed: MissedRecap[];
+	// Last week's awards in each series with a top crow.
+	awards: AwardsRecap[];
 	// Last week's standings to offer for sharing, when there are some.
 	shareWeek: TopCrow | null;
 	standings: RecapStanding[];
@@ -183,6 +187,22 @@ export function ResultsRecap() {
 					.catch(() => null),
 			),
 		).then((rows) => rows.filter((row): row is MissedRecap => row !== null));
+	// Last week's awards in each series; skipped if it fails.
+	const fetchAwards = (crows: TopCrow[]) =>
+		Promise.all(
+			crows.map((crow) =>
+				queryClient
+					.fetchQuery({
+						queryKey: roomKeys.weekAwards(crow.room_id, crow.series_id),
+						queryFn: () => getSeriesWeekAwards(crow.series_id),
+						staleTime: 60_000,
+					})
+					.then((week): AwardsRecap | null =>
+						week && week.awards.length > 0 ? { ...week, series_title: crow.series_title } : null,
+					)
+					.catch(() => null),
+			),
+		).then((rows) => rows.filter((row): row is AwardsRecap => row !== null));
 	// The first series with last week's standings to share, if any.
 	const fetchShareWeek = (crows: TopCrow[]) =>
 		Promise.all(
@@ -204,8 +224,9 @@ export function ResultsRecap() {
 			fetchWeeks(room.topCrows),
 			fetchMissed(room.topCrows),
 			fetchShareWeek(room.topCrows),
-		]).then(([standings, records, weeks, missed, shareWeek]) =>
-			setOverlay({ ...room, ...options, standings, records, weeks, missed, shareWeek }),
+			fetchAwards(room.topCrows),
+		]).then(([standings, records, weeks, missed, shareWeek, awards]) =>
+			setOverlay({ ...room, ...options, standings, records, weeks, missed, shareWeek, awards }),
 		);
 
 	const [overlay, setOverlay] = useState<Recap | null>(null);
@@ -389,11 +410,16 @@ export function ResultsRecap() {
 					results.push(...item.results.map((row) => row.prediction_id));
 				} else if (item.kind === "milestone") milestones.push(item.milestone.id);
 				else if (item.kind === "topCrow") topCrows.push(item.crow);
-				// Your week and what you missed close the recap with the top
+				// Your week, what you missed and the awards close the recap with the top
 				// crow: reaching either counts that series' week as seen, so
 				// closing there doesn't bring the week back next time.
-				else if (item.kind === "week" || item.kind === "missed") {
-					const seriesId = item.kind === "week" ? item.week.series_id : item.missed.series_id;
+				else if (item.kind === "week" || item.kind === "missed" || item.kind === "awards") {
+					const seriesId =
+						item.kind === "week"
+							? item.week.series_id
+							: item.kind === "missed"
+								? item.missed.series_id
+								: item.awards.series_id;
 					topCrows.push(...overlay.topCrows.filter((crow) => crow.series_id === seriesId));
 				}
 				else if (item.kind === "topUp") topUps.push(...item.topUps);
@@ -434,6 +460,7 @@ export function ResultsRecap() {
 							milestones={overlay.milestones}
 							weeks={overlay.weeks}
 							missed={overlay.missed}
+							awards={overlay.awards}
 							shareWeek={overlay.shareWeek}
 							roomName={overlay.roomName}
 							cap={overlay.cap}

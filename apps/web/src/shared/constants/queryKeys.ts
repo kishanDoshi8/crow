@@ -81,6 +81,8 @@ export const roomKeys = {
   // Last completed week of a series, for the weekly share card.
   seriesWeeklyRecap: (roomId: string, seriesId: string) =>
     [...roomKeys.detail(roomId), "seriesWeeklyRecap", seriesId] as const,
+  weekAwards: (roomId: string, seriesId: string) =>
+    [...roomKeys.detail(roomId), "weekAwards", seriesId] as const,
 
   seriesLeaderboardSelector: (
     roomId: string,

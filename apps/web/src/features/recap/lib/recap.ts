@@ -1,5 +1,5 @@
 import { findNemesis } from "@/features/profile";
-import type { MissedWeek, MyWeeklyRecap, RecapMilestone, RecapOption, RecapResult, Rival, TopCrow, TopUp } from "@/shared/lib/api";
+import type { MissedWeek, MyWeeklyRecap, RecapMilestone, RecapOption, RecapResult, Rival, TopCrow, TopUp, WeekAwards } from "@/shared/lib/api";
 import { ordinal } from "@/shared/lib/utils";
 
 export type RecapOutcome = "bigWin" | "win" | "loss" | "neutral";
@@ -147,6 +147,9 @@ export const QUICK_CAP = 6;
 // Your week in one series, for the card that closes Monday's recap.
 export type WeekRecap = MyWeeklyRecap & { series_id: string; series_title: string };
 
+// Last week's awards in one series, for the card before the top crow.
+export type AwardsRecap = WeekAwards & { series_title: string };
+
 // Last week in one series, for a player who sat it out.
 export type MissedRecap = MissedWeek & { series_title: string; room_name: string };
 
@@ -158,6 +161,7 @@ export type RecapItem =
 	| { kind: "topUp"; key: string; topUps: TopUp[] }
 	| { kind: "week"; key: string; week: WeekRecap }
 	| { kind: "missed"; key: string; missed: MissedRecap }
+	| { kind: "awards"; key: string; awards: AwardsRecap }
 	| { kind: "calledOff"; key: string; results: RecapResult[] }
 	| { kind: "streak"; key: string; roomName: string; streak: number }
 	| { kind: "milestone"; key: string; milestone: RecapMilestone };
@@ -196,7 +200,12 @@ export function recapItems(
 	seed = 0,
 	topCrows: TopCrow[] = [],
 	topUps: TopUp[] = [],
-	{ cap = Infinity, weeks = [], missed = [] }: { cap?: number; weeks?: WeekRecap[]; missed?: MissedRecap[] } = {},
+	{
+		cap = Infinity,
+		weeks = [],
+		missed = [],
+		awards = [],
+	}: { cap?: number; weeks?: WeekRecap[]; missed?: MissedRecap[]; awards?: AwardsRecap[] } = {},
 ): RecapItem[] {
 	const settled = results.filter((result) => result.status === "revealed");
 	const calledOff = results.filter((result) => result.status !== "revealed");
@@ -231,8 +240,8 @@ export function recapItems(
 	for (const milestone of milestones) {
 		items.push({ kind: "milestone", key: `m:${milestone.id}`, milestone });
 	}
-	// Your week (or, if you sat it out, what you missed), then last week's
-	// top crow, close the recap.
+	// Your week (or, if you sat it out, what you missed), last week's awards
+	// and the top crow close the recap.
 	const satOut = new Set(missed.map((entry) => entry.series_id));
 	for (const entry of missed) {
 		items.push({ kind: "missed", key: `x:${entry.series_id}:${entry.week_key}`, missed: entry });
@@ -240,6 +249,11 @@ export function recapItems(
 	for (const week of weeks) {
 		if (satOut.has(week.series_id)) continue;
 		items.push({ kind: "week", key: `w:${week.series_id}:${week.week_key}`, week });
+	}
+	// Last week's awards, then the top crow to finish.
+	for (const entry of awards) {
+		if (entry.awards.length === 0) continue;
+		items.push({ kind: "awards", key: `a:${entry.series_id}:${entry.week_key}`, awards: entry });
 	}
 	for (const crow of topCrows) {
 		items.push({ kind: "topCrow", key: topCrowKey(crow), crow });

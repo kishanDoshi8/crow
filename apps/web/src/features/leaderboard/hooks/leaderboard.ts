@@ -8,6 +8,7 @@ import {
     getRoomMemberStyle,
     getSeriesLeaderboard,
     getSeriesWeeklyRecap,
+    getSeriesWeekAwards,
     getRoomOverallStandings,
 } from '@/shared/lib/api'
 import type {
@@ -197,3 +198,13 @@ export const usePredictionHistoryCounts = (
         placeholderData: keepPreviousData,
     })
 }
+
+// Last week's awards in a series, for badges on its standings. Null outside
+// the week after a Monday snapshot.
+export const useSeriesWeekAwards = (roomId: string, seriesId: string | null | undefined, enabled = true) =>
+	useQuery({
+		queryKey: roomKeys.weekAwards(roomId, seriesId ?? ""),
+		queryFn: () => getSeriesWeekAwards(seriesId!),
+		enabled: !!seriesId && enabled,
+		staleTime: 5 * 60_000,
+	});

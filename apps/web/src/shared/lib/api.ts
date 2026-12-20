@@ -1874,6 +1874,31 @@ export async function getSeriesWeeklyRecap(roomId: string, seriesId: string) {
   return (data ?? null) as SeriesWeeklyRecap | null
 }
 
+// get_series_week_awards: last week's awards in a series.
+export type WeekAwardKey = 'sharpshooter' | 'big_call' | 'lone_wolf' | 'early_bird'
+export type WeekAward = {
+  award: WeekAwardKey
+  player_id: string
+  username: string
+  is_me: boolean
+  detail: {
+    called?: number
+    picks?: number
+    multiple?: number
+    title?: string
+    label?: string
+    count?: number
+  }
+}
+export type WeekAwards = { series_id: string; week_key: string; awards: WeekAward[] }
+
+// Null outside the week after a Monday snapshot.
+export async function getSeriesWeekAwards(seriesId: string) {
+  const { data, error } = await untypedSupabase.rpc('get_series_week_awards', { p_series_id: seriesId })
+  if (error) throw error
+  return (data ?? null) as WeekAwards | null
+}
+
 export type PredictionHistoryCounts = {
   all: number
   wins: number
