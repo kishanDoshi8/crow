@@ -82,7 +82,19 @@ export function RivalryPanel({ playerId, username, standing, enabled = true }: R
 		);
 	}
 
-	return <FaceOff data={data} username={username} standing={standing} isNemesis={isNemesis} />;
+	return (
+		<div>
+			<FaceOff data={data} username={username} standing={standing} isNemesis={isNemesis} />
+			<p className='mt-2 text-center text-xs text-muted-foreground'>{scopeLine(data.rooms)}</p>
+		</div>
+	);
+}
+
+// The record spans every series, past and present, in every room you
+// share: say so, so it isn't read as the series on screen.
+function scopeLine(rooms: HeadToHead["rooms"]) {
+	if (rooms.length === 1) return `All time in ${rooms[0].name}`;
+	return `All time · ${rooms.length} rooms`;
 }
 
 type FaceOffProps = {
