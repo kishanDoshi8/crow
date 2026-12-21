@@ -19,6 +19,8 @@ grant execute on function private.shares_room_with(uuid) to authenticated;
 grant execute on function private.can_view_prediction(uuid) to authenticated;
 grant execute on function private.can_view_bet(uuid, uuid) to authenticated;
 grant execute on function private.can_view_series(uuid) to authenticated;
+-- Called from the Realtime policies (realtime_policies.sql).
+grant execute on function private.can_use_pick_channel(text) to authenticated;
 
 -- RPCs the web app calls.
 -- Retired with series wallets: claim_weekly_points, get_room_leaderboard.

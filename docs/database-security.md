@@ -16,6 +16,13 @@ The browser talks to Postgres directly with the public anon key, so the database
 - `players` is readable column by column. `player_token`, `user_id` and `last_visited_room_id` are never granted.
 - Non-members see a room only through `get_room_by_code`, which returns just what the join screen needs, or, for a public room, through `get_public_room` (above).
 
+## Realtime
+
+- Database changes (`postgres_changes`) follow table RLS: a subscriber only gets rows they could read. Publishing a table (`_final/publications.sql`) adds nothing they couldn't already read.
+- Broadcast and presence aren't table rows, so table RLS doesn't cover them. A channel that carries them must be private (`{ config: { private: true } }`) and gated by policies on `realtime.messages` (`_final/realtime_policies.sql`), checked by a `private` helper that requires room membership, like `private.can_use_pick_channel`.
+- A broadcast payload carries nothing a member couldn't already read through a checked RPC, and the app trusts it for nothing: at most it triggers a refetch through the usual calls.
+- `realtime.messages` is made by the Realtime service, so those policies are created only where it exists (not in CI's Postgres-only stack). Test the helper in pgTAP.
+
 ## Guests
 
 People can play without an account through Supabase anonymous sign-ins. A guest gets the `authenticated` role like everyone else, so every rule for guests lives in SQL (`supabase/schemas/core/functions/guests.sql`), tested in `supabase/tests/guest_play.sql`:

@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/shared/lib/supabase";
 import { milestonesRecapKey, resultsRecapKey, roomKeys } from "@/shared/constants/queryKeys";
 import { invalidateRoomResults } from "@/shared/lib/roomCache";
-import { PICK_EVENT, roomChannelTopic } from "@/shared/lib/roomBroadcast";
+import { PICK_CHANNEL_CONFIG, PICK_EVENT, pickChannelTopic } from "@/shared/lib/roomBroadcast";
 
 // Changes arrive in bursts: revealing one result updates the prediction,
 // every bettor's wallet and room stats, and the feed, all at once. Each kind
@@ -89,9 +89,10 @@ export function useRoomRealtime(roomId: string | null) {
 			timer ??= setTimeout(flush, BURST_MS);
 		};
 
-		// The pick nudge is a broadcast anyone holding the room's id could
-		// send, so it's trusted for nothing: it only refreshes who's in on a
-		// question this app is showing, and at most once every few seconds.
+		// Someone else picked (see announcePick). Only members can send on the
+		// pick channel, but the nudge is still trusted for nothing: it only
+		// refreshes who's in on a question this app is showing, at most once
+		// every few seconds.
 		let lastPickRefresh = 0;
 		let pickTimer: ReturnType<typeof setTimeout> | null = null;
 		const onPick = (payload: unknown) => {
@@ -112,11 +113,26 @@ export function useRoomRealtime(roomId: string | null) {
 			}, wait);
 		};
 
+		// Its own channel, so if joining it is ever refused only the nudges
+		// stop, not the room's other live updates.
+		let pickHasSubscribed = false;
+		const pickChannel = supabase
+			.channel(pickChannelTopic(roomId), PICK_CHANNEL_CONFIG)
+			.on("broadcast", { event: PICK_EVENT }, ({ payload }) => onPick(payload))
+			.subscribe((status) => {
+				if (status !== "SUBSCRIBED") return;
+				// Nudges sent while away are lost: catch up after a reconnect.
+				if (pickHasSubscribed) {
+					mark((d) => {
+						d.picks = true;
+					});
+				}
+				pickHasSubscribed = true;
+			});
+
 		let hasSubscribed = false;
 		const channel = supabase
-			.channel(roomChannelTopic(roomId))
-			// Someone else picked (see announcePick).
-			.on("broadcast", { event: PICK_EVENT }, ({ payload }) => onPick(payload))
+			.channel(`room:${roomId}`)
 			.on(
 				"postgres_changes",
 				{
@@ -210,6 +226,7 @@ export function useRoomRealtime(roomId: string | null) {
 			if (timer) clearTimeout(timer);
 			if (pickTimer) clearTimeout(pickTimer);
 			supabase.removeChannel(channel);
+			supabase.removeChannel(pickChannel);
 		};
 	}, [roomId, queryClient]);
 }
