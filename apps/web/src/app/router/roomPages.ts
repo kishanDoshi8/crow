@@ -41,3 +41,49 @@ export function prefetchRoomPages() {
 		setTimeout(run, 2000);
 	}
 }
+
+// The pages people move between inside a room: the room's home, standings,
+// history, activity, a series and a question. They're split from the first
+// download so a new player opening an invite or the landing page gets the app
+// sooner, but fetched straight away (on a room link) or as soon as the app
+// is idle (anywhere else), so switching between them still never waits.
+export const mainRoomPageLoaders = {
+	dashboard: () => import("@/features/rooms/pages/RoomDashboard"),
+	leaderboard: () =>
+		import("@/features/leaderboard/pages/LeaderboardPage").then((module) => ({
+			default: module.LeaderboardPage,
+		})),
+	history: () => import("@/features/rooms/pages/RoomHistoryPage"),
+	activities: () => import("@/features/rooms/pages/RoomActivitiesPage"),
+	series: () => import("@/features/series/pages/SeriesPage"),
+	prediction: () =>
+		import("@/features/predictions/pages/PredictionPage").then((module) => ({
+			default: module.PredictionPage,
+		})),
+};
+
+let warmed = false;
+
+export function warmMainRoomPages(pathname: string) {
+	if (warmed) return;
+	warmed = true;
+	const run = () => {
+		for (const load of Object.values(mainRoomPageLoaders)) {
+			load().catch(() => {
+				// Offline or a new deploy: they'll load when opened instead.
+				warmed = false;
+			});
+		}
+	};
+	// On a room link one of them is needed now.
+	if (pathname.startsWith("/rooms/")) return run();
+	// Respect data saver elsewhere: they still load when opened.
+	const connection = (navigator as { connection?: { saveData?: boolean } })
+		.connection;
+	if (connection?.saveData) return;
+	if ("requestIdleCallback" in globalThis) {
+		globalThis.requestIdleCallback(run, { timeout: 4000 });
+	} else {
+		setTimeout(run, 2000);
+	}
+}

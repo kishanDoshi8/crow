@@ -48,13 +48,13 @@ function buildInfo() {
   // checking what's live.
   // Third-party code in a few long-lived chunks: it rarely changes between
 // releases, so after a deploy returning players only download the app's own
-// code. Animation code is left to Rollup: grouping it would pull the lazily
-// loaded animation features back into the first download.
+// code. Animation code and UI libraries (Radix, vaul, sonner, embla...) are
+// left to Rollup: grouping them would pull what only lazily loaded pages use
+// back into the first download.
 const VENDOR_CHUNKS: Array<[chunk: string, packages: RegExp]> = [
   ['react', /node_modules\/(react|react-dom|scheduler|react-router|react-router-dom|@remix-run)\//],
   ['supabase', /node_modules\/@supabase\//],
   ['query', /node_modules\/@tanstack\//],
-  ['ui', /node_modules\/(@radix-ui|@base-ui-components|@base-ui|@floating-ui|vaul|sonner|embla-carousel[^/]*|react-remove-scroll[^/]*|lucide-react|tailwind-merge|clsx|class-variance-authority)\//],
 ]
 
 function vendorChunk(id: string) {
