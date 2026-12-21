@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { EyeOffIcon, MessageCircleIcon } from "lucide-react";
 import { Button, Skeleton, StepIn } from "@/shared/ui";
 import { usePlayer } from "@/features/home";
@@ -35,7 +35,12 @@ import { YourCall } from "./YourCall";
 import { PicksList } from "./PicksList";
 import { BetSheet } from "./BetSheet";
 import { PredictionStaffMenu } from "./PredictionStaffMenu";
-import { PredictionStepper } from "./PredictionStepper";
+import {
+	PredictionStepButtons,
+	PredictionStepper,
+	usePredictionSteps,
+} from "./PredictionStepper";
+import { SwipeToStep } from "./SwipeToStep";
 
 type Props = {
 	prediction: Prediction | null | undefined;
@@ -83,6 +88,28 @@ export function PredictionView({
 			direction={shown?.id === prediction.id ? shown.direction : 0}
 			onDeadline={onDeadline}
 		/>
+	);
+}
+
+function MainColumn({
+	isDesktop,
+	steps,
+	children,
+}: Readonly<{
+	isDesktop: boolean;
+	steps: ReturnType<typeof usePredictionSteps>;
+	children: ReactNode;
+}>) {
+	if (isDesktop) return <div className='flex min-w-0 flex-col gap-7'>{children}</div>;
+	return (
+		<SwipeToStep
+			canPrevious={!!steps.previous}
+			canNext={!!steps.next}
+			onStep={steps.step}
+			className='mx-auto flex w-full max-w-md flex-1 flex-col gap-7 px-4 pt-4 pb-8'
+		>
+			{children}
+		</SwipeToStep>
 	);
 }
 
@@ -199,6 +226,8 @@ function LoadedPrediction({
 	// Scheduled: only organizers see it, nobody can bet or talk yet.
 	const isScheduled = status === "scheduled";
 	const showTalkBar = !showBetBar && !showRevealBar && !!player && !isScheduled;
+	// The questions either side, for the swipe and the arrows by your thumb.
+	const steps = usePredictionSteps(room.id, room.code, prediction);
 	const sayButton = (
 		<Button
 			variant='outline'
@@ -246,21 +275,32 @@ function LoadedPrediction({
 					}
 				>
 					{showTalkBar ? (
+						<>
 						<button
 							type='button'
 							onClick={() => setIsTalkOpen(true)}
 							disabled={!talk || !online}
-							className='flex h-12 flex-1 items-center gap-2.5 rounded-full border bg-card px-4 text-left text-sm text-foreground/85 transition-colors hover:bg-secondary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60'
+							className='flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full border bg-card px-4 text-left text-sm text-foreground/85 transition-colors hover:bg-secondary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60'
 						>
 							<MessageCircleIcon
 								className='size-4.5'
 								aria-hidden
 							/>
-							<span className='flex-1'>Say something</span>
-							<span className='text-xs text-muted-foreground tabular-nums'>
+							<span className='min-w-0 flex-1 truncate'>Say something</span>
+							<span className='shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums'>
 								{phrasesLeft} left
 							</span>
 						</button>
+						{/* Nothing left to pick here, so the arrows come down to the
+						    thumb for scanning question after question. */}
+						{isDesktop ? null : (
+							<PredictionStepButtons
+								previous={steps.previous}
+								next={steps.next}
+								roomCode={room.code}
+							/>
+						)}
+						</>
 					) : showRevealBar ? (
 						<>
 							{sayButton}
@@ -346,13 +386,8 @@ function LoadedPrediction({
 						: "flex flex-1 flex-col"
 				}
 			>
-				<div
-					className={
-						isDesktop
-							? "flex min-w-0 flex-col gap-7"
-							: "mx-auto flex w-full max-w-md flex-1 flex-col gap-7 px-4 pt-4 pb-8"
-					}
-				>
+				{/* Phones: swipe sideways to step to the next or previous question. */}
+				<MainColumn isDesktop={isDesktop} steps={steps}>
 					{/* The question, where it stands, and your stake in it, close together.
 					    Each section steps in, a beat apart, when the question changes. */}
 					<StepIn direction={direction} index={0} className='flex flex-col gap-4'>
@@ -478,7 +513,7 @@ function LoadedPrediction({
 						</StepIn>
 					)}
 					{isDesktop ? actionBar : null}
-				</div>
+				</MainColumn>
 				{isDesktop && roomTalk ? (
 					<aside aria-label='Room talk' className='sticky top-20 rounded-2xl border bg-card p-4'>
 						{roomTalk}
