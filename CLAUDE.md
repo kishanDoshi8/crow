@@ -4,7 +4,7 @@ Private prediction game for friend groups (formerly Verdict, before that
 Predikt), live at playcrow.app. npm workspaces monorepo:
 
 - `apps/web`: React 18 + Vite + TypeScript PWA, Tailwind CSS v4, shadcn/ui
-  (Radix / Base UI), TanStack Query, React Router
+  (Radix), TanStack Query, React Router
 - `supabase/`: Postgres schema (`schemas/`), migrations, edge functions, SQL tests
 
 Read `apps/web/PRODUCT.md` and `apps/web/DESIGN.md` before UI work, and

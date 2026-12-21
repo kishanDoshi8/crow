@@ -55,7 +55,6 @@ export const useAddFixtureQuestions = (roomId: string) => {
 			addFixtureQuestions(roomId, seriesId, questionIds),
 		onSuccess: () => {
 			queryClient.invalidateQueries({ queryKey: roomKeys.fixtures(roomId) });
-			queryClient.invalidateQueries({ queryKey: roomKeys.activePrediction(roomId) });
 			queryClient.invalidateQueries({ queryKey: roomKeys.activePredictions(roomId) });
 			queryClient.invalidateQueries({ queryKey: roomKeys.manageQueue(roomId) });
 			queryClient.invalidateQueries({ queryKey: roomKeys.roomTags(roomId) });

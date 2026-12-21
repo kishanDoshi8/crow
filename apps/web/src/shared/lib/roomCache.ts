@@ -4,7 +4,6 @@ import { roomKeys } from "@/shared/constants/queryKeys";
 // A result moves points, so every view built on wallets has to refetch:
 // balances, standings, history and the in-play list.
 export function invalidateRoomResults(queryClient: QueryClient, roomId: string) {
-	queryClient.invalidateQueries({ queryKey: roomKeys.activePrediction(roomId) });
 	queryClient.invalidateQueries({ queryKey: roomKeys.activePredictions(roomId) });
 	queryClient.invalidateQueries({ queryKey: roomKeys.manageQueue(roomId) });
 	queryClient.invalidateQueries({ queryKey: roomKeys.seriesWallets(roomId) });
