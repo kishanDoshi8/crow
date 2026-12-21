@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { correctPredictionResult, createPrediction, createPredictions, deleteScheduledPrediction, getActivePrediction, getActivePredictions, getPrediction, getPredictionMatchResult, getPredictionNeighbours, getRoomTags, publishPredictionNow, resolvePrediction, resolvePredictions, setPredictionDetails, updatePrediction, type PredictionDraft, type PredictionResult } from "@/shared/lib/api";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { roomKeys } from "@/shared/constants/queryKeys";
@@ -183,6 +184,20 @@ export const usePredictionNeighbours = (roomId: string, prediction: Prediction |
         enabled: !!prediction,
         staleTime: 60_000,
     });
+}
+
+// Loads a question ahead of time, so stepping to it opens at once instead of
+// flashing a skeleton (which would also lose the reader's place on the page).
+export const usePrefetchPrediction = (roomId: string, predictionId: string | null | undefined) => {
+    const queryClient = useQueryClient();
+    useEffect(() => {
+        if (!predictionId) return;
+        void queryClient.prefetchQuery({
+            queryKey: roomKeys.prediction(roomId, predictionId),
+            queryFn: () => getPrediction(predictionId),
+            staleTime: 30_000,
+        });
+    }, [queryClient, roomId, predictionId]);
 }
 
 type UpdatePredictionParams = {
