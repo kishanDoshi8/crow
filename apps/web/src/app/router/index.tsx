@@ -5,19 +5,24 @@ import { ProtectedRoute } from "@/features/auth";
 import { AuthCallbackPage } from "@/features/auth/pages/AuthCallbackPage";
 import { RouteFallback } from "@/app/router/RouteFallback";
 import { RouteErrorBoundary } from "@/app/router/RouteErrorBoundary";
-import { roomPageLoaders } from "@/app/router/roomPages";
+import {
+	mainRoomPageLoaders,
+	roomPageLoaders,
+	warmMainRoomPages,
+} from "@/app/router/roomPages";
 import { AppShell } from "@/app/router/AppShell";
 import RoomLayout from "@/app/layouts/RoomLayout";
 import RoomTabsLayout from "@/app/layouts/RoomTabsLayout";
 import { RequireRoomMember } from "@/features/rooms";
-// The pages people move between inside a room load with the app, so switching
-// tabs never waits on a code download. Rarely used pages stay lazy.
-import RoomDashboard from "@/features/rooms/pages/RoomDashboard";
-import RoomHistoryPage from "@/features/rooms/pages/RoomHistoryPage";
-import RoomActivitiesPage from "@/features/rooms/pages/RoomActivitiesPage";
-import SeriesPage from "@/features/series/pages/SeriesPage";
-import { PredictionPage } from "@/features/predictions/pages/PredictionPage";
-import { LeaderboardPage } from "@/features/leaderboard/pages/LeaderboardPage";
+// The pages people move between inside a room: loaded ahead by
+// warmMainRoomPages (below), and shown under the room layouts' Suspense, which
+// keeps the current page up while the next one loads.
+const RoomDashboard = lazy(mainRoomPageLoaders.dashboard);
+const LeaderboardPage = lazy(mainRoomPageLoaders.leaderboard);
+const RoomHistoryPage = lazy(mainRoomPageLoaders.history);
+const RoomActivitiesPage = lazy(mainRoomPageLoaders.activities);
+const SeriesPage = lazy(mainRoomPageLoaders.series);
+const PredictionPage = lazy(mainRoomPageLoaders.prediction);
 
 const UpNextPage = lazy(roomPageLoaders.upNext);
 const LandingPage = lazy(() =>
@@ -90,6 +95,8 @@ const NotFoundPage = lazy(() =>
 const withSuspense = (element: ReactElement) => (
 	<Suspense fallback={<RouteFallback />}>{element}</Suspense>
 );
+
+warmMainRoomPages(globalThis.location?.pathname ?? "");
 
 export const router = createBrowserRouter([
 	{

@@ -26,6 +26,7 @@ import { useMarkHowToPlaySeen } from "@/features/preferences";
 import { PageLoader } from "@/shared/ui";
 import { useAppNavigation } from "@/shared/lib/navigation";
 import { prefetchRoomPages } from "@/app/router/roomPages";
+import { RouteFallback } from "@/app/router/RouteFallback";
 import { RoomSidebar, SIDEBAR_WIDTH } from "@/app/layouts/RoomSidebar";
 import { RoomTopBar } from "@/app/layouts/RoomTopBar";
 import { cn } from "@/shared/lib/utils";
@@ -169,7 +170,11 @@ export default function RoomLayout() {
 			/>
 
 			<main className='max-w-280 w-full mx-auto flex-1 flex flex-col'>
-				<Outlet context={{ room, roomCode } satisfies RoomOutletContext} />
+				{/* Room pages load on demand; this stays mounted, so moving between
+				    them keeps the current one up until the next has loaded. */}
+				<Suspense fallback={<RouteFallback />}>
+					<Outlet context={{ room, roomCode } satisfies RoomOutletContext} />
+				</Suspense>
 			</main>
 			<RoomPrefetcher roomId={room.id} />
 
