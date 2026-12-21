@@ -1,6 +1,15 @@
 {
 	"$schema": "https://unpkg.com/knip@5/schema.json",
-	"entry": ["src/main.tsx", "vite.config.ts"],
 	"project": ["src/**/*.{ts,tsx}"],
-	"ignore": ["src/shared/lib/supabase.types.ts"]
+	"ignore": [
+		"src/features/explore/index.ts",
+		"src/features/onboarding/index.ts"
+	],
+	"ignoreDependencies": [
+		"@fontsource-variable/fira-code",
+		"tailwindcss",
+		"tw-animate-css",
+		"cross-env",
+		"shadcn"
+	]
 }

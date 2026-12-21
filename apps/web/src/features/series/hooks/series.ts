@@ -1,5 +1,4 @@
 import {
-	activateSeries,
 	archiveSeries,
 	completeSeries,
 	createSeries,
@@ -72,22 +71,6 @@ export const useUpdateSeries = (roomId?: string) => {
 	return useMutation({
 		mutationFn: (payload: { seriesId: string } & UpsertSeriesParams) =>
 			updateSeries(payload.seriesId, payload),
-		onSuccess: () => {
-			if (roomId) {
-				// Series changes touch wallets, standings and the series picker too.
-				void queryClient.invalidateQueries({
-					queryKey: roomKeys.detail(roomId),
-				});
-			}
-		},
-	});
-};
-
-export const useActivateSeries = (roomId?: string) => {
-	const queryClient = useQueryClient();
-
-	return useMutation({
-		mutationFn: (seriesId: string) => activateSeries(seriesId),
 		onSuccess: () => {
 			if (roomId) {
 				// Series changes touch wallets, standings and the series picker too.

@@ -23,9 +23,6 @@ export const roomKeys = {
   checklist: (roomId: string) =>
     [...roomKeys.detail(roomId), "checklist"] as const,
 
-  activePrediction: (roomId: string) =>
-    [...roomKeys.detail(roomId), "activePrediction"] as const,
-
   activePredictions: (roomId: string) =>
     [...roomKeys.detail(roomId), "activePredictions"] as const,
 

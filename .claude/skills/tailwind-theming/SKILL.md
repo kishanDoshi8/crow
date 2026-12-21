@@ -116,8 +116,7 @@ variables, not hex.
 
 ## Remaining literals
 
-Intentional, with a reason: `GoogleButton.tsx` (brand colors), the canvas in
-`shared/ui/animations/electric-border.tsx`, the `[stroke='#ccc']` selectors in
-`shared/ui/charts.tsx` (they target Recharts' defaults), `bg-black/50` dialog
+Intentional, with a reason: `GoogleButton.tsx` (brand colors), the
+`[stroke='#ccc']` selectors in `shared/ui/charts.tsx` (they target Recharts' defaults), `bg-black/50` dialog
 scrims and `text-white` on destructive buttons in shadcn primitives.
 `apps/web/og/` and `public/manifest.json` are outside CSS and keep literals.

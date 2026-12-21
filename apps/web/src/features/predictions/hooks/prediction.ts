@@ -1,17 +1,9 @@
 import { useEffect } from "react";
-import { correctPredictionResult, createPrediction, createPredictions, deleteScheduledPrediction, getActivePrediction, getActivePredictions, getPrediction, getPredictionMatchResult, getPredictionNeighbours, getRoomTags, publishPredictionNow, resolvePrediction, resolvePredictions, setPredictionDetails, updatePrediction, type PredictionDraft, type PredictionResult } from "@/shared/lib/api";
+import { correctPredictionResult, createPrediction, createPredictions, deleteScheduledPrediction, getActivePredictions, getPrediction, getPredictionMatchResult, getPredictionNeighbours, getRoomTags, publishPredictionNow, resolvePrediction, resolvePredictions, setPredictionDetails, updatePrediction, type PredictionDraft, type PredictionResult } from "@/shared/lib/api";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { roomKeys } from "@/shared/constants/queryKeys";
 import type { Prediction } from "@/features/predictions/types/types";
 import { invalidateRoomResults } from "@/shared/lib/roomCache";
-
-export const useActivePrediction = (roomId?: string) => {
-    return useQuery({
-        queryKey: roomKeys.activePrediction(roomId ?? ""),
-        queryFn: () => getActivePrediction(roomId ?? ""),
-        enabled: !!roomId,
-    });
-}
 
 // Returns all active (draft/locked) predictions for a room ordered by deadline asc.
 // Falls back to the most recently completed prediction when no active ones exist.
@@ -51,9 +43,6 @@ export const useCreatePrediction = () => {
         },
         onSuccess: (data) => {
             queryClient.invalidateQueries({
-                queryKey: roomKeys.activePrediction(data.room_id),
-            });
-            queryClient.invalidateQueries({
                 queryKey: roomKeys.activePredictions(data.room_id),
             });
             queryClient.invalidateQueries({
@@ -86,7 +75,6 @@ export const useCreatePredictions = () => {
         mutationFn: (data: CreatePredictionsParams) =>
             createPredictions(data.roomId, data.seriesId, data.predictions, data.deadline, data.opensAt, data.eventTitle, data.tags),
         onSuccess: (_, variables) => {
-            queryClient.invalidateQueries({ queryKey: roomKeys.activePrediction(variables.roomId) });
             queryClient.invalidateQueries({ queryKey: roomKeys.activePredictions(variables.roomId) });
             queryClient.invalidateQueries({ queryKey: roomKeys.manageQueue(variables.roomId) });
             queryClient.invalidateQueries({ queryKey: roomKeys.roomTags(variables.roomId) });

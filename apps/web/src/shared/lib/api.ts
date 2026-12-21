@@ -835,13 +835,6 @@ export async function getMySeriesWallets(roomId: string): Promise<SeriesWallet[]
   return assertOk(data, error) as SeriesWallet[]
 }
 
-export async function activateSeries(seriesId: string): Promise<Series> {
-  const { data, error } = await supabase.rpc('activate_series', {
-    p_series_id: seriesId,
-  })
-  return mapSeriesPayload(assertOk(data, error) as SeriesPayload)
-}
-
 export async function completeSeries(seriesId: string): Promise<Series> {
   const { data, error } = await supabase.rpc('complete_series', {
     p_series_id: seriesId,
@@ -1101,39 +1094,6 @@ export async function getPrediction(predictionId: string) {
 }
 
 
-export async function getActivePrediction(roomId: string) {
-  const { data, error } = await supabase
-    .from('predictions')
-    .select(`*, series:series_id(title), prediction_tags(id, prediction_id, tag, created_at)`)
-    .eq('room_id', roomId)
-    .neq('status', 'scheduled')
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle()
-
-  if (error) throw error
-  if (!data) return null
-
-  const { data: predictionOptions, error: optionsError } = await supabase
-    .from('prediction_options')
-    .select(PREDICTION_OPTION_COLUMNS)
-    .eq('prediction_id', data.id)
-    .order('display_order', { ascending: true })
-
-  if (optionsError) throw optionsError
-
-  return {
-    ...data,
-    series_title: data.series?.title ?? null,
-    seriesId: data.series_id,
-    seriesPredictionNumber: data.series_prediction_number,
-    seriesTitle: data.series?.title ?? null,
-    tags: data.prediction_tags ?? [],
-    status: data.status as PredictionStatus,
-    prediction_options: predictionOptions ?? [],
-  }
-}
-
 export async function getActivePredictions(roomId: string, seriesId?: string): Promise<Prediction[]> {
   // First: fetch all active (draft/locked) predictions ordered by deadline asc
   let activeQuery = supabase
@@ -1211,18 +1171,6 @@ export async function getActivePredictions(roomId: string, seriesId?: string): P
       prediction_options: fallbackOpts ?? [],
     },
   ]
-}
-
-export async function getPredictionHistory(roomId: string) {
-  const { data, error } = await supabase
-    .from('predictions')
-    .select(`*`)
-    .eq('room_id', roomId)
-    .in('status', ['revealed', 'cancelled', 'no_result'])
-    .order('resolved_at', { ascending: false })
-
-  if (error) throw error
-  return data ?? []
 }
 
 export async function resolvePrediction(
