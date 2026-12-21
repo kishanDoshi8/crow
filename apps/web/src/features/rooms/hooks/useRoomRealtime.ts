@@ -3,11 +3,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/shared/lib/supabase";
 import { milestonesRecapKey, resultsRecapKey, roomKeys } from "@/shared/constants/queryKeys";
 import { invalidateRoomResults } from "@/shared/lib/roomCache";
+import { PICK_EVENT, roomChannelTopic } from "@/shared/lib/roomBroadcast";
 
 // Changes arrive in bursts: revealing one result updates the prediction,
 // every bettor's wallet and room stats, and the feed, all at once. Each kind
 // of refresh is noted and run once per burst, a moment after the first event.
 const BURST_MS = 250;
+// Who's in refreshes at most this often from others' picks.
+const PICK_REFRESH_MS = 3_000;
 
 // Keeps a room's data live while it's open. Results refresh wallets,
 // standings and history; member changes refresh the member list; the feed
@@ -24,6 +27,7 @@ export function useRoomRealtime(roomId: string | null) {
 			activities: false,
 			members: false,
 			history: false,
+			picks: false,
 			predictions: new Set<string>(),
 			talk: new Set<string>(),
 		};
@@ -49,6 +53,10 @@ export function useRoomRealtime(roomId: string | null) {
 						query.queryKey[2] === "activities",
 				});
 			}
+			// Who's in and the pick counts, on every question in the room.
+			if (dirty.picks) {
+				queryClient.invalidateQueries({ queryKey: roomKeys.pickCounts(roomId) });
+			}
 			if (dirty.history) {
 				queryClient.invalidateQueries({ queryKey: ["prediction-history", roomId] });
 			}
@@ -68,6 +76,7 @@ export function useRoomRealtime(roomId: string | null) {
 			dirty.activities = false;
 			dirty.members = false;
 			dirty.history = false;
+			dirty.picks = false;
 			dirty.predictions.clear();
 			for (const predictionId of dirty.talk) {
 				queryClient.invalidateQueries({ queryKey: roomKeys.talk(roomId, predictionId) });
@@ -80,9 +89,34 @@ export function useRoomRealtime(roomId: string | null) {
 			timer ??= setTimeout(flush, BURST_MS);
 		};
 
+		// The pick nudge is a broadcast anyone holding the room's id could
+		// send, so it's trusted for nothing: it only refreshes who's in on a
+		// question this app is showing, and at most once every few seconds.
+		let lastPickRefresh = 0;
+		let pickTimer: ReturnType<typeof setTimeout> | null = null;
+		const onPick = (payload: unknown) => {
+			const predictionId = (payload as { predictionId?: unknown } | null)?.predictionId;
+			if (typeof predictionId !== "string") return;
+			const shown = queryClient
+				.getQueryCache()
+				.findAll({ queryKey: roomKeys.pickCounts(roomId) })
+				.some((query) => query.queryKey.includes(predictionId));
+			if (!shown || pickTimer) return;
+			const wait = Math.max(0, lastPickRefresh + PICK_REFRESH_MS - Date.now());
+			pickTimer = setTimeout(() => {
+				pickTimer = null;
+				lastPickRefresh = Date.now();
+				mark((d) => {
+					d.picks = true;
+				});
+			}, wait);
+		};
+
 		let hasSubscribed = false;
 		const channel = supabase
-			.channel(`room:${roomId}`)
+			.channel(roomChannelTopic(roomId))
+			// Someone else picked (see announcePick).
+			.on("broadcast", { event: PICK_EVENT }, ({ payload }) => onPick(payload))
 			.on(
 				"postgres_changes",
 				{
@@ -166,6 +200,7 @@ export function useRoomRealtime(roomId: string | null) {
 						d.results = true;
 						d.activities = true;
 						d.members = true;
+						d.picks = true;
 					});
 				}
 				hasSubscribed = true;
@@ -173,6 +208,7 @@ export function useRoomRealtime(roomId: string | null) {
 
 		return () => {
 			if (timer) clearTimeout(timer);
+			if (pickTimer) clearTimeout(pickTimer);
 			supabase.removeChannel(channel);
 		};
 	}, [roomId, queryClient]);

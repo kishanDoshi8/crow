@@ -9,6 +9,7 @@ import {
 import type { QueryClient} from "@tanstack/react-query";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { roomKeys } from "@/shared/constants/queryKeys";
+import { announcePick } from "@/shared/lib/roomBroadcast";
 import type { Bet } from "@/features/predictions/types/bet";
 import type { Prediction } from "@/features/predictions/types/types";
 import { splitHidden, tallyOptions } from "@/features/predictions/lib/predictionView";
@@ -53,15 +54,14 @@ export const usePickCounts = (roomId: string, predictionIds: string[], enabled =
 }
 
 // Who's in on some predictions, in the order they first picked (player ids
-// only). Others' picks don't reach the live feed while picks are open, so it
-// looks again every half minute while the page is in view.
+// only). Others' picks arrive live as a nudge on the room channel
+// (announcePick), which refetches this; it doesn't poll.
 export const usePickers = (roomId: string, predictionIds: string[], enabled = true) => {
     return useQuery({
         queryKey: [...roomKeys.pickCounts(roomId), "pickers", ...predictionIds],
         queryFn: () => getPickers(predictionIds),
         enabled: predictionIds.length > 0 && enabled,
         staleTime: 15_000,
-        refetchInterval: 30_000,
     });
 }
 
@@ -178,8 +178,10 @@ export const usePlaceBet = () => {
         }
         },
 
-        onSettled: (_data, _err, variables) => {
+        onSettled: (_data, err, variables) => {
         invalidatePicks(queryClient, variables.roomId, variables.predictionId);
+        // Everyone else in the room sees who's in change straight away.
+        if (!err) announcePick(variables.roomId, variables.predictionId);
 
         queryClient.invalidateQueries({
             queryKey: roomKeys.seriesWallets(variables.roomId),
@@ -251,8 +253,10 @@ export const useCancelBet = () => {
         }
         },
 
-        onSettled: (_data, _err, variables) => {
+        onSettled: (_data, err, variables) => {
         invalidatePicks(queryClient, variables.roomId, variables.predictionId);
+        // Everyone else in the room sees who's in change straight away.
+        if (!err) announcePick(variables.roomId, variables.predictionId);
 
         queryClient.invalidateQueries({
             queryKey: roomKeys.seriesWallets(variables.roomId),
