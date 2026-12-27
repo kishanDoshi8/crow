@@ -28,8 +28,9 @@ export function WhosIn({
 					<span
 						key={`${name}-${index}`}
 						className={cn(
-							"flex size-6 items-center justify-center rounded-full border-2 border-card bg-secondary text-[10px] font-semibold leading-none",
-							index === meIndex && "bg-card text-primary ring-[1.5px] ring-inset ring-primary",
+							// Light mode needs a stronger fill: secondary all but vanishes on a card.
+							"flex size-6 items-center justify-center rounded-full border-2 border-card bg-muted-foreground/15 text-[10px] font-semibold leading-none dark:bg-secondary",
+							index === meIndex && "bg-card text-primary ring-[1.5px] ring-inset ring-primary dark:bg-card",
 						)}
 					>
 						{initials(name)}

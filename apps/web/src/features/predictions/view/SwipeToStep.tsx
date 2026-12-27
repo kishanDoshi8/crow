@@ -56,7 +56,10 @@ export function SwipeToStep({
 		const touch = event.touches[0];
 		if (touch.clientX < EDGE || touch.clientX > window.innerWidth - EDGE) return;
 		const target = event.target as Element | null;
-		if (target?.closest("input, textarea, select, [role='slider'], [data-no-swipe]")) return;
+		// Touches in a drawer or dialog opened from the page (a portal) still
+		// reach this handler through React; only the page itself swipes.
+		if (!(target instanceof Node) || !event.currentTarget.contains(target)) return;
+		if (target.closest?.("input, textarea, select, [role='slider'], [data-no-swipe]")) return;
 		gesture.current = {
 			startX: touch.clientX,
 			startY: touch.clientY,
