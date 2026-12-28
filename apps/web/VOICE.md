@@ -99,7 +99,9 @@ When a UI term changes, update this table.
 | Hosts + refs together | **hosts** ("Hosts only") | staff | `can.organize`, `is_organizer` |
 | Organizer inbox | **Needs you** | queue, to-do | `NeedsYouCard`, `ManagePage` |
 | Room feed | **Activity** | activities, feed | `room_activities` |
-| Per-question chat | **Room talk** · posts are **squawks** | phrases, comments | `prediction_posts`, `talk` schema |
+| Per-question chat | **Room talk** · posts are **squawks**, one per stage (open, after lock, at the result) | phrases, comments | `prediction_posts`, `talk` schema |
+| Squawk stamps | **Aged well · Aged badly**: a squawk from before the result, stamped once it's in (never shown as "receipt") | receipt, verdict | `receipt` in `get_prediction_talk` |
+| Squawk groups by where you stand | **On your own · With the crowd · No pick on this one · You called it alone · You called it · You missed it** | lone wolf (the weekly award) | `talk_phrases.audience` |
 | Series-end placements | **trophies** | placements | `series_results`, `TrophyCabinet` |
 | Special series honours | **awards** | special awards, rewards | `seriesRewards.ts` |
 | Career achievements | **milestones** | achievements, unlocks | `room_member_milestones` |

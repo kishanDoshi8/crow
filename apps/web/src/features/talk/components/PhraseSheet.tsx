@@ -11,7 +11,7 @@ import {
 import { cn } from "@/shared/lib/utils";
 import { useOnline } from "@/shared/lib/offline";
 import { usePostPhrase } from "../hooks";
-import type { PredictionTalk, TalkPhrase } from "../types";
+import type { PredictionTalk, TalkPhrase, TalkStage } from "../types";
 
 type Props = {
 	open: boolean;
@@ -22,13 +22,34 @@ type Props = {
 };
 
 const GROUP_TITLE = {
+	called_alone: "You called it alone",
 	winner: "You called it",
 	loser: "You missed it",
+	alone: "On your own",
+	crowd: "With the crowd",
+	sideline: "No pick on this one",
 	any: "Anyone",
-} as const;
+} as const satisfies Record<TalkPhrase["audience"], string>;
+
+// One squawk per stage: what this one is, and what's still to come.
+const THIS_SQUAWK: Record<TalkStage, string> = {
+	open: "Tap one to squawk. You get one now, one once picks lock and one at the result.",
+	locked: "Tap one to squawk. You get another once it's settled.",
+	result: "Tap one to squawk.",
+	void: "Tap one to squawk.",
+};
+
+// When the next squawk opens up, once this stage's is used.
+const NEXT_SQUAWK: Record<TalkStage, string> = {
+	open: "You've had your say for now. Another once picks lock.",
+	locked: "You've had your say for now. Another once it's settled.",
+	result: "You've had your say on this one.",
+	void: "You've had your say on this one.",
+};
 
 // "Say something": the preset phrases for where the prediction is, one tap
-// to post. Phrases for people who called it (or missed it) come first.
+// to post, one per stage (while picks are open, once they lock, at the
+// result). Phrases for where you stand come first, in the server's order.
 export function PhraseSheet({ open, onOpenChange, roomId, predictionId, talk }: Readonly<Props>) {
 	const { mutate: post, isPending, variables } = usePostPhrase(roomId, predictionId);
 	const online = useOnline();
@@ -39,6 +60,12 @@ export function PhraseSheet({ open, onOpenChange, roomId, predictionId, talk }: 
 		post(phrase.id, {
 			onSuccess: () => onOpenChange(false),
 			onError: (error) => {
+				// Someone squawked from another tab or device first: not worth
+				// a retry.
+				if (error.message.includes("had your say")) {
+					toast("You've had your say for now.", { position: "top-center" });
+					return;
+				}
 				toast.error("Couldn't squawk that. Try again.", {
 					description: error.message,
 					position: "top-center",
@@ -55,9 +82,11 @@ export function PhraseSheet({ open, onOpenChange, roomId, predictionId, talk }: 
 					<DrawerDescription>
 						{!online
 							? "You're offline. You can squawk once you're back."
-							: left > 0
-								? "Tap one to squawk it in Room talk."
-								: `You've used your ${talk?.post_limit ?? 3} ${talk?.post_limit === 1 ? "squawk" : "squawks"} on this question.`}
+							: !talk
+								? "Tap one to squawk."
+								: left > 0
+									? THIS_SQUAWK[talk.stage]
+									: NEXT_SQUAWK[talk.stage]}
 					</DrawerDescription>
 				</DrawerHeader>
 				<div className='flex flex-col gap-4 px-4 pb-2'>
@@ -98,19 +127,24 @@ export function PhraseSheet({ open, onOpenChange, roomId, predictionId, talk }: 
 						<p className='text-sm text-muted-foreground'>No squawks for this stage yet.</p>
 					) : null}
 				</div>
-				<p className='px-4 pt-2 pb-6 text-xs text-muted-foreground'>
-					{left} of {talk?.post_limit ?? 3} left on this question
-				</p>
+				{talk?.stage === "open" || talk?.stage === "locked" ? (
+					<p className='px-4 pt-2 pb-6 text-xs text-muted-foreground'>
+						Before the result? Your squawk gets stamped: aged well or aged badly.
+					</p>
+				) : (
+					<div className='pb-4' />
+				)}
 			</DrawerContent>
 		</Drawer>
 	);
 }
 
-// Audience-specific phrases first, then everyone's, keeping the server's order.
+// Grouped by audience in the server's order (where you stand first, then
+// everyone's).
 function groupPhrases(phrases: TalkPhrase[]) {
 	const groups = new Map<TalkPhrase["audience"], TalkPhrase[]>();
 	for (const phrase of phrases) {
 		groups.set(phrase.audience, [...(groups.get(phrase.audience) ?? []), phrase]);
 	}
-	return [...groups.entries()].sort(([a], [b]) => Number(a === "any") - Number(b === "any"));
+	return [...groups.entries()];
 }

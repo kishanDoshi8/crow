@@ -9,9 +9,11 @@ create table if not exists public.talk_phrases (
   -- open: picks are open · locked: waiting for the result · result: revealed
   -- · void: no result or cancelled
   stage text not null check (stage in ('open', 'locked', 'result', 'void')),
-  -- Who sees it in the sheet once revealed: everyone, or only those who
-  -- called it / missed it.
-  audience text not null default 'any' check (audience in ('any', 'winner', 'loser')),
+  -- Who sees it in the sheet (private.talk_audiences): everyone; once picks
+  -- lock, those alone on their pick, with the crowd or without a pick
+  -- (sideline); once revealed, those who called it, called it alone, or
+  -- missed it.
+  audience text not null default 'any' check (audience in ('any', 'winner', 'loser', 'alone', 'crowd', 'sideline', 'called_alone')),
   text text not null check (char_length(text) between 1 and 40),
   active boolean not null default true,
   sort_order smallint not null default 0,
@@ -31,7 +33,8 @@ create table if not exists public.prediction_reactions (
 create index if not exists idx_prediction_reactions_room on public.prediction_reactions(room_id);
 
 -- What people post to a prediction's room talk. Only preset phrases for now
--- (kind 'phrase'); up to 3 each per prediction, each phrase once.
+-- (kind 'phrase'); one each per stage of the prediction (its phrase's stage),
+-- each phrase once.
 create table if not exists public.prediction_posts (
   id uuid primary key default gen_random_uuid(),
   prediction_id uuid not null references public.predictions(id) on delete cascade,
@@ -41,6 +44,9 @@ create table if not exists public.prediction_posts (
   phrase_id smallint references public.talk_phrases(id),
   -- The wall clock, so posts in one transaction still sort in order.
   created_at timestamptz not null default clock_timestamp(),
+  -- The prediction's stage when it was posted (talk_phrases.stage), kept so
+  -- moving a phrase later doesn't change past limits or receipts.
+  stage text not null check (stage in ('open', 'locked', 'result', 'void')),
   constraint prediction_posts_phrase_check check (kind <> 'phrase' or phrase_id is not null)
 );
 create index if not exists idx_prediction_posts_prediction on public.prediction_posts(prediction_id, created_at desc);
