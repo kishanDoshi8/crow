@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CheckIcon, LockIcon, MinusCircleIcon } from "lucide-react";
+import { CheckIcon, LockIcon, MinusCircleIcon, XIcon } from "lucide-react";
 import { cn, initialsOf } from "@/shared/lib/utils";
 import { REACTIONS, type ReactionKey } from "../reactions";
 import type { PredictionTalk, TalkPost } from "../types";
@@ -150,8 +150,26 @@ function PostRow({ post, isMe }: Readonly<{ post: TalkPost; isMe: boolean }>) {
 				>
 					{post.text}
 				</p>
+				{post.receipt ? <Receipt receipt={post.receipt} /> : null}
 			</div>
 		</li>
+	);
+}
+
+// A squawk from before the result, stamped once it's in: did it age well?
+function Receipt({ receipt }: Readonly<{ receipt: NonNullable<TalkPost["receipt"]> }>) {
+	const agedWell = receipt === "aged_well";
+	const Icon = agedWell ? CheckIcon : XIcon;
+	return (
+		<p
+			className={cn(
+				"mt-1 flex items-center gap-1 text-[11px] font-semibold",
+				agedWell ? "text-win" : "text-loss",
+			)}
+		>
+			<Icon className='size-3' strokeWidth={3} aria-hidden />
+			{agedWell ? "Aged well" : "Aged badly"}
+		</p>
 	);
 }
 

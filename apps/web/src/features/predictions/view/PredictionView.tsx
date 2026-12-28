@@ -148,6 +148,15 @@ function LoadedPrediction({
 	const phrasesLeft = talk
 		? Math.max(0, talk.post_limit - talk.my_post_count)
 		: 0;
+	// One squawk per stage: once it's used, when the next one opens.
+	const talkHint =
+		phrasesLeft > 0 || !talk
+			? `${phrasesLeft} left`
+			: talk.stage === "open"
+				? "Next at lock"
+				: talk.stage === "locked"
+					? "Next at result"
+					: "0 left";
 
 	// While picks are open the bets hold only your own pick, so the pool and
 	// pick count come from the server and the split stays hidden.
@@ -233,7 +242,7 @@ function LoadedPrediction({
 			variant='outline'
 			size='icon'
 			className='size-12 shrink-0 rounded-full'
-			aria-label={`Say something, ${phrasesLeft} left`}
+			aria-label={`Say something, ${talkHint}`}
 			onClick={() => setIsTalkOpen(true)}
 			disabled={!talk || !online}
 		>
@@ -288,7 +297,7 @@ function LoadedPrediction({
 							/>
 							<span className='min-w-0 flex-1 truncate'>Say something</span>
 							<span className='shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums'>
-								{phrasesLeft} left
+								{talkHint}
 							</span>
 						</button>
 						{/* Nothing left to pick here, so the arrows come down to the

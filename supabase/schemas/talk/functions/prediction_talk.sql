@@ -15,8 +15,11 @@ $$;
 
 -- Everything the Room talk section shows for one prediction: reaction counts
 -- and the caller's own, the posts (newest first), and the phrases the caller
--- can post now: the stage's phrases for everyone, plus those for people who
--- called it or missed it once it's revealed.
+-- can post now: the stage's phrases for everyone, plus those for where the
+-- caller stands (private.talk_audiences), theirs first. One post per stage:
+-- my_post_count counts the caller's posts at this stage. Once revealed, posts
+-- made before the result carry a receipt: 'aged_well' if the poster called
+-- it, 'aged_badly' if they missed it (none for people without a pick).
 create or replace function public.get_prediction_talk(
   p_prediction_id uuid
 )
@@ -31,6 +34,7 @@ declare
   v_prediction public.predictions%rowtype;
   v_stage text;
   v_audience text;
+  v_audiences text[];
   v_my_option uuid;
 begin
   v_player_id := private.get_player_id_from_auth();
@@ -52,11 +56,13 @@ begin
     when v_my_option = v_prediction.winning_option_id then 'winner'
     else 'loser'
   end;
+  v_audiences := private.talk_audiences(p_prediction_id, v_player_id);
 
   return json_build_object(
     'stage', v_stage,
     'audience', v_audience,
-    'post_limit', 3,
+    'audiences', to_json(v_audiences),
+    'post_limit', 1,
     'my_reaction', (
       select r.reaction from public.prediction_reactions r
       where r.prediction_id = p_prediction_id and r.player_id = v_player_id
@@ -72,7 +78,9 @@ begin
     ), '[]'::json),
     'my_post_count', (
       select count(*)::int from public.prediction_posts p
-      where p.prediction_id = p_prediction_id and p.player_id = v_player_id
+      where p.prediction_id = p_prediction_id
+        and p.player_id = v_player_id
+        and p.stage = v_stage
     ),
     'posts', coalesce((
       select json_agg(json_build_object(
@@ -81,11 +89,19 @@ begin
         'username', pl.username,
         'kind', p.kind,
         'text', ph.text,
-        'created_at', p.created_at
+        'created_at', p.created_at,
+        'receipt', case
+          when v_prediction.status <> 'revealed'
+            or p.stage not in ('open', 'locked')
+            or b.option_id is null then null
+          when b.option_id = v_prediction.winning_option_id then 'aged_well'
+          else 'aged_badly'
+        end
       ) order by p.created_at desc, p.id desc)
       from public.prediction_posts p
       join public.players pl on pl.id = p.player_id
       left join public.talk_phrases ph on ph.id = p.phrase_id
+      left join public.bets b on b.prediction_id = p.prediction_id and b.player_id = p.player_id
       where p.prediction_id = p_prediction_id
     ), '[]'::json),
     'phrases', coalesce((
@@ -99,11 +115,13 @@ begin
             and p.player_id = v_player_id
             and p.phrase_id = ph.id
         )
-      ) order by (ph.audience = 'any'), ph.sort_order, ph.id)
+      ) order by
+          array_position(array['called_alone', 'winner', 'loser', 'alone', 'crowd', 'sideline', 'any'], ph.audience),
+          ph.sort_order, ph.id)
       from public.talk_phrases ph
       where ph.active
         and ph.stage = v_stage
-        and (ph.audience = 'any' or ph.audience = v_audience)
+        and ph.audience = any(v_audiences)
     ), '[]'::json)
   );
 end;
@@ -153,7 +171,8 @@ end;
 $$;
 
 -- Post a preset phrase to a prediction's room talk: one that fits its stage
--- (and the caller's result), each phrase once, up to 3 per person.
+-- and where the caller stands (private.talk_audiences), each phrase once,
+-- one per person per stage.
 create or replace function public.post_prediction_phrase(
   p_prediction_id uuid,
   p_phrase_id smallint
@@ -167,8 +186,6 @@ declare
   v_player_id uuid;
   v_prediction public.predictions%rowtype;
   v_phrase public.talk_phrases%rowtype;
-  v_my_option uuid;
-  v_audience text;
   v_post public.prediction_posts%rowtype;
 begin
   v_player_id := private.get_player_id_from_auth();
@@ -187,31 +204,12 @@ begin
     raise exception 'That phrase isn''t available now' using errcode = 'P0001';
   end if;
 
-  if v_phrase.audience <> 'any' then
-    select b.option_id into v_my_option
-    from public.bets b
-    where b.prediction_id = p_prediction_id and b.player_id = v_player_id;
-
-    v_audience := case
-      when v_prediction.status <> 'revealed' or v_my_option is null then null
-      when v_my_option = v_prediction.winning_option_id then 'winner'
-      else 'loser'
-    end;
-
-    if v_audience is distinct from v_phrase.audience then
-      raise exception 'That phrase isn''t available now' using errcode = 'P0001';
-    end if;
+  if not (v_phrase.audience = any(private.talk_audiences(p_prediction_id, v_player_id))) then
+    raise exception 'That phrase isn''t available now' using errcode = 'P0001';
   end if;
 
   -- One post at a time per person and prediction, so the limit holds.
   perform pg_advisory_xact_lock(hashtextextended(p_prediction_id::text || v_player_id::text, 0));
-
-  if (
-    select count(*) from public.prediction_posts
-    where prediction_id = p_prediction_id and player_id = v_player_id
-  ) >= 3 then
-    raise exception 'You''ve used your 3 phrases on this prediction' using errcode = 'P0001';
-  end if;
 
   if exists (
     select 1 from public.prediction_posts
@@ -222,8 +220,17 @@ begin
     raise exception 'You''ve already said that one' using errcode = 'P0001';
   end if;
 
-  insert into public.prediction_posts (prediction_id, room_id, player_id, kind, phrase_id)
-  values (p_prediction_id, v_prediction.room_id, v_player_id, 'phrase', p_phrase_id)
+  if exists (
+    select 1 from public.prediction_posts p
+    where p.prediction_id = p_prediction_id
+      and p.player_id = v_player_id
+      and p.stage = v_phrase.stage
+  ) then
+    raise exception 'You''ve had your say at this stage' using errcode = 'P0001';
+  end if;
+
+  insert into public.prediction_posts (prediction_id, room_id, player_id, kind, phrase_id, stage)
+  values (p_prediction_id, v_prediction.room_id, v_player_id, 'phrase', p_phrase_id, v_phrase.stage)
   returning * into v_post;
 
   return json_build_object(
