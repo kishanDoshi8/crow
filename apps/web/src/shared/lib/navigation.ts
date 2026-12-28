@@ -45,14 +45,20 @@ export function pathOf(location: Pick<Location, "pathname" | "search" | "hash">)
 // Coordinator: multi-step moves (pop several entries, then replace or push)
 // finish in NavigationSync once the pop lands.
 
-type Pending = { kind: "replace" | "push"; to: string; state?: NavState };
+type Move = { kind: "replace" | "push"; to: string; state?: NavState };
+// `after` and `depth` describe the step the move waits for. A page can take a
+// while to load, so another tap may land first; the move is dropped then.
+type Pending = Move & { after: "POP" | "REPLACE"; depth: number };
 
 export const navCoordinator = {
 	pending: null as Pending | null,
 	// A history.go() is on its way; sheet pops must not stack on top of it.
 	inFlight: false,
-	go(delta: number, then?: Pending) {
-		this.pending = then ?? null;
+	go(delta: number, then?: Move) {
+		const { depth = 0 } = (globalThis.history.state?.usr ?? {}) as NavState;
+		this.pending = then
+			? { ...then, after: "POP", depth: Math.max(0, depth + delta) }
+			: null;
 		this.inFlight = true;
 		closedSheets.clear();
 		globalThis.history.go(delta);
@@ -221,7 +227,7 @@ export function useAppNavigation() {
 				navCoordinator.go(-depth, { kind: "push", to });
 			} else {
 				navigate(target.home, { replace: true, state: { depth: 0 } });
-				navCoordinator.pending = { kind: "push", to };
+				navCoordinator.pending = { kind: "push", to, after: "REPLACE", depth: 0 };
 			}
 		},
 		[navigate, up],

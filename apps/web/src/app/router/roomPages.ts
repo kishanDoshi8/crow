@@ -1,3 +1,6 @@
+import { loadQuietly } from "@/shared/lib/appUpdate";
+import { roomOf } from "@/shared/lib/navigation";
+
 // Pages reached from inside a room that load on demand. The router uses
 // these loaders for its lazy routes, and the room layout calls
 // prefetchRoomPages once the room has settled, so opening one of them later
@@ -29,7 +32,7 @@ export function prefetchRoomPages() {
 
 	const run = () => {
 		for (const load of Object.values(roomPageLoaders)) {
-			load().catch(() => {
+			loadQuietly<unknown>(load).catch(() => {
 				// Offline or a new deploy: they'll load when opened instead.
 				prefetched = false;
 			});
@@ -69,14 +72,16 @@ export function warmMainRoomPages(pathname: string) {
 	warmed = true;
 	const run = () => {
 		for (const load of Object.values(mainRoomPageLoaders)) {
-			load().catch(() => {
+			loadQuietly<unknown>(load).catch(() => {
 				// Offline or a new deploy: they'll load when opened instead.
 				warmed = false;
 			});
 		}
 	};
-	// On a room link one of them is needed now.
-	if (pathname.startsWith("/rooms/")) return run();
+	// On a room link one of them is needed now. An invite (/join) isn't inside
+	// the room yet, so it waits like everywhere else.
+	const room = roomOf(pathname);
+	if (room && !room.isJoin) return run();
 	// Respect data saver elsewhere: they still load when opened.
 	const connection = (navigator as { connection?: { saveData?: boolean } })
 		.connection;

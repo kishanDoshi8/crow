@@ -1,5 +1,6 @@
 import { AlertTriangleIcon } from "lucide-react";
 import { useEffect } from "react";
+import { resetFailedPages } from "@/app/router/lazyPage";
 import { reportError } from "@/shared/lib/errorReporting";
 import { Button } from "@/shared/ui";
 import {
@@ -14,6 +15,7 @@ export function RouteErrorBoundary() {
 
 	// A crash while rendering a page. Missing pages (404s) aren't bugs.
 	useEffect(() => {
+		resetFailedPages();
 		if (!isRouteErrorResponse(error)) {
 			reportError(error, { boundary: "route" });
 		}

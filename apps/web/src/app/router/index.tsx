@@ -1,9 +1,10 @@
-import { Suspense, lazy, type ReactElement } from "react";
+import { Suspense, type ReactElement } from "react";
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import { HomePage } from "@/features/home/HomePage";
 import { ProtectedRoute } from "@/features/auth";
 import { AuthCallbackPage } from "@/features/auth/pages/AuthCallbackPage";
 import { RouteFallback } from "@/app/router/RouteFallback";
+import { lazyPage } from "@/app/router/lazyPage";
 import { RouteErrorBoundary } from "@/app/router/RouteErrorBoundary";
 import {
 	mainRoomPageLoaders,
@@ -17,76 +18,76 @@ import { RequireRoomMember } from "@/features/rooms";
 // The pages people move between inside a room: loaded ahead by
 // warmMainRoomPages (below), and shown under the room layouts' Suspense, which
 // keeps the current page up while the next one loads.
-const RoomDashboard = lazy(mainRoomPageLoaders.dashboard);
-const LeaderboardPage = lazy(mainRoomPageLoaders.leaderboard);
-const RoomHistoryPage = lazy(mainRoomPageLoaders.history);
-const RoomActivitiesPage = lazy(mainRoomPageLoaders.activities);
-const SeriesPage = lazy(mainRoomPageLoaders.series);
-const PredictionPage = lazy(mainRoomPageLoaders.prediction);
+const RoomDashboard = lazyPage(mainRoomPageLoaders.dashboard);
+const LeaderboardPage = lazyPage(mainRoomPageLoaders.leaderboard);
+const RoomHistoryPage = lazyPage(mainRoomPageLoaders.history);
+const RoomActivitiesPage = lazyPage(mainRoomPageLoaders.activities);
+const SeriesPage = lazyPage(mainRoomPageLoaders.series);
+const PredictionPage = lazyPage(mainRoomPageLoaders.prediction);
 
-const UpNextPage = lazy(roomPageLoaders.upNext);
-const LandingPage = lazy(() =>
+const UpNextPage = lazyPage(roomPageLoaders.upNext);
+const LandingPage = lazyPage(() =>
 	import("@/features/landing").then((module) => ({
 		default: module.LandingPage,
 	})),
 );
-const PrivacyPage = lazy(() => import("@/features/legal/pages/PrivacyPage"));
+const PrivacyPage = lazyPage(() => import("@/features/legal/pages/PrivacyPage"));
 // Looking around public rooms without signing in.
-const PublicExplorePage = lazy(() => import("@/features/explore/pages/PublicExplorePage"));
-const PublicRoomPage = lazy(() => import("@/features/explore/pages/PublicRoomPage"));
-const TermsPage = lazy(() => import("@/features/legal/pages/TermsPage"));
-const ProfilePage = lazy(() => import("@/features/profile/pages/ProfilePage"));
-const SettingsPage = lazy(() => import("@/features/preferences/pages/SettingsPage"));
-const DeleteAccountPage = lazy(
+const PublicExplorePage = lazyPage(() => import("@/features/explore/pages/PublicExplorePage"));
+const PublicRoomPage = lazyPage(() => import("@/features/explore/pages/PublicRoomPage"));
+const TermsPage = lazyPage(() => import("@/features/legal/pages/TermsPage"));
+const ProfilePage = lazyPage(() => import("@/features/profile/pages/ProfilePage"));
+const SettingsPage = lazyPage(() => import("@/features/preferences/pages/SettingsPage"));
+const DeleteAccountPage = lazyPage(
 	() => import("@/features/account/pages/DeleteAccountPage"),
 );
-const LoginPage = lazy(() =>
+const LoginPage = lazyPage(() =>
 	import("@/features/auth/pages/LoginPage").then((module) => ({
 		default: module.LoginPage,
 	})),
 );
-const SignupPage = lazy(() =>
+const SignupPage = lazyPage(() =>
 	import("@/features/auth/pages/SignupPage").then((module) => ({
 		default: module.SignupPage,
 	})),
 );
-const ForgotPasswordPage = lazy(() =>
+const ForgotPasswordPage = lazyPage(() =>
 	import("@/features/auth/pages/ForgotPasswordPage").then((module) => ({
 		default: module.ForgotPasswordPage,
 	})),
 );
-const ResetPasswordPage = lazy(() =>
+const ResetPasswordPage = lazyPage(() =>
 	import("@/features/auth/pages/ResetPasswordPage").then((module) => ({
 		default: module.ResetPasswordPage,
 	})),
 );
-const CreatePlayer = lazy(
+const CreatePlayer = lazyPage(
 	() => import("@/features/home/components/CreatePlayer"),
 );
-const SeriesCreatePage = lazy(roomPageLoaders.seriesCreate);
-const JoinRoomPage = lazy(() =>
+const SeriesCreatePage = lazyPage(roomPageLoaders.seriesCreate);
+const JoinRoomPage = lazyPage(() =>
 	import("@/features/rooms/pages/JoinRoomPage").then((module) => ({
 		default: module.JoinRoomPage,
 	})),
 );
-const PredictionNew = lazy(roomPageLoaders.predictionNew);
-const PredictionNewSet = lazy(roomPageLoaders.predictionNewSet);
-const ResolveSeveral = lazy(roomPageLoaders.resolveSeveral);
-const EditPrediction = lazy(roomPageLoaders.editPrediction);
-const ManagePage = lazy(roomPageLoaders.manage);
-const FixturesHomePage = lazy(roomPageLoaders.fixtures);
-const BrowseCompetitionsPage = lazy(roomPageLoaders.fixturesBrowse);
-const CompetitionFixturesPage = lazy(roomPageLoaders.fixturesCompetition);
-const MembersPage = lazy(roomPageLoaders.members);
-const RoomSettingsPage = lazy(roomPageLoaders.settings);
+const PredictionNew = lazyPage(roomPageLoaders.predictionNew);
+const PredictionNewSet = lazyPage(roomPageLoaders.predictionNewSet);
+const ResolveSeveral = lazyPage(roomPageLoaders.resolveSeveral);
+const EditPrediction = lazyPage(roomPageLoaders.editPrediction);
+const ManagePage = lazyPage(roomPageLoaders.manage);
+const FixturesHomePage = lazyPage(roomPageLoaders.fixtures);
+const BrowseCompetitionsPage = lazyPage(roomPageLoaders.fixturesBrowse);
+const CompetitionFixturesPage = lazyPage(roomPageLoaders.fixturesCompetition);
+const MembersPage = lazyPage(roomPageLoaders.members);
+const RoomSettingsPage = lazyPage(roomPageLoaders.settings);
 // The Crow team's tools: never downloaded by players.
-const AdminLayout = lazy(() => import("@/features/admin/pages/AdminLayout"));
-const AdminUpNextPage = lazy(() => import("@/features/admin/pages/AdminUpNextPage"));
-const AdminResultsPage = lazy(() => import("@/features/admin/pages/AdminResultsPage"));
-const AdminFixturesPage = lazy(() => import("@/features/admin/pages/AdminFixturesPage"));
-const AdminCompetitionFixturesPage = lazy(() => import("@/features/admin/pages/AdminCompetitionFixturesPage"));
-const AdminCompetitionsPage = lazy(() => import("@/features/admin/pages/AdminCompetitionsPage"));
-const NotFoundPage = lazy(() =>
+const AdminLayout = lazyPage(() => import("@/features/admin/pages/AdminLayout"));
+const AdminUpNextPage = lazyPage(() => import("@/features/admin/pages/AdminUpNextPage"));
+const AdminResultsPage = lazyPage(() => import("@/features/admin/pages/AdminResultsPage"));
+const AdminFixturesPage = lazyPage(() => import("@/features/admin/pages/AdminFixturesPage"));
+const AdminCompetitionFixturesPage = lazyPage(() => import("@/features/admin/pages/AdminCompetitionFixturesPage"));
+const AdminCompetitionsPage = lazyPage(() => import("@/features/admin/pages/AdminCompetitionsPage"));
+const NotFoundPage = lazyPage(() =>
 	import("@/app/router/NotFoundPage").then((module) => ({
 		default: module.NotFoundPage,
 	})),
@@ -201,6 +202,7 @@ export const router = createBrowserRouter([
 													{
 														index: true,
 														element: <RoomDashboard />,
+														errorElement: <RouteErrorBoundary />,
 														handle: {
 															header: {
 																leftAction: "home",
@@ -210,16 +212,19 @@ export const router = createBrowserRouter([
 													{
 														path: "leaderboard",
 														element: <LeaderboardPage />,
+														errorElement: <RouteErrorBoundary />,
 														handle: { header: {} },
 													},
 													{
 														path: "history",
 														element: <RoomHistoryPage />,
+														errorElement: <RouteErrorBoundary />,
 														handle: { header: {} },
 													},
 													{
 														path: "series",
 														element: <SeriesPage />,
+														errorElement: <RouteErrorBoundary />,
 														handle: { header: {} },
 													},
 												],
@@ -227,6 +232,7 @@ export const router = createBrowserRouter([
 											{
 												path: "activities",
 												element: <RoomActivitiesPage />,
+												errorElement: <RouteErrorBoundary />,
 												handle: {
 													header: {
 														leftAction: "back",
@@ -261,6 +267,7 @@ export const router = createBrowserRouter([
 											{
 												path: "series/:seriesId",
 												element: <SeriesPage />,
+												errorElement: <RouteErrorBoundary />,
 												handle: {
 													header: {
 														leftAction: "back",
@@ -304,6 +311,7 @@ export const router = createBrowserRouter([
 											{
 												path: "predictions/:predictionId",
 												element: <PredictionPage />,
+												errorElement: <RouteErrorBoundary />,
 												handle: {
 													header: {
 														leftAction: "back",

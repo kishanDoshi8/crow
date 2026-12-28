@@ -47,6 +47,26 @@ function promptToRefresh() {
 	});
 }
 
+let quietLoads = 0;
+
+// Loads code without the reload below when it fails: the caller deals with
+// the error. For code fetched ahead, which nobody is waiting for.
+export async function loadQuietly<T>(load: () => Promise<T>): Promise<T> {
+	quietLoads++;
+	try {
+		return await load();
+	} finally {
+		quietLoads--;
+	}
+}
+
+// Code the player is waiting for won't load. Most likely a deploy removed the
+// previous build's chunks: load the new build instead of showing an error.
+export function recoverMissingCode() {
+	if (__APP_VERSION__ === "dev") return;
+	if (!reloadOnceFor(`chunk:${__APP_VERSION__}`)) promptToRefresh();
+}
+
 async function checkForUpdate() {
 	const deployed = await fetchDeployedVersion();
 	if (!deployed || deployed === __APP_VERSION__) return;
@@ -66,11 +86,10 @@ export function useAppUpdate() {
 		const handleVisible = () => {
 			if (document.visibilityState === "visible") void checkForUpdate();
 		};
-		// A deploy removes the previous build's chunks; load the new build
-		// instead of showing an error.
 		const handlePreloadError = (event: Event) => {
+			if (quietLoads > 0) return;
 			event.preventDefault();
-			if (!reloadOnceFor(`chunk:${__APP_VERSION__}`)) promptToRefresh();
+			recoverMissingCode();
 		};
 
 		void checkForUpdate();

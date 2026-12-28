@@ -25,6 +25,14 @@ export function NavigationSync() {
 		navCoordinator.inFlight = false;
 		const state = navState(location);
 		const here = pathOf(location);
+		const pending = navCoordinator.pending;
+		navCoordinator.pending = null;
+		// The player went somewhere else before the awaited step showed: drop
+		// the move, but count from where that step left history.
+		const overtaken = pending !== null && pending.after !== navigationType;
+		if (overtaken && previous.current) {
+			previous.current = { ...previous.current, depth: pending.depth, sheets: 0 };
+		}
 		const prev = previous.current;
 		const record = (depth: number) => {
 			previous.current = {
@@ -34,9 +42,7 @@ export function NavigationSync() {
 			};
 		};
 
-		const pending = navCoordinator.pending;
-		if (pending) {
-			navCoordinator.pending = null;
+		if (pending && !overtaken) {
 			const landed = state.depth ?? 0;
 			if (pending.kind === "replace") {
 				if (here !== pending.to) {
@@ -99,7 +105,13 @@ export function NavigationSync() {
 		if (room && !room.isJoin && !room.isHome) {
 			// Arrived inside a room from outside: Home goes underneath.
 			navigate(room.home, { replace: true, state: { depth: 0 } });
-			navCoordinator.pending = { kind: "push", to: here, state: { ...state } };
+			navCoordinator.pending = {
+				kind: "push",
+				to: here,
+				state: { ...state },
+				after: "REPLACE",
+				depth: 0,
+			};
 			return;
 		}
 
